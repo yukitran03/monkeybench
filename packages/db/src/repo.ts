@@ -40,6 +40,7 @@ export type BatchPatch = Partial<Omit<typeof batches.$inferInsert, "t" | "status
 export type SnapshotRow = typeof snapshots.$inferInsert;
 export type Snapshot = typeof snapshots.$inferSelect;
 export type CallInsert = typeof calls.$inferInsert;
+export type Call = typeof calls.$inferSelect;
 export type OutcomeInsert = typeof outcomes.$inferInsert;
 export type Lesson = typeof lessons.$inferSelect;
 export type LessonInsert = Omit<typeof lessons.$inferInsert, "id">;
@@ -102,6 +103,15 @@ export function createRepo(db: Db) {
 
     async insertCalls(rows: CallInsert[]): Promise<void> {
       if (rows.length > 0) await db.insert(calls).values(rows);
+    },
+
+    /** An hour's calls, ordered by variant then token. */
+    async callsFor(t: number): Promise<Call[]> {
+      return db
+        .select()
+        .from(calls)
+        .where(eq(calls.t, t))
+        .orderBy(asc(calls.variant), asc(calls.token));
     },
 
     async insertOutcomes(rows: OutcomeInsert[]): Promise<void> {

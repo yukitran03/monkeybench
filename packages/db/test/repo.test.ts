@@ -104,3 +104,21 @@ describe("latestInfo", () => {
     expect(await repo.latestInfo("other", 0)).toBeUndefined();
   });
 });
+
+describe("callsFor", () => {
+  it("returns an hour's calls ordered by variant and token", async () => {
+    const base = { analyst: "flow", memory: true, p: 0.5, reason: "r" };
+    await repo.insertCalls([
+      { ...base, t: 7000, variant: "flow-mem", token: "b" },
+      { ...base, t: 7000, variant: "flow+mem", token: "b" },
+      { ...base, t: 7000, variant: "flow+mem", token: "a" },
+      { ...base, t: 7001, variant: "flow+mem", token: "a" },
+    ]);
+    const calls = await repo.callsFor(7000);
+    expect(calls.map((c) => `${c.variant}/${c.token}`)).toEqual([
+      "flow+mem/a",
+      "flow+mem/b",
+      "flow-mem/b",
+    ]);
+  });
+});

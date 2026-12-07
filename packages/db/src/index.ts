@@ -5,6 +5,7 @@ export {
   type Batch,
   type BatchPatch,
   type BatchStatus,
+  type Call,
   type CallInsert,
   type Lesson,
   type LessonInsert,
