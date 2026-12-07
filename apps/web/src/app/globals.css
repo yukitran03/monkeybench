@@ -127,13 +127,19 @@ body {
   font-feature-settings: "tnum" 1;
 }
 
-/* Headings and the wordmark in Acme. These rules sit outside Tailwind's layers, so they win over
-   weight and tracking utilities: Acme has a single weight, and faux bold would smear it. */
+/* Headings in Acme. These rules sit outside Tailwind's layers, so they win over weight and
+   tracking utilities: Acme has a single weight, and faux bold would smear it. */
 h1,
 h2,
-h3,
-.wordmark {
+h3 {
   font-family: var(--font-display);
   font-weight: 400;
   letter-spacing: 0.005em;
+}
+
+/* The "Monkeybench" wordmark in Eczar Bold. */
+.wordmark {
+  font-family: var(--font-eczar), var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }

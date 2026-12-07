@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Acme, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { Acme, Eczar, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -14,6 +14,8 @@ const sans = IBM_Plex_Sans({
 });
 // Acme for headings and the wordmark; it has one weight, so headings stay at 400.
 const display = Acme({ subsets: ["latin"], weight: "400", variable: "--font-acme" });
+// Eczar for the "Monkeybench" wordmark only.
+const wordmark = Eczar({ subsets: ["latin"], weight: ["700"], variable: "--font-eczar" });
 const mono = IBM_Plex_Mono({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
@@ -27,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${sans.variable} ${mono.variable} ${display.variable}`}
+      className={`${sans.variable} ${mono.variable} ${display.variable} ${wordmark.variable}`}
     >
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <Providers>
