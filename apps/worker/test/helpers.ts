@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import type { Repo } from "@monkeybench/db";
+import { getBase58Decoder } from "@solana/kit";
 import type { CgResponse, CoinGecko } from "../src/coingecko";
 import type { Ctx, OpenPeriodInput, PeriodRef, Provider, Solana } from "../src/ctx";
 
@@ -42,7 +44,20 @@ const unusedSolana: Solana = {
   settle: unused,
   openPeriod: unused,
   ensureHouse: unused,
+  openRound: unused,
+  postOutcomes: unused,
+  ensureTeam: unused,
+  teamEntrant: unused,
+  sealEntry: unused,
+  revealEntry: unused,
+  unrevealedSeals: unused,
+  forfeit: unused,
 };
+
+/** A valid, made-up address for a name: base58 of sha256(name). */
+export function fakeAddress(name: string): string {
+  return getBase58Decoder().decode(createHash("sha256").update(name).digest());
+}
 
 export interface FakeSolana extends Solana {
   /** Every memo text that went out, alone or with a program instruction. */
@@ -51,6 +66,14 @@ export interface FakeSolana extends Solana {
   settles: { t: number; hashHex: string }[];
   opened: OpenPeriodInput[];
   attempts: { seal: number; settle: number };
+  rounds: Parameters<Solana["openRound"]>[0][];
+  outcomesPosted: Parameters<Solana["postOutcomes"]>[0][];
+  teams: string[];
+  entrySeals: Parameters<Solana["sealEntry"]>[0][];
+  reveals: Parameters<Solana["revealEntry"]>[0][];
+  forfeits: Parameters<Solana["forfeit"]>[0][];
+  /** What unrevealedSeals(t) returns, by hour. */
+  unrevealed: Map<number, Awaited<ReturnType<Solana["unrevealedSeals"]>>>;
 }
 
 /**
@@ -58,7 +81,14 @@ export interface FakeSolana extends Solana {
  * makes openPeriod report an identical period already on chain. Signatures are `sig-<n>`.
  */
 export function fakeSolana(
-  opts: { failSeals?: number; failSettles?: number; periodExists?: boolean } = {},
+  opts: {
+    failSeals?: number;
+    failSettles?: number;
+    periodExists?: boolean;
+    failOpenRound?: boolean;
+    /** Runs before each entry seal is recorded, e.g. to check what the DB holds then. */
+    beforeSealEntry?: (input: Parameters<Solana["sealEntry"]>[0]) => Promise<void>;
+  } = {},
 ): FakeSolana {
   const solana: FakeSolana = {
     address: "committer",
@@ -67,6 +97,13 @@ export function fakeSolana(
     settles: [],
     opened: [],
     attempts: { seal: 0, settle: 0 },
+    rounds: [],
+    outcomesPosted: [],
+    teams: [],
+    entrySeals: [],
+    reveals: [],
+    forfeits: [],
+    unrevealed: new Map(),
     async memo(text) {
       solana.memos.push(text);
       return `sig-${solana.memos.length}`;
@@ -87,6 +124,38 @@ export function fakeSolana(
       return input.memo === null ? "sig-open" : solana.memo(input.memo);
     },
     async ensureHouse() {},
+    async openRound(input) {
+      if (opts.failOpenRound) throw new Error("program has no open_round");
+      solana.rounds.push(input);
+      return `sig-round-${input.t}`;
+    },
+    async postOutcomes(input) {
+      solana.outcomesPosted.push(input);
+      return `sig-outcomes-${input.t}`;
+    },
+    async ensureTeam(team) {
+      if (!solana.teams.includes(team)) solana.teams.push(team);
+      return fakeAddress(`wallet-${team}`);
+    },
+    async teamEntrant(team) {
+      return fakeAddress(`entrant-${team}`);
+    },
+    async sealEntry(input) {
+      await opts.beforeSealEntry?.(input);
+      solana.entrySeals.push(input);
+      return `sig-seal-${input.team}-${input.t}`;
+    },
+    async revealEntry(input) {
+      solana.reveals.push(input);
+      return `sig-reveal-${input.team}-${input.t}`;
+    },
+    async unrevealedSeals(t) {
+      return solana.unrevealed.get(t) ?? [];
+    },
+    async forfeit(input) {
+      solana.forfeits.push(input);
+      return `sig-forfeit-${input.seal}`;
+    },
   };
   return solana;
 }
