@@ -1,21 +1,7 @@
-import { canonicalJson } from "@monkeybench/core";
-import { ANALYST_LENS, LESSONS_NOTE, SYSTEM_PROMPT, type AnalystName } from "./prompts/analysts";
+import { canonicalJson, parseVariant, type Variant } from "@monkeybench/core";
+import { ANALYST_LENS, LESSONS_NOTE, SYSTEM_PROMPT } from "./prompts/analysts";
 
-/** Three analysts, each with memory (+mem) and a memory-off twin (-mem). */
-export const VARIANTS = [
-  "flow+mem",
-  "flow-mem",
-  "safety+mem",
-  "safety-mem",
-  "momentum+mem",
-  "momentum-mem",
-] as const;
-export type Variant = (typeof VARIANTS)[number];
-
-export function parseVariant(variant: Variant): { analyst: AnalystName; memory: boolean } {
-  const [analyst, suffix] = variant.split(/(?=[+-]mem$)/) as [AnalystName, string];
-  return { analyst, memory: suffix === "+mem" };
-}
+export { parseVariant, VARIANTS, type Variant } from "@monkeybench/core";
 
 /** One token as an analyst sees it. */
 export interface TokenInput {

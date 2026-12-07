@@ -49,3 +49,11 @@ export {
 } from "./batch";
 export { computeScoreboard, type Scoreboard, type ScoreRow, type VariantScore } from "./scoreboard";
 export { sharedMonkeyBriers, type SharedMonkeyBatch } from "./monkeys";
+export {
+  ANALYSTS,
+  parseVariant,
+  twinOf,
+  VARIANTS,
+  type AnalystName,
+  type Variant,
+} from "./variants";

@@ -11,7 +11,8 @@ Rules:
 - reason: one short sentence (at most 200 characters) naming the data that drove the call.
 - Your calls are scored with the Brier score against 1,000 random shuffles of your own calls. Confidence without information loses to the shuffles.`;
 
-export type AnalystName = "flow" | "safety" | "momentum";
+export type { AnalystName } from "@monkeybench/core";
+import type { AnalystName } from "@monkeybench/core";
 
 /** What each analyst looks at. Each one sees only its own features. */
 export const ANALYST_LENS: Record<AnalystName, string> = {
