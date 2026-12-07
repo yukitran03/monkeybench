@@ -10,10 +10,13 @@ import { describe, expect, it } from "vitest";
 import {
   canonicalJson,
   checkBatch,
+  defaultHour,
   leafOfCall,
   memoFromTransaction,
   merkleRoot,
   sha256Hex,
+  verifyHour,
+  type HourJson,
 } from "../src/lib/verify";
 
 const T = 1_796_623_200;
@@ -127,5 +130,64 @@ describe("memoFromTransaction", () => {
         result: { blockTime: 1, transaction: { message: { instructions: [] } } },
       }),
     ).toBeNull();
+  });
+});
+
+describe("verifyHour", () => {
+  const revealed: HourJson = {
+    batchJson: built.json,
+    memoSig: "sig",
+    revealed: true,
+    calls: plain,
+  };
+  const sealed: HourJson = { ...revealed, revealed: false, calls: [] };
+  const found = async () => ({ memo, blockTime: T - 600 });
+
+  it("passes an untouched hour", async () => {
+    const out = await verifyHour(T, revealed, found, false);
+    expect(out.state).toBe("done");
+    expect(out.state === "done" && out.checks.every((c) => c.ok)).toBe(true);
+  });
+
+  it("catches the tamper demo on a revealed hour through the calls root", async () => {
+    const out = await verifyHour(T, revealed, found, true);
+    expect(out).toMatchObject({ state: "done", tampered: "calls" });
+    expect(out.state === "done" && out.checks.find((c) => c.id === "calls")?.ok).toBe(false);
+  });
+
+  it("catches the tamper demo on a still-sealed hour through the record hash", async () => {
+    const out = await verifyHour(T, sealed, found, true);
+    expect(out).toMatchObject({ state: "done", tampered: "record" });
+    expect(out.state === "done" && out.checks.find((c) => c.id === "record")?.ok).toBe(false);
+  });
+
+  it("says the memo was not found instead of failing the hash checks", async () => {
+    expect(await verifyHour(T, revealed, async () => null, false)).toEqual({
+      state: "memo-missing",
+      memoSig: "sig",
+    });
+  });
+
+  it("says Solana was unreachable when the RPC call fails", async () => {
+    const down = async () => {
+      throw new Error("Solana RPC answered 503");
+    };
+    expect(await verifyHour(T, revealed, down, false)).toEqual({
+      state: "unreachable",
+      message: "Solana RPC answered 503",
+    });
+  });
+});
+
+describe("defaultHour", () => {
+  it("starts on the newest settled hour, where every check can run", () => {
+    const hours = [
+      { t: 3, label: "c", status: "sealed" },
+      { t: 2, label: "b", status: "settled" },
+      { t: 1, label: "a", status: "settled" },
+    ];
+    expect(defaultHour(hours)).toBe(2);
+    expect(defaultHour(hours.slice(0, 1))).toBe(3);
+    expect(defaultHour([])).toBeNull();
   });
 });

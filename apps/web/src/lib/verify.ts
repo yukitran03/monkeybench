@@ -194,3 +194,76 @@ export async function fetchMemo(
   }
   return memoFromTransaction(body);
 }
+
+/** An hour as /api/hours/[t] returns it, the part verification needs. */
+export interface HourJson {
+  batchJson: string | null;
+  memoSig: string | null;
+  revealed: boolean;
+  calls: PlainCall[];
+}
+
+export type VerifyOutcome =
+  | { state: "done"; checks: Check[]; revealed: boolean; tampered: "calls" | "record" | null }
+  | { state: "memo-missing"; memoSig: string }
+  | { state: "unreachable"; message: string };
+
+/**
+ * Changes what a forger would change: one revealed probability, or, while the calls are still
+ * sealed, the sealed record itself (its call count).
+ */
+function tamper(hour: HourJson): { hour: HourJson; what: "calls" | "record" } {
+  if (hour.revealed && hour.calls.length > 0)
+    return {
+      hour: {
+        ...hour,
+        calls: hour.calls.map((c, i) =>
+          i === 0 ? { ...c, p: Number((c.p + 0.01).toFixed(4)) } : c,
+        ),
+      },
+      what: "calls",
+    };
+  const batchJson = (hour.batchJson ?? "").replace(
+    /"callCount":(\d+)/,
+    (_, n: string) => `"callCount":${Number(n) + 1}`,
+  );
+  return { hour: { ...hour, batchJson }, what: "record" };
+}
+
+/**
+ * Checks one sealed hour against its memo. A memo that cannot be read, or is not found, is its own
+ * outcome: nothing was compared, so nothing is reported as failed.
+ */
+export async function verifyHour(
+  t: number,
+  hour: HourJson,
+  readMemo: (signature: string) => Promise<{ memo: string; blockTime: number | null } | null>,
+  withTamper: boolean,
+): Promise<VerifyOutcome> {
+  if (!hour.batchJson || !hour.memoSig) throw new Error("this hour was never sealed");
+  let memo: Awaited<ReturnType<typeof readMemo>>;
+  try {
+    memo = await readMemo(hour.memoSig);
+  } catch (error) {
+    return {
+      state: "unreachable",
+      message: error instanceof Error ? error.message : String(error),
+    };
+  }
+  if (memo === null) return { state: "memo-missing", memoSig: hour.memoSig };
+  const changed = withTamper ? tamper(hour) : null;
+  const h = changed?.hour ?? hour;
+  const checks = await checkBatch({
+    t,
+    batchJson: h.batchJson!,
+    memoText: memo.memo,
+    sealedAt: memo.blockTime,
+    calls: h.revealed ? h.calls : null,
+  });
+  return { state: "done", checks, revealed: h.revealed, tampered: changed?.what ?? null };
+}
+
+/** The hour /verify opens on: the newest settled one, where every check can run. */
+export function defaultHour(hours: readonly { t: number; status: string }[]): number | null {
+  return (hours.find((h) => h.status === "settled") ?? hours[0])?.t ?? null;
+}

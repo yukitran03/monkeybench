@@ -33,7 +33,7 @@ export default async function VerifyPage({
       <p className="mt-2 max-w-3xl text-ink-2">
         You don&apos;t have to trust this site. Your browser downloads the hour&apos;s sealed record
         from here, reads the memo straight from Solana, and recomputes every hash itself. Then press
-        &quot;Tamper&quot; to see a single changed probability get caught.
+        &quot;Tamper&quot; to see a single changed number get caught.
       </p>
       <div className="mt-6">
         {verifiable.length > 0 ? (
