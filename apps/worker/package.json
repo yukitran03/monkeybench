@@ -1,0 +1,16 @@
+{
+  "name": "@monkeybench/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run --root ../.. apps/worker",
+    "start": "tsx src/main.ts"
+  },
+  "dependencies": {
+    "@monkeybench/core": "*",
+    "@monkeybench/db": "*",
+    "tsx": "^4.23.15",
+    "zod": "^4.6.7"
+  }
+}
