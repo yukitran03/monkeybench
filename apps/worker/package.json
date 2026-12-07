@@ -7,7 +7,8 @@
     "test": "vitest run --root ../.. apps/worker",
     "start": "tsx src/main.ts",
     "memo:once": "tsx --env-file=../../.env scripts/memo-once.ts",
-    "scoreboard": "tsx --env-file=../../.env src/scoreboard-cli.ts"
+    "scoreboard": "tsx --env-file=../../.env src/scoreboard-cli.ts",
+    "prereg": "tsx --env-file=../../.env scripts/prereg.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
