@@ -68,3 +68,43 @@ export function monkeyCumulativeBriers(batches: readonly MonkeyBatch[], M: numbe
   }
   return result;
 }
+
+/** One batch for several variants at once: outcomes in token order and each variant's p values. */
+export interface SharedMonkeyBatch {
+  memoSig: string;
+  y: readonly Outcome[];
+  ps: Record<string, readonly number[]>;
+}
+
+/**
+ * Same result as {@link monkeyCumulativeBriers} for every variant, but each monkey's shuffle of a
+ * batch is computed once and reused by all variants scored on that batch.
+ */
+export function sharedMonkeyBriers(
+  batches: readonly SharedMonkeyBatch[],
+  M: number,
+): Record<string, number[]> {
+  const totals: Record<string, Float64Array> = {};
+  const counts: Record<string, number> = {};
+  for (const batch of batches) {
+    for (const variant of Object.keys(batch.ps)) {
+      totals[variant] ??= new Float64Array(M);
+      counts[variant] = (counts[variant] ?? 0) + batch.y.length;
+    }
+  }
+  for (const batch of batches) {
+    const indices = batch.y.map((_, i) => i);
+    const entries = Object.entries(batch.ps);
+    for (let m = 0; m < M; m++) {
+      const order = permute(indices, monkeySeed(batch.memoSig, m));
+      for (const [variant, ps] of entries) {
+        let sum = 0;
+        for (let i = 0; i < order.length; i++) sum += (ps[order[i]!]! - batch.y[i]!) ** 2;
+        totals[variant]![m]! += sum;
+      }
+    }
+  }
+  return Object.fromEntries(
+    Object.entries(totals).map(([v, t]) => [v, Array.from(t, (x) => x / counts[v]!)]),
+  );
+}

@@ -47,3 +47,5 @@ export {
   type BatchInput,
   type BuiltBatch,
 } from "./batch";
+export { computeScoreboard, type Scoreboard, type ScoreRow, type VariantScore } from "./scoreboard";
+export { sharedMonkeyBriers, type SharedMonkeyBatch } from "./monkeys";
