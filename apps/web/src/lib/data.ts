@@ -3,6 +3,7 @@ import {
   computeScoreboard,
   histogram,
   parseVariant,
+  twinOf,
   type Scoreboard,
   type UniverseEntry,
   type Variant,
@@ -173,6 +174,8 @@ export interface HomeView {
     missedHours: number;
     baseRate: number | null;
     nextT: number;
+    /** The worker beat within the last 10 minutes. */
+    workerLive: boolean;
   };
   scoreboard: Scoreboard | null;
   /** Per variant, the mean Brier of each settled hour, oldest first (for sparklines). */
@@ -186,6 +189,8 @@ export interface HomeView {
   } | null;
 }
 
+const WORKER_LIVE_SEC = 10 * 60;
+
 /** Everything the scoreboard page shows, read from the database. */
 export async function loadHome(repo: Repo, nowSec: number, M = 1000): Promise<HomeView> {
   const { period, board, series } = await currentBoard(repo, M);
@@ -195,6 +200,7 @@ export async function loadHome(repo: Repo, nowSec: number, M = 1000): Promise<Ho
     (b) => Array.isArray(b.universe) && (b.universe as unknown[]).length > 0,
   );
   const sealed = recent.find((b) => b.status === "committed");
+  const beat = await repo.lastBeat();
 
   return {
     period: period
@@ -217,6 +223,7 @@ export async function loadHome(repo: Repo, nowSec: number, M = 1000): Promise<Ho
       missedHours: inPeriod.filter((b) => b.status === "missed").length,
       baseRate: board?.climatology ?? null,
       nextT: Math.floor(nowSec / 3600) * 3600 + 3600,
+      workerLive: beat !== undefined && nowSec - beat.at.getTime() / 1000 < WORKER_LIVE_SEC,
     },
     scoreboard: board,
     series,
@@ -311,14 +318,38 @@ export interface AnalystView {
   range: { min: number; max: number };
   lessons: { text: string; sourceT: number; createdAt: Date }[];
   recentCalls: CallView[];
+  /** Name and logo of every token in `recentCalls`. */
+  tokens: TokenView[];
 }
 
 const BINS = 40;
 
+type Board = Awaited<ReturnType<typeof currentBoard>>;
+
 /** One analyst variant: its scores, its monkeys, its lessons and its recent revealed calls. */
 export async function loadAnalyst(repo: Repo, variant: Variant, M = 1000): Promise<AnalystView> {
+  return analystFrom(repo, variant, await currentBoard(repo, M));
+}
+
+/** A variant and its memory twin, scored once. */
+export async function loadAnalystPair(
+  repo: Repo,
+  variant: Variant,
+  M = 1000,
+): Promise<[AnalystView, AnalystView]> {
+  const board = await currentBoard(repo, M);
+  return Promise.all([
+    analystFrom(repo, variant, board),
+    analystFrom(repo, twinOf(variant), board),
+  ]);
+}
+
+async function analystFrom(
+  repo: Repo,
+  variant: Variant,
+  { period, board }: Board,
+): Promise<AnalystView> {
   const { analyst, memory } = parseVariant(variant);
-  const { period, board } = await currentBoard(repo, M);
   const monkeys = board?.monkeys[variant] ?? [];
   const score = board?.variants.find((v) => v.variant === variant) ?? null;
   const values = score?.madeBrier != null ? [...monkeys, score.madeBrier] : monkeys;
@@ -327,9 +358,13 @@ export async function loadAnalyst(repo: Repo, variant: Variant, M = 1000): Promi
 
   const settled = period ? await repo.settledBatches(period.id) : [];
   const recentCalls: CallView[] = [];
+  const tokens = new Map<string, TokenView>();
   for (const b of [...settled].reverse()) {
     if (recentCalls.length >= 30) break;
-    recentCalls.push(...(await callViews(repo, b, variant)));
+    const calls = await callViews(repo, b, variant);
+    if (calls.length === 0) continue;
+    recentCalls.push(...calls);
+    for (const tv of await tokenViews(repo, b)) if (!tokens.has(tv.token)) tokens.set(tv.token, tv);
   }
   const lessons = memory
     ? (await repo.lessonsBefore(analyst, new Date("2100-01-01T00:00:00Z")))
@@ -346,5 +381,6 @@ export async function loadAnalyst(repo: Repo, variant: Variant, M = 1000): Promi
     range: { min, max },
     lessons,
     recentCalls: recentCalls.slice(0, 30),
+    tokens: [...tokens.values()],
   };
 }

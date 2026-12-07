@@ -1,5 +1,5 @@
 import { histogram, parseVariant, type Variant } from "@monkeybench/core";
-import { ChevronRight, FlaskConical, Lock } from "lucide-react";
+import { ChevronRight, FlaskConical } from "lucide-react";
 import { AnalystsTable, type AnalystRow } from "@/components/analysts-table";
 import { Attribution } from "@/components/attribution";
 import { PeriodBadge } from "@/components/period-badge";
@@ -7,6 +7,7 @@ import { Empty } from "@/components/empty";
 import { Galton } from "@/components/galton";
 import { Highlights } from "@/components/highlights";
 import { StatsStrip } from "@/components/stats-strip";
+import { StatusChip } from "@/components/status-chip";
 import { TokensTable } from "@/components/tokens-table";
 import { loadHome, type HomeView } from "@/lib/data";
 import { cached, getRepo } from "@/lib/db";
@@ -14,26 +15,31 @@ import { analystLabel, utcHour } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-const EMPTY: HomeView = {
-  period: null,
-  strip: {
-    settledHours: 0,
-    sealedCalls: 0,
-    missedHours: 0,
-    baseRate: null,
-    nextT: Math.floor(Date.now() / 3600_000) * 3600 + 3600,
-  },
-  scoreboard: null,
-  series: {},
-  latestHour: null,
-  nextSealed: null,
-};
+/** What the page shows without a database, computed per request so the next hour stays right. */
+function emptyHome(nowSec: number): HomeView {
+  return {
+    period: null,
+    strip: {
+      settledHours: 0,
+      sealedCalls: 0,
+      missedHours: 0,
+      baseRate: null,
+      nextT: Math.floor(nowSec / 3600) * 3600 + 3600,
+      workerLive: false,
+    },
+    scoreboard: null,
+    series: {},
+    latestHour: null,
+    nextSealed: null,
+  };
+}
 
 export default async function ScoreboardPage() {
   const repo = getRepo();
+  const nowSec = Math.floor(Date.now() / 1000);
   const home = repo
-    ? await cached("home", 30_000, () => loadHome(repo, Math.floor(Date.now() / 1000)))
-    : EMPTY;
+    ? await cached("home", 30_000, () => loadHome(repo, nowSec))
+    : emptyHome(nowSec);
 
   const rows: AnalystRow[] = [...(home.scoreboard?.variants ?? [])]
     .sort((a, b) => (a.brier ?? 1) - (b.brier ?? 1))
@@ -99,9 +105,8 @@ export default async function ScoreboardPage() {
           <div className="mb-3 flex flex-wrap items-center gap-3">
             <h2 className="text-xl font-bold tracking-tight">This hour&apos;s tokens</h2>
             {home.latestHour ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-2.5 py-0.5 text-xs font-semibold text-[#8a6400]">
-                <Lock className="size-3" aria-hidden />
-                Hour {utcHour(home.latestHour.t)} · {home.latestHour.status}
+              <span className="inline-flex items-center gap-2 text-xs text-ink-2">
+                Hour {utcHour(home.latestHour.t)} <StatusChip status={home.latestHour.status} />
               </span>
             ) : null}
           </div>

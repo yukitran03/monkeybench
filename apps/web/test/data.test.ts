@@ -2,7 +2,7 @@ import { VARIANTS, parseVariant } from "@monkeybench/core";
 import { createRepo, type Repo } from "@monkeybench/db";
 import { createTestDb } from "@monkeybench/db/migrate";
 import { beforeEach, describe, expect, it } from "vitest";
-import { loadAnalyst, loadHome, loadHour, loadHours } from "../src/lib/data";
+import { loadAnalyst, loadAnalystPair, loadHome, loadHour, loadHours } from "../src/lib/data";
 
 const INFO = {
   data: {
@@ -108,6 +108,14 @@ async function hour(t: number, status: "committed" | "settled", periodId: number
 }
 
 describe("loadHome", () => {
+  it("says the worker is live only when its heartbeat is recent", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    expect((await loadHome(repo, now, 50)).strip.workerLive).toBe(false);
+    await repo.beat("tick");
+    expect((await loadHome(repo, now, 50)).strip.workerLive).toBe(true);
+    expect((await loadHome(repo, now + 3600, 50)).strip.workerLive).toBe(false);
+  });
+
   it("returns empty states when nothing has run yet", async () => {
     const home = await loadHome(repo, T);
     expect(home.period).toBeNull();
@@ -192,21 +200,23 @@ describe("loadHour", () => {
   it("still shows an hour whose CoinGecko bodies were pruned after 48 hours", async () => {
     const period = await repo.createPeriod({ configHash: "h", official: true, startT: T });
     await hour(T, "settled", period.id);
+    // An info row emptied by the older prune, which also emptied info bodies.
     await repo.insertSnapshots([
       {
         t: T,
-        token: "tokA",
+        token: "tokB",
         kind: "info",
-        path: "/onchain/networks/solana/tokens/tokA/info",
+        path: "/onchain/networks/solana/tokens/tokB/info",
         fetchedAt: T - 900,
         status: 200,
         bodySha256: "h",
-        body: JSON.stringify(INFO),
+        body: "",
       },
     ]);
     await repo.pruneSnapshotBodies(T + 3600);
     const view = await loadHour(repo, T);
-    expect(view?.tokens.map((x) => x.name)).toEqual(["AAA", "BBB"]);
+    expect(view?.tokens.map((x) => x.name)).toEqual(["Alpha Token", "BBB"]);
+    expect(view?.tokens.find((x) => x.token === "tokA")?.price).toBe(0.00042);
     expect(view?.calls.length).toBe(12);
   });
 
@@ -249,5 +259,17 @@ describe("loadAnalyst", () => {
     expect(view.recentCalls.every((c) => c.t === T)).toBe(true);
     expect(view.score?.calls).toBe(2);
     expect(view.histogram.reduce((a, b) => a + b, 0)).toBe(50);
+  });
+
+  it("loads a variant and its twin from one scoreboard, with the calls' token logos", async () => {
+    const period = await repo.createPeriod({ configHash: "h", official: true, startT: T });
+    await hour(T, "settled", period.id);
+    const [view, twin] = await loadAnalystPair(repo, "flow+mem", 50);
+    expect(view.variant).toBe("flow+mem");
+    expect(twin.variant).toBe("flow-mem");
+    expect(twin.score?.variant).toBe("flow-mem");
+    expect(view.tokens.find((x) => x.token === "tokA")?.image).toBe(
+      "https://coin-images.coingecko.com/coins/images/1/small/a.png",
+    );
   });
 });

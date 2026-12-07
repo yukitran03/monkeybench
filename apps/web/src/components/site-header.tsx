@@ -9,7 +9,7 @@ const NAV = [
   { href: "/method", label: "Method" },
 ];
 
-/** Logo, navigation and the call to action for agent builders. */
+/** Logo, navigation (a scrollable second row on small screens) and the link for agent builders. */
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-white/90 backdrop-blur">
@@ -27,12 +27,22 @@ export function SiteHeader() {
         </nav>
         <Link
           href="/method#agents"
-          className="ml-auto inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark"
+          className="ml-auto inline-flex items-center gap-2 rounded-xl bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-dark sm:px-4"
         >
           <Bot className="size-4" aria-hidden />
-          Connect your agent
+          For agents
         </Link>
       </div>
+      <nav
+        aria-label="Sections"
+        className="flex gap-5 overflow-x-auto whitespace-nowrap border-t border-line px-6 py-2 text-sm font-semibold text-ink-2 md:hidden"
+      >
+        {NAV.map((item) => (
+          <Link key={item.href} href={item.href} className="hover:text-ink">
+            {item.label}
+          </Link>
+        ))}
+      </nav>
     </header>
   );
 }

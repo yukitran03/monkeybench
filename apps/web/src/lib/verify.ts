@@ -267,3 +267,22 @@ export async function verifyHour(
 export function defaultHour(hours: readonly { t: number; status: string }[]): number | null {
   return (hours.find((h) => h.status === "settled") ?? hours[0])?.t ?? null;
 }
+
+/**
+ * The hour /verify opens on. An asked hour that can't be verified gets a notice instead of a
+ * silent switch to another hour.
+ */
+export function initialHour(
+  asked: string | undefined,
+  hours: readonly { t: number; status: string }[],
+): { t: number | null; notice: string | null } {
+  const t = Number(asked);
+  if (asked !== undefined && hours.some((h) => h.t === t)) return { t, notice: null };
+  return {
+    t: defaultHour(hours),
+    notice:
+      asked === undefined
+        ? null
+        : "That hour has no seal among the last 168 hours, so the newest settled hour is shown.",
+  };
+}
