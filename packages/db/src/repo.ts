@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, lt, ne } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, like, lt, ne, not, sql } from "drizzle-orm";
 import type { Db } from "./client";
 import { batches, calls, heartbeat, lessons, outcomes, periods, snapshots } from "./schema";
 
@@ -103,8 +103,21 @@ export function createRepo(db: Db) {
     },
 
     /** Empties stored response bodies of hours before `beforeT`; their hashes stay. */
+    /**
+     * Empties old response bodies to save space. Token info and pool bodies stay: they are small
+     * and the site needs them for names, logos and prices of old hours.
+     */
     async pruneSnapshotBodies(beforeT: number): Promise<void> {
-      await db.update(snapshots).set({ body: "" }).where(lt(snapshots.t, beforeT));
+      await db
+        .update(snapshots)
+        .set({ body: "" })
+        .where(
+          and(
+            lt(snapshots.t, beforeT),
+            not(like(snapshots.path, "%/info")),
+            sql`${snapshots.path} !~ '/pools/[^/?]+$'`,
+          ),
+        );
     },
 
     async insertSnapshots(rows: SnapshotRow[]): Promise<void> {

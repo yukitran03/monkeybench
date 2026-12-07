@@ -93,6 +93,27 @@ describe("beat", () => {
 });
 
 describe("latestInfo", () => {
+  it("pruning keeps token info and pool bodies, which the site needs for names and prices", async () => {
+    const base = "/onchain/networks/solana";
+    const row = { t: 1, token: "tok", kind: "flow", status: 200, bodySha256: "h", fetchedAt: 1 };
+    await repo.insertSnapshots([
+      { ...row, path: `${base}/tokens/tok/info`, body: "info" },
+      { ...row, path: `${base}/pools/pA`, body: "pool" },
+      { ...row, path: `${base}/pools/pA/trades`, body: "trades" },
+      { ...row, path: `${base}/pools/pA/ohlcv/minute?aggregate=1&limit=120`, body: "candles" },
+    ]);
+    await repo.pruneSnapshotBodies(2);
+    const bodies = Object.fromEntries(
+      (await repo.snapshotsFor(1)).map((r) => [r.path.slice(base.length), r.body]),
+    );
+    expect(bodies).toEqual({
+      "/tokens/tok/info": "info",
+      "/pools/pA": "pool",
+      "/pools/pA/trades": "",
+      "/pools/pA/ohlcv/minute?aggregate=1&limit=120": "",
+    });
+  });
+
   it("returns the newest 200 info body fetched since the cutoff", async () => {
     const row = { t: 1, token: "tok", kind: "info", path: "/p", status: 200, bodySha256: "h" };
     await repo.insertSnapshots([
@@ -105,16 +126,14 @@ describe("latestInfo", () => {
     expect(await repo.latestInfo("other", 0)).toBeUndefined();
   });
 
-  it("skips info bodies that were pruned to an empty string", async () => {
+  it("skips info bodies that an older prune emptied", async () => {
     const row = { t: 1, token: "tok", kind: "info", path: "/p", status: 200, bodySha256: "h" };
     await repo.insertSnapshots([
       { ...row, fetchedAt: 100, body: '{"v":1}' },
-      { ...row, t: 2, fetchedAt: 200, body: '{"v":2}' },
+      { ...row, t: 2, fetchedAt: 200, body: "" },
     ]);
-    await repo.pruneSnapshotBodies(2);
-    expect(await repo.latestInfo("tok", 0)).toEqual({ v: 2 });
-    await repo.pruneSnapshotBodies(3);
-    expect(await repo.latestInfo("tok", 0)).toBeUndefined();
+    expect(await repo.latestInfo("tok", 0)).toEqual({ v: 1 });
+    expect(await repo.latestInfo("tok", 150)).toBeUndefined();
   });
 });
 
