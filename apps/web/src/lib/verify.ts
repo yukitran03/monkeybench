@@ -420,7 +420,7 @@ export async function verifyHour(
   );
 }
 
-async function rpc<T>(rpcUrl: string, method: string, params: unknown[]): Promise<T> {
+export async function rpc<T>(rpcUrl: string, method: string, params: unknown[]): Promise<T> {
   const res = await fetch(rpcUrl, {
     method: "POST",
     headers: { "content-type": "application/json" },

@@ -1,0 +1,243 @@
+import {
+  ACCOUNT,
+  PROGRAM_ID,
+  cardView,
+  decodeEntrant,
+  decodeEntry,
+  decodeOutcomes,
+  decodeScorecard,
+  emptyCard,
+  monkeySeed,
+  outcomesPda,
+  scoreHour,
+  type EntryAccount,
+  type OutcomesAccount,
+  type ScorecardAccount,
+} from "@monkeybench/chain";
+import { getBase58Decoder, type Address } from "@solana/kit";
+import { rpc } from "./verify";
+
+/** What the arena pages read from chain. Tests swap in a fake. */
+export interface ArenaReader {
+  /** Every scorecard of a period. */
+  scorecards(period: string): Promise<ScorecardAccount[]>;
+  /** Every registered team: its entrant address, wallet and name. */
+  entrants(): Promise<{ address: string; authority: string; name: string }[]>;
+  /** A team's revealed and forfeited hours, every period. */
+  entries(entrant: string): Promise<EntryAccount[]>;
+  outcomes(t: number): Promise<OutcomesAccount | null>;
+  /** How many hours from `a` to `b` (inclusive) had a Round. */
+  roundsBetween(a: number, b: number): Promise<number>;
+}
+
+export interface AgentRow {
+  name: string;
+  wallet: string;
+  entrant: string;
+  /** A house variant (named mb-…), run by Monkeybench under the same rules. */
+  house: boolean;
+  hours: number;
+  calls: number;
+  missedHours: number;
+  /** Brier with missed calls as 1; null before the first scored hour. */
+  brier: number | null;
+  /** Share of the 1,000 monkeys the team beats (ties half). */
+  percentile: number | null;
+  monkeysWorse: number;
+  /** Hours entered (scored or missed) over the hours that had a Round since the first. */
+  coverage: number | null;
+  firstT: number;
+  lastT: number;
+}
+
+export interface AgentHour {
+  t: number;
+  ps: number[];
+  scored: number;
+  brierHour: number;
+  monkeysWorseHour: number;
+  forfeited: boolean;
+  /** Our own recomputation of the program's score from the posted outcomes. */
+  recheck: "ok" | "mismatch" | "n/a";
+}
+
+const HOUR = 3600;
+/** Outcomes go up at T+65′, so the newest hour that can count is the one that ended 65′ ago. */
+const SETTLED_AFTER = 65 * 60;
+
+function lastSettledHour(nowSec: number): number {
+  return Math.floor((nowSec - SETTLED_AFTER) / HOUR) * HOUR;
+}
+
+async function rowFor(
+  reader: ArenaReader,
+  team: { address: string; authority: string; name: string },
+  card: ScorecardAccount,
+  nowSec: number,
+): Promise<AgentRow> {
+  const { brier, percentile } = cardView(card);
+  const entered = card.hours + card.missedHours;
+  const rounds =
+    card.firstT > 0 ? await reader.roundsBetween(card.firstT, lastSettledHour(nowSec)) : 0;
+  return {
+    name: team.name,
+    wallet: team.authority,
+    entrant: team.address,
+    house: team.name.startsWith("mb-"),
+    hours: card.hours,
+    calls: card.calls,
+    missedHours: card.missedHours,
+    brier,
+    percentile,
+    monkeysWorse: card.monkeysWorse,
+    coverage: rounds > 0 ? Math.min(1, entered / rounds) : null,
+    firstT: card.firstT,
+    lastT: card.lastT,
+  };
+}
+
+/** The period's teams, best first: by share of monkeys beaten, then by hours played. */
+export async function leaderboard(
+  reader: ArenaReader,
+  period: string,
+  nowSec: number,
+): Promise<AgentRow[]> {
+  const [cards, teams] = await Promise.all([reader.scorecards(period), reader.entrants()]);
+  const byAddress = new Map(teams.map((t) => [t.address, t]));
+  const rows: AgentRow[] = [];
+  for (const card of cards) {
+    const team = byAddress.get(card.entrant);
+    if (team !== undefined) rows.push(await rowFor(reader, team, card, nowSec));
+  }
+  return rows.sort((a, b) => (b.percentile ?? -1) - (a.percentile ?? -1) || b.hours - a.hours);
+}
+
+/** Recomputes an hour's score from the posted outcomes and compares it with the record. */
+function recheck(entry: EntryAccount, outcomes: OutcomesAccount | null): AgentHour["recheck"] {
+  if (entry.forfeited || outcomes === null) return "n/a";
+  const hour = scoreHour({
+    ps: entry.ps,
+    upMask: outcomes.upMask,
+    voidMask: outcomes.voidMask,
+    seedHex: monkeySeed(outcomes),
+  });
+  const same =
+    hour.scored === entry.scored &&
+    hour.brier === BigInt(entry.brierHour) &&
+    hour.monkeyHour.filter((m) => m > hour.brier).length === entry.monkeysWorseHour &&
+    hour.monkeyHour.filter((m) => m === hour.brier).length === entry.monkeysTiedHour;
+  return same ? "ok" : "mismatch";
+}
+
+/** A wallet's team in a period: its row and every hour, newest first; null without a team. */
+export async function agentCard(
+  reader: ArenaReader,
+  wallet: string,
+  period: string,
+  nowSec: number,
+): Promise<{ row: AgentRow; hours: AgentHour[] } | null> {
+  const team = (await reader.entrants()).find((t) => t.authority === wallet);
+  if (team === undefined) return null;
+  const card = (await reader.scorecards(period)).find((c) => c.entrant === team.address) ?? {
+    ...emptyCard(),
+    entrant: team.address as Address,
+    period: period as Address,
+  };
+  const entries = (await reader.entries(team.address))
+    .filter((e) => e.period === period)
+    .sort((a, b) => b.t - a.t);
+  const hours: AgentHour[] = [];
+  for (const entry of entries) {
+    hours.push({
+      t: entry.t,
+      ps: entry.ps,
+      scored: entry.scored,
+      brierHour: entry.brierHour,
+      monkeysWorseHour: entry.monkeysWorseHour,
+      forfeited: entry.forfeited,
+      recheck: recheck(entry, await reader.outcomes(entry.t)),
+    });
+  }
+  return { row: await rowFor(reader, team, card, nowSec), hours };
+}
+
+/** JSON with bigints as strings. */
+export function toJson(value: unknown): string {
+  return JSON.stringify(value, (_, v: unknown) => (typeof v === "bigint" ? v.toString() : v));
+}
+
+// The real reader: getProgramAccounts with a size and discriminator filter per account type.
+
+const b58 = (bytes: readonly number[]) => getBase58Decoder().decode(new Uint8Array(bytes));
+const fromBase64 = (data: string) => Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+
+type Filter = { dataSize: number } | { memcmp: { offset: number; bytes: string } };
+
+async function programAccounts(
+  rpcUrl: string,
+  size: number,
+  discriminator: readonly number[],
+  more: Filter[] = [],
+  dataSlice?: { offset: number; length: number },
+): Promise<{ pubkey: string; data: Uint8Array }[]> {
+  const result = await rpc<{ pubkey: string; account: { data: [string, string] } }[]>(
+    rpcUrl,
+    "getProgramAccounts",
+    [
+      PROGRAM_ID,
+      {
+        encoding: "base64",
+        commitment: "confirmed",
+        filters: [
+          { dataSize: size },
+          { memcmp: { offset: 0, bytes: b58(discriminator) } },
+          ...more,
+        ],
+        ...(dataSlice ? { dataSlice } : {}),
+      },
+    ],
+  );
+  return result.map((a) => ({ pubkey: a.pubkey, data: fromBase64(a.account.data[0]) }));
+}
+
+/** Reads the arena straight from a Solana RPC. */
+export function arenaReader(rpcUrl: string): ArenaReader {
+  return {
+    async scorecards(period) {
+      const found = await programAccounts(rpcUrl, 8120, ACCOUNT.Scorecard, [
+        { memcmp: { offset: 8064, bytes: period } },
+      ]);
+      return found.map((a) => decodeScorecard(a.data)).filter((c) => c !== null);
+    },
+    async entrants() {
+      const found = await programAccounts(rpcUrl, 85, ACCOUNT.Entrant);
+      return found.flatMap((a) => {
+        const team = decodeEntrant(a.data);
+        return team ? [{ address: a.pubkey, authority: team.authority, name: team.name }] : [];
+      });
+    },
+    async entries(entrant) {
+      const found = await programAccounts(rpcUrl, 152, ACCOUNT.Entry, [
+        { memcmp: { offset: 40, bytes: entrant } },
+      ]);
+      return found.map((a) => decodeEntry(a.data)).filter((e) => e !== null);
+    },
+    async outcomes(t) {
+      const result = await rpc<{ value: { owner: string; data: [string, string] } | null }>(
+        rpcUrl,
+        "getAccountInfo",
+        [await outcomesPda(t), { encoding: "base64", commitment: "confirmed" }],
+      );
+      if (result.value === null || result.value.owner !== PROGRAM_ID) return null;
+      return decodeOutcomes(fromBase64(result.value.data[0]));
+    },
+    async roundsBetween(a, b) {
+      // Only each Round's hour: 8 bytes after the discriminator.
+      const found = await programAccounts(rpcUrl, 778, ACCOUNT.Round, [], { offset: 8, length: 8 });
+      return found.filter((r) => {
+        const t = Number(new DataView(r.data.buffer).getBigInt64(0, true));
+        return t >= a && t <= b;
+      }).length;
+    },
+  };
+}
