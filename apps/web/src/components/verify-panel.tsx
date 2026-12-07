@@ -144,7 +144,7 @@ export function VerifyPanel({
                   team&apos;s wallet.
                 </>
               ) : (
-                "This hour was sealed with a memo only, before the program existed, so the memo checks apply."
+                "This hour's period has no first hour on chain: it was sealed with a memo only, so the memo checks apply."
               )}
             </p>
             <ul className="space-y-2">

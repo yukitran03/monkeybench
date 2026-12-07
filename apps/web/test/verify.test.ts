@@ -174,6 +174,8 @@ describe("verifyHour", () => {
     };
     return { ...base, ...over };
   }
+  const memoHour: HourJson = { ...revealed, period: { configHash: CONFIG, startT: null } };
+  const memoSealed: HourJson = { ...memoHour, revealed: false, calls: [] };
   const memoOnly = (over: Partial<ChainReader> = {}) =>
     chain({ readSeal: async () => null, ...over });
   const ids = (out: Awaited<ReturnType<typeof verifyHour>>) =>
@@ -206,18 +208,26 @@ describe("verifyHour", () => {
     expect(ids(await verifyHour(T, revealed, redeployed, false))).toContain("rules:false");
   });
 
-  it("frozen program passes the rules check and says it is frozen", async () => {
-    const frozen = await chain({
-      readProgramData: async () => ({ slot: 5_000n, authority: null }),
-    });
-    const out = await verifyHour(T, revealed, frozen, false);
-    const rules = out.state === "done" ? out.checks.find((c) => c.id === "rules") : undefined;
-    expect(rules?.ok).toBe(true);
-    expect(rules?.detail).toMatch(/frozen/i);
+  it("frozen program passes the rules check only if it was not redeployed after the period opened", async () => {
+    const rulesOf = async (slot: bigint) => {
+      const reader = await chain({ readProgramData: async () => ({ slot, authority: null }) });
+      const out = await verifyHour(T, revealed, reader, false);
+      return out.state === "done" ? out.checks.find((c) => c.id === "rules") : undefined;
+    };
+    const clean = await rulesOf(900n);
+    expect(clean?.ok).toBe(true);
+    expect(clean?.detail).toMatch(/frozen/i);
+    expect((await rulesOf(5_000n))?.ok).toBe(false);
+  });
+
+  it("an hour whose period is on chain but that has no house seal fails the seal check", async () => {
+    const out = await verifyHour(T, revealed, await chain({ readSeal: async () => null }), false);
+    expect(out).toMatchObject({ state: "done", mode: "program" });
+    expect(ids(out)).toEqual(["seal:false"]);
   });
 
   it("memo-only hour verifies through the memo path and says so", async () => {
-    const out = await verifyHour(T, revealed, await memoOnly(), false);
+    const out = await verifyHour(T, memoHour, await memoOnly(), false);
     expect(out).toMatchObject({ state: "done", mode: "memo" });
     expect(ids(out)).toEqual(["memo:true", "record:true", "time:true", "count:true", "calls:true"]);
   });
@@ -226,13 +236,13 @@ describe("verifyHour", () => {
     expect(await verifyHour(T, revealed, await chain(), true)).toMatchObject({ tampered: "calls" });
     expect(ids(await verifyHour(T, revealed, await chain(), true))).toContain("calls:false");
     expect(ids(await verifyHour(T, sealed, await chain(), true))).toContain("record:false");
-    expect(ids(await verifyHour(T, revealed, await memoOnly(), true))).toContain("calls:false");
-    expect(ids(await verifyHour(T, sealed, await memoOnly(), true))).toContain("record:false");
+    expect(ids(await verifyHour(T, memoHour, await memoOnly(), true))).toContain("calls:false");
+    expect(ids(await verifyHour(T, memoSealed, await memoOnly(), true))).toContain("record:false");
   });
 
   it("says the memo was not found instead of failing the hash checks", async () => {
     expect(
-      await verifyHour(T, revealed, await memoOnly({ readMemo: async () => null }), false),
+      await verifyHour(T, memoHour, await memoOnly({ readMemo: async () => null }), false),
     ).toEqual({
       state: "memo-missing",
       memoSig: "sig",
@@ -243,12 +253,12 @@ describe("verifyHour", () => {
     const down = async () => {
       throw new Error("Solana RPC answered 503");
     };
-    for (const reader of [
-      await chain({ readSeal: down }),
-      await chain({ readProgramData: down }),
-      await memoOnly({ readMemo: down }),
-    ])
-      expect(await verifyHour(T, revealed, reader, false)).toEqual({
+    for (const [hour, reader] of [
+      [revealed, await chain({ readSeal: down })],
+      [revealed, await chain({ readProgramData: down })],
+      [memoHour, await memoOnly({ readMemo: down })],
+    ] as const)
+      expect(await verifyHour(T, hour, reader, false)).toEqual({
         state: "unreachable",
         message: "Solana RPC answered 503",
       });

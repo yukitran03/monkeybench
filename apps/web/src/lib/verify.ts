@@ -317,24 +317,20 @@ async function programChecks(input: {
           : `period ${seal.period}`,
     },
   ];
-  if (programData?.authority === null)
+  if (programData !== null && period !== null) {
+    const unchanged = programData.slot < period.openedSlot;
+    const frozen = programData.authority === null ? " It is now frozen: no one can change it." : "";
     checks.push({
       id: "rules",
       label: "Nobody changed the rules",
-      ok: true,
-      detail: "the program is frozen: no one, including Monkeybench, can change it",
-    });
-  else if (programData !== null && period !== null)
-    checks.push({
-      id: "rules",
-      label: "Nobody changed the rules",
-      ok: programData.slot < period.openedSlot,
+      ok: unchanged,
       detail:
-        programData.slot < period.openedSlot
-          ? `the program was last deployed at slot ${programData.slot}, before the period opened at slot ${period.openedSlot}`
-          : `the program was redeployed at slot ${programData.slot}, after the period opened at slot ${period.openedSlot}`,
+        (unchanged
+          ? `The program was last deployed at slot ${programData.slot}, before the period opened at slot ${period.openedSlot}.`
+          : `The program was redeployed at slot ${programData.slot}, after the period opened at slot ${period.openedSlot}.`) +
+        frozen,
     });
-  else
+  } else
     checks.push({
       id: "rules",
       label: "Nobody changed the rules",
@@ -346,8 +342,9 @@ async function programChecks(input: {
 }
 
 /**
- * Checks one sealed hour. An hour sealed in the program gets the program checks; an older hour
- * sealed by memo only gets the memo checks. A read that fails, or a memo that is not found, is its
+ * Checks one sealed hour. An hour sealed in the program gets the program checks. Only an hour whose
+ * period has no first hour on chain (sealed by memo before the program) gets the memo checks; for
+ * any other hour a missing seal is a failed check, never a memo fallback. A read that fails, or a memo that is not found, is its
  * own outcome: nothing was compared, so nothing is reported as failed.
  */
 export async function verifyHour(
@@ -380,7 +377,7 @@ export async function verifyHour(
         p ? chain.readPeriod(p.configHash, p.startT!) : Promise.resolve(null),
         chain.readProgramData(),
       ]);
-    } else memo = await chain.readMemo(hour.memoSig);
+    } else if (hour.period?.startT == null) memo = await chain.readMemo(hour.memoSig);
   } catch (error) {
     return {
       state: "unreachable",
@@ -388,6 +385,15 @@ export async function verifyHour(
     };
   }
 
+  if (seal === null && hour.period?.startT != null)
+    return done("program", [
+      {
+        id: "seal",
+        label: "The house sealed this hour in the Monkeybench program",
+        ok: false,
+        detail: "the hour's period is on chain, but the program holds no house seal for this hour",
+      },
+    ]);
   if (seal !== null)
     return done(
       "program",
