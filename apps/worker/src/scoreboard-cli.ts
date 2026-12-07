@@ -1,6 +1,5 @@
 import { computeScoreboard } from "@monkeybench/core";
-import { createDb, createRepo } from "@monkeybench/db";
-import { scoreRows } from "./score-rows";
+import { createDb, createRepo, scoreRows } from "@monkeybench/db";
 
 // Prints the scoreboard of the current (or given) period as JSON.
 const url = process.env.DATABASE_URL;

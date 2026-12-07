@@ -18,3 +18,4 @@ export {
   type SnapshotRow,
 } from "./repo";
 export * as schema from "./schema";
+export { scoreRows } from "./score-rows";

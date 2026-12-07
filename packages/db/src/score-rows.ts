@@ -1,6 +1,11 @@
-import type { Outcome as Y, ScoreRow, UniverseEntry } from "@monkeybench/core";
-import type { Repo } from "@monkeybench/db";
-import { parseVariant, VARIANTS } from "./analyst-request";
+import {
+  parseVariant,
+  VARIANTS,
+  type Outcome as Y,
+  type ScoreRow,
+  type UniverseEntry,
+} from "@monkeybench/core";
+import type { Repo } from "./repo";
 
 /**
  * One score row per (settled hour, variant, token) of a period. A variant without a call that

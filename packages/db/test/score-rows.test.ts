@@ -1,6 +1,6 @@
-import { createRepo, createTestDb } from "@monkeybench/db";
+import { createRepo, createTestDb } from "../src/index";
 import { describe, expect, it } from "vitest";
-import { scoreRows } from "../src/score-rows";
+import { scoreRows } from "../src/index";
 
 const T = 1_796_623_200;
 
