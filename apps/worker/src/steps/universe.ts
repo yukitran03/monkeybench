@@ -1,5 +1,6 @@
 import { poolCandidates, selectUniverse, sha256Hex, UNIVERSE_RULES } from "@monkeybench/core";
 import type { Ctx } from "../ctx";
+import { openArenaRound } from "./arena";
 
 const INFO_TTL_SEC = 24 * 3600;
 const MIN_TOKENS = 3;
@@ -57,4 +58,5 @@ export async function stepUniverse(ctx: Ctx, T: number): Promise<void> {
     return;
   }
   await ctx.repo.upsertBatch(T, { status: "universe", universe });
+  await openArenaRound(ctx, T, universe);
 }

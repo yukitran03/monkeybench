@@ -20,24 +20,21 @@ export function settleMemo(t: number, hash: string): string {
 
 const SETTLE_ATTEMPTS = 3;
 
+/** The token, pool and cost threshold of each token to settle. */
+export type SettleToken = Pick<UniverseEntry, "token" | "pool" | "c">;
+
 /**
- * Settles every token of a committed hour from CoinGecko 1-minute candles, stores the outcomes
- * and the candle responses, and anchors a hash of the settlement in the seal program (with the
- * memo). A token whose candles can't be fetched is void. The anchor is tried three times; if it
- * still fails, `settleSig` stays null, which is recorded but doesn't block scoring.
+ * Settles each token from its CoinGecko 1-minute candles. A token whose candles can't be fetched
+ * is void. Returns the outcome rows and the candle responses, not yet stored.
  */
-export async function stepSettle(
+export async function settleUniverse(
   ctx: Ctx,
   T: number,
-  options: { retryDelayMs?: number } = {},
-): Promise<void> {
-  const batch = await ctx.repo.getBatch(T);
-  if (batch?.status !== "committed") return;
-  const universe = (batch.universe ?? []) as UniverseEntry[];
-
+  tokens: readonly SettleToken[],
+): Promise<{ outcomes: OutcomeInsert[]; candleRows: SnapshotRow[] }> {
   const outcomes: OutcomeInsert[] = [];
   const candleRows: SnapshotRow[] = [];
-  for (const entry of universe) {
+  for (const entry of tokens) {
     const path = settlePath(entry.pool, T);
     let body = "";
     let status = 0;
@@ -79,6 +76,25 @@ export async function stepSettle(
       reason: s.reason ?? null,
     });
   }
+  return { outcomes, candleRows };
+}
+
+/**
+ * Settles every token of a committed hour from CoinGecko 1-minute candles, stores the outcomes
+ * and the candle responses, and anchors a hash of the settlement in the seal program (with the
+ * memo). A token whose candles can't be fetched is void. The anchor is tried three times; if it
+ * still fails, `settleSig` stays null, which is recorded but doesn't block scoring.
+ */
+export async function stepSettle(
+  ctx: Ctx,
+  T: number,
+  options: { retryDelayMs?: number } = {},
+): Promise<void> {
+  const batch = await ctx.repo.getBatch(T);
+  if (batch?.status !== "committed") return;
+  const universe = (batch.universe ?? []) as UniverseEntry[];
+
+  const { outcomes, candleRows } = await settleUniverse(ctx, T, universe);
   await ctx.repo.insertSnapshots(candleRows);
   await ctx.repo.insertOutcomes(outcomes);
 
