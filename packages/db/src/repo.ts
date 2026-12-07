@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import type { Db } from "./client";
 import { batches, calls, heartbeat, lessons, outcomes, snapshots } from "./schema";
 
@@ -74,6 +74,24 @@ export function createRepo(db: Db) {
 
     async insertSnapshots(rows: SnapshotRow[]): Promise<void> {
       if (rows.length > 0) await db.insert(snapshots).values(rows);
+    },
+
+    /** Newest successful token info body fetched at or after `sinceSec`, parsed. */
+    async latestInfo(token: string, sinceSec: number): Promise<unknown> {
+      const [row] = await db
+        .select({ body: snapshots.body })
+        .from(snapshots)
+        .where(
+          and(
+            eq(snapshots.token, token),
+            eq(snapshots.kind, "info"),
+            eq(snapshots.status, 200),
+            gte(snapshots.fetchedAt, sinceSec),
+          ),
+        )
+        .orderBy(desc(snapshots.fetchedAt))
+        .limit(1);
+      return row === undefined ? undefined : (JSON.parse(row.body) as unknown);
     },
 
     async insertCalls(rows: CallInsert[]): Promise<void> {

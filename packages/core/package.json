@@ -8,5 +8,8 @@
   },
   "scripts": {
     "test": "vitest run --root ../.. packages/core"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   }
 }

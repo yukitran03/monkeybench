@@ -90,3 +90,17 @@ describe("beat", () => {
     expect((await repo.lastBeat())?.note).toBe("tick again");
   });
 });
+
+describe("latestInfo", () => {
+  it("returns the newest 200 info body fetched since the cutoff", async () => {
+    const row = { t: 1, token: "tok", kind: "info", path: "/p", status: 200, bodySha256: "h" };
+    await repo.insertSnapshots([
+      { ...row, fetchedAt: 100, body: '{"v":1}' },
+      { ...row, fetchedAt: 200, body: '{"v":2}' },
+      { ...row, fetchedAt: 300, status: 500, body: "err" },
+    ]);
+    expect(await repo.latestInfo("tok", 150)).toEqual({ v: 2 });
+    expect(await repo.latestInfo("tok", 250)).toBeUndefined();
+    expect(await repo.latestInfo("other", 0)).toBeUndefined();
+  });
+});
