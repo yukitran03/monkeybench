@@ -1,4 +1,19 @@
-import { and, asc, desc, eq, gte, inArray, like, lt, ne, not, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  like,
+  lt,
+  lte,
+  ne,
+  not,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { Db } from "./client";
 import { batches, calls, heartbeat, lessons, outcomes, periods, snapshots } from "./schema";
 
@@ -74,6 +89,22 @@ export function createRepo(db: Db) {
         .returning();
       if (row === undefined)
         throw new Error(`invalid status transition for batch ${t} to ${patch.status}`);
+      return row;
+    },
+
+    async getPeriod(id: number): Promise<Period | undefined> {
+      const [row] = await db.select().from(periods).where(eq(periods.id, id));
+      return row;
+    },
+
+    /** The period an hour belongs to: the newest whose first hour is unknown or at most `t`. */
+    async periodForHour(t: number): Promise<Period | undefined> {
+      const [row] = await db
+        .select()
+        .from(periods)
+        .where(or(isNull(periods.startT), lte(periods.startT, t)))
+        .orderBy(desc(periods.id))
+        .limit(1);
       return row;
     },
 

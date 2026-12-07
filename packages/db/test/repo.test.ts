@@ -169,6 +169,19 @@ describe("periods", () => {
   });
 });
 
+describe("period lookups", () => {
+  it("finds a period by id and the period an hour belongs to", async () => {
+    const legacy = await repo.createPeriod({ configHash: "h0", official: false });
+    const a = await repo.createPeriod({ configHash: "h1", official: false, startT: 7200 });
+    const b = await repo.createPeriod({ configHash: "h1", official: true, startT: 14400 });
+    expect((await repo.getPeriod(a.id))?.configHash).toBe("h1");
+    expect(await repo.getPeriod(9999)).toBeUndefined();
+    expect((await repo.periodForHour(3600))?.id).toBe(legacy.id);
+    expect((await repo.periodForHour(10800))?.id).toBe(a.id);
+    expect((await repo.periodForHour(14400))?.id).toBe(b.id);
+  });
+});
+
 describe("batchesWithStatus", () => {
   it("lists batches in the given states, oldest first", async () => {
     await repo.upsertBatch(9000, { status: "pending" });
