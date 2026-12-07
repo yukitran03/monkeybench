@@ -134,6 +134,19 @@ describe("loadHome", () => {
     expect(home.series["flow+mem"]?.[0]).toBeCloseTo((0.16 + 0.09) / 2, 9);
   });
 
+  it("says whether the scores are official, a shakedown or sample data", async () => {
+    const kinds = [];
+    for (const [configHash, official] of [
+      ["h", true],
+      ["h2", false],
+      ["sample-data", false],
+    ] as const) {
+      await repo.createPeriod({ configHash, official, startT: T });
+      kinds.push((await loadHome(repo, T, 50)).period?.kind);
+    }
+    expect(kinds).toEqual(["official", "shakedown", "sample"]);
+  });
+
   it("takes token names and images from the newest token info", async () => {
     const period = await repo.createPeriod({ configHash: "h", official: true, startT: T });
     await hour(T, "committed", period.id);

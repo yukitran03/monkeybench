@@ -162,8 +162,11 @@ async function currentBoard(repo: Repo, M: number) {
   };
 }
 
+/** Official scores count; shakedown hours are shown but not counted; sample data is made up. */
+export type PeriodKind = "official" | "shakedown" | "sample";
+
 export interface HomeView {
-  period: { id: number; official: boolean; startT: number | null } | null;
+  period: { id: number; official: boolean; startT: number | null; kind: PeriodKind } | null;
   strip: {
     settledHours: number;
     sealedCalls: number;
@@ -194,7 +197,18 @@ export async function loadHome(repo: Repo, nowSec: number, M = 1000): Promise<Ho
   const sealed = recent.find((b) => b.status === "committed");
 
   return {
-    period: period ? { id: period.id, official: period.official, startT: period.startT } : null,
+    period: period
+      ? {
+          id: period.id,
+          official: period.official,
+          startT: period.startT,
+          kind: period.official
+            ? "official"
+            : period.configHash === "sample-data"
+              ? "sample"
+              : "shakedown",
+        }
+      : null,
     strip: {
       settledHours: inPeriod.filter((b) => REVEALED.has(b.status)).length,
       sealedCalls: inPeriod

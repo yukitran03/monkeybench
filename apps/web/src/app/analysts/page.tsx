@@ -1,6 +1,7 @@
 import { ANALYSTS, parseVariant, type Variant } from "@monkeybench/core";
 import Link from "next/link";
 import { AnalystIcon, AnalystsTable, type AnalystRow } from "@/components/analysts-table";
+import { PeriodBadge } from "@/components/period-badge";
 import { Empty } from "@/components/empty";
 import { ANALYST_ABOUT } from "@/lib/analysts";
 import { loadHome } from "@/lib/data";
@@ -60,7 +61,10 @@ export default async function AnalystsPage() {
           </div>
         ))}
       </div>
-      <h2 className="mt-10 mb-3 text-xl font-bold tracking-tight">Ranking</h2>
+      <div className="mt-10 mb-3 flex flex-wrap items-center gap-3">
+        <h2 className="text-xl font-bold tracking-tight">Ranking</h2>
+        <PeriodBadge kind={home?.period?.kind} />
+      </div>
       {rows.length > 0 ? <AnalystsTable rows={rows} /> : <Empty title="No settled hours yet" />}
     </section>
   );

@@ -10,7 +10,14 @@ export function StatsStrip({
   period: HomeView["period"];
 }) {
   const items: [string, string][] = [
-    [period?.official ? "Official period" : "Shakedown", period ? `#${period.id}` : "not started"],
+    [
+      period?.kind === "official"
+        ? "Official period"
+        : period?.kind === "sample"
+          ? "Sample data"
+          : "Shakedown",
+      period ? `#${period.id}` : "not started",
+    ],
     ["Settled hours", strip.settledHours.toLocaleString("en-US")],
     ["Sealed calls", strip.sealedCalls.toLocaleString("en-US")],
     ["Missed hours", String(strip.missedHours)],

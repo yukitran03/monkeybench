@@ -2,6 +2,7 @@ import { histogram, parseVariant, type Variant } from "@monkeybench/core";
 import { ChevronRight, FlaskConical, Lock } from "lucide-react";
 import { AnalystsTable, type AnalystRow } from "@/components/analysts-table";
 import { Attribution } from "@/components/attribution";
+import { PeriodBadge } from "@/components/period-badge";
 import { Empty } from "@/components/empty";
 import { Galton } from "@/components/galton";
 import { Highlights } from "@/components/highlights";
@@ -78,6 +79,7 @@ export default async function ScoreboardPage() {
       <section className="mt-10">
         <div className="mb-3 flex flex-wrap items-baseline gap-3">
           <h2 className="text-xl font-bold tracking-tight">Analysts vs 1,000 monkeys</h2>
+          <PeriodBadge kind={home.period?.kind} />
           <span className="text-xs text-ink-3">
             Lower Brier is better · skill is against the base rate · the percentile is the share of
             monkeys each analyst beats

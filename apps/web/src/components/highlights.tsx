@@ -5,6 +5,7 @@ import type { HomeView } from "@/lib/data";
 import { analystLabel, explorerTx, fmtPercentile, shortHash, utcHour } from "@/lib/format";
 import { parseVariant, type Variant } from "@monkeybench/core";
 import { Countdown } from "./countdown";
+import { PeriodBadge } from "./period-badge";
 
 function CardTitle({
   icon,
@@ -56,6 +57,11 @@ export function Highlights({ home }: { home: HomeView }) {
           href="/method#headline"
           more="Method"
         />
+        {home.period && home.period.kind !== "official" ? (
+          <div className="-mt-1 mb-2">
+            <PeriodBadge kind={home.period.kind} />
+          </div>
+        ) : null}
         {pooled?.deltaBrier != null && ci ? (
           <>
             <div className="flex items-baseline gap-3">
