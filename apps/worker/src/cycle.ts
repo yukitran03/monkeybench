@@ -1,0 +1,108 @@
+import { configHash } from "@monkeybench/core";
+import type { Period } from "@monkeybench/db";
+import type { Ctx } from "./ctx";
+import { frozenConfig } from "./frozen-config";
+import { stepAnalysts } from "./steps/analysts";
+import { stepCommit } from "./steps/commit";
+import { stepSnapshot } from "./steps/snapshot";
+import { stepUniverse } from "./steps/universe";
+
+type Step = (ctx: Ctx, T: number) => Promise<void>;
+
+/** The work done for an hour, one function per batch status. */
+export interface Steps {
+  universe: Step;
+  snapshot: Step;
+  analysts: Step;
+  commit: Step;
+  settle: Step;
+  lessons: Step;
+}
+
+export const defaultSteps: Steps = {
+  universe: stepUniverse,
+  snapshot: stepSnapshot,
+  analysts: (ctx, T) => stepAnalysts(ctx, T),
+  commit: (ctx, T) => stepCommit(ctx, T),
+  settle: async () => {},
+  lessons: async () => {},
+};
+
+const HOUR = 3600;
+const START_BEFORE_T_SEC = 15 * 60;
+const COMMIT_DEADLINE_BEFORE_T_SEC = 2 * 60;
+const SETTLE_AFTER_T_SEC = 65 * 60;
+const KEEP_BODIES_SEC = 48 * HOUR;
+const OPEN = ["pending", "universe", "snapshot", "analyzed"] as const;
+
+/** The period for the current frozen config; a new shakedown period starts when the config changes. */
+async function ensurePeriod(ctx: Ctx): Promise<Period> {
+  const hash = configHash(frozenConfig());
+  const current = await ctx.repo.currentPeriod();
+  if (current !== undefined && current.configHash === hash) return current;
+  return ctx.repo.createPeriod({ configHash: hash, official: false });
+}
+
+/**
+ * Moves one hour's batch through its pre-commit steps as far as it can go now. Past T−2′ an
+ * unfinished batch is marked missed instead; it never commits late.
+ */
+async function advance(ctx: Ctx, steps: Steps, T: number, period: Period): Promise<void> {
+  for (;;) {
+    const batch = await ctx.repo.getBatch(T);
+    const status = batch?.status;
+    if (status !== undefined && !(OPEN as readonly string[]).includes(status)) return;
+    if (ctx.clock.nowSec() >= T - COMMIT_DEADLINE_BEFORE_T_SEC && status !== "analyzed") {
+      if (status !== undefined)
+        await ctx.repo.upsertBatch(T, { status: "missed", error: "deadline passed mid-cycle" });
+      return;
+    }
+    if (status === undefined) {
+      await ctx.repo.upsertBatch(T, {
+        status: "pending",
+        periodId: period.id,
+        configHash: period.configHash,
+      });
+    } else if (status === "pending") await steps.universe(ctx, T);
+    else if (status === "universe") await steps.snapshot(ctx, T);
+    else if (status === "snapshot") await steps.analysts(ctx, T);
+    else if (status === "analyzed") await steps.commit(ctx, T);
+    if ((await ctx.repo.getBatch(T))?.status === status) return;
+  }
+}
+
+async function runTick(ctx: Ctx, steps: Steps): Promise<void> {
+  const now = ctx.clock.nowSec();
+  const period = await ensurePeriod(ctx);
+  const nextT = Math.floor(now / HOUR) * HOUR + HOUR;
+
+  for (const batch of await ctx.repo.batchesWithStatus(OPEN)) {
+    if (batch.t !== nextT) await advance(ctx, steps, batch.t, period);
+  }
+  if (now >= nextT - START_BEFORE_T_SEC) await advance(ctx, steps, nextT, period);
+
+  for (const batch of await ctx.repo.batchesWithStatus(["committed"])) {
+    if (now >= batch.t + SETTLE_AFTER_T_SEC) {
+      await steps.settle(ctx, batch.t);
+      await ctx.repo.pruneSnapshotBodies(now - KEEP_BODIES_SEC);
+    }
+  }
+  for (const batch of await ctx.repo.batchesWithStatus(["settled"]))
+    await steps.lessons(ctx, batch.t);
+
+  await ctx.repo.beat(`tick at ${now}`);
+}
+
+/**
+ * Returns the worker's tick. Overlapping calls share the tick already running, so a batch is
+ * never worked on twice at once.
+ */
+export function createTicker(ctx: Ctx, steps: Steps = defaultSteps): () => Promise<void> {
+  let running: Promise<void> | undefined;
+  return () => {
+    running ??= runTick(ctx, steps).finally(() => {
+      running = undefined;
+    });
+    return running;
+  };
+}
