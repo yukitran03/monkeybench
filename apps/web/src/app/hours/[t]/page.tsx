@@ -106,14 +106,16 @@ export default async function HourPage({ params }: { params: Promise<{ t: string
           value={batch.settleSig}
           href={batch.settleSig ? explorerTx(batch.settleSig) : undefined}
         />
-        <div className="flex items-end">
-          <Link
-            href={`/verify?t=${t}`}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2 text-xs font-semibold text-white hover:bg-brand-dark"
-          >
-            <ShieldCheck className="size-4" aria-hidden /> Verify this hour
-          </Link>
-        </div>
+        {batch.memoSig ? (
+          <div className="flex items-end">
+            <Link
+              href={`/verify?t=${t}`}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2 text-xs font-semibold text-white hover:bg-brand-dark"
+            >
+              <ShieldCheck className="size-4" aria-hidden /> Verify this hour
+            </Link>
+          </div>
+        ) : null}
       </div>
 
       <h2 className="mt-10 mb-3 text-xl font-bold tracking-tight">Tokens</h2>

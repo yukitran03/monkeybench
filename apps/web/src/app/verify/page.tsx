@@ -3,6 +3,7 @@ import { VerifyPanel, type VerifiableHour } from "@/components/verify-panel";
 import { loadHours } from "@/lib/data";
 import { cached, getRepo } from "@/lib/db";
 import { utcDateHour } from "@/lib/format";
+import { initialHour } from "@/lib/verify";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Verify" };
@@ -23,8 +24,7 @@ export default async function VerifyPage({
       label: utcDateHour(h.t),
       status: h.status === "committed" ? "sealed" : "settled",
     }));
-  const asked = Number((await searchParams).t);
-  const initialT = verifiable.some((h) => h.t === asked) ? asked : null;
+  const { t: initialT, notice } = initialHour((await searchParams).t, verifiable);
   const rpcUrl = process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.devnet.solana.com";
 
   return (
@@ -37,7 +37,10 @@ export default async function VerifyPage({
       </p>
       <div className="mt-6">
         {verifiable.length > 0 ? (
-          <VerifyPanel hours={verifiable} initialT={initialT} rpcUrl={rpcUrl} />
+          <>
+            {notice ? <p className="mb-3 text-sm text-ink-2">{notice}</p> : null}
+            <VerifyPanel hours={verifiable} initialT={initialT} rpcUrl={rpcUrl} />
+          </>
         ) : (
           <Empty title="No sealed hours yet">
             The first hour can be verified as soon as its memo lands on Solana.
