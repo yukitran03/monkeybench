@@ -33,7 +33,7 @@ export function LiveBadge({ live }: { live: boolean }) {
       <img src="/brand/solana.png" alt="" width={14} height={14} />
       <ShinyText
         text={live ? "Live on Solana devnet" : "Sealed on Solana devnet"}
-        color="var(--mb-brand-dark)"
+        color="var(--mb-badge-ink)"
         shineColor="var(--mb-brand)"
         speed={3}
       />

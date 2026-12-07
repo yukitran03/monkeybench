@@ -50,6 +50,7 @@
   --mb-warn-ink: #8a6400;
   --mb-header: rgb(255 255 255 / 0.85);
   --mb-dot: #9db3a6;
+  --mb-badge-ink: #0b6e41;
 }
 
 .dark,
@@ -94,6 +95,7 @@
   --mb-warn-ink: #f5cf5a;
   --mb-header: rgb(10 17 13 / 0.85);
   --mb-dot: #4d6457;
+  --mb-badge-ink: #ffffff;
 }
 
 @theme inline {
