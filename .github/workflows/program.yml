@@ -85,7 +85,8 @@ jobs:
             --program-id "$RUNNER_TEMP/program.json" \
             --keypair "$RUNNER_TEMP/deployer.json" \
             --url devnet --max-sign-attempts 50
-          solana program show "$(solana address -k "$RUNNER_TEMP/program.json")" --url devnet
+          solana program show "$(solana address -k "$RUNNER_TEMP/program.json")" --url devnet \
+            --keypair "$RUNNER_TEMP/deployer.json"
           rm -f "$RUNNER_TEMP/deployer.json" "$RUNNER_TEMP/program.json"
 
   freeze:
@@ -104,5 +105,6 @@ jobs:
           printf '%s' "$DEPLOYER_KEYPAIR" > "$RUNNER_TEMP/deployer.json"
           solana program set-upgrade-authority 3SBvwXxrG5HFr8rP5MavKcEjxtsMLXZJTiSvybmwV4La \
             --final --keypair "$RUNNER_TEMP/deployer.json" --url devnet
-          solana program show 3SBvwXxrG5HFr8rP5MavKcEjxtsMLXZJTiSvybmwV4La --url devnet
+          solana program show 3SBvwXxrG5HFr8rP5MavKcEjxtsMLXZJTiSvybmwV4La --url devnet \
+            --keypair "$RUNNER_TEMP/deployer.json"
           rm -f "$RUNNER_TEMP/deployer.json"
