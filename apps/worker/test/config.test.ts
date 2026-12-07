@@ -14,4 +14,10 @@ describe("loadConfig", () => {
     );
     expect(() => loadConfig({ DATABASE_URL: "postgres://secret-host" })).not.toThrow(/secret-host/);
   });
+
+  it("treats empty optional values as unset, as an .env file with blank lines gives them", () => {
+    const cfg = loadConfig({ COINGECKO_API_KEY: "k", DATABASE_URL: "postgres://x", ANTHROPIC_API_KEY: "", COMMITTER_SECRET: "" });
+    expect(cfg.ANTHROPIC_API_KEY).toBeUndefined();
+    expect(cfg.COMMITTER_SECRET).toBeUndefined();
+  });
 });

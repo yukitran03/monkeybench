@@ -16,7 +16,8 @@ export type Config = z.infer<typeof schema>;
  * @throws naming the missing or invalid variables, never their values.
  */
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
-  const parsed = schema.safeParse(env);
+  const present = Object.fromEntries(Object.entries(env).filter(([, value]) => value !== ""));
+  const parsed = schema.safeParse(present);
   if (!parsed.success) {
     const names = [...new Set(parsed.error.issues.map((issue) => issue.path.join(".")))];
     throw new Error(`config: missing or invalid ${names.join(", ")}`);
