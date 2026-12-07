@@ -193,3 +193,10 @@ describe("outcomesFor", () => {
     expect((await repo.outcomesFor(8000)).map((o) => o.token)).toEqual(["a", "b"]);
   });
 });
+
+describe("recentBatches", () => {
+  it("lists the newest hours first, up to the limit", async () => {
+    for (const t of [3600, 7200, 10800]) await repo.upsertBatch(t, { status: "pending" });
+    expect((await repo.recentBatches(2)).map((b) => b.t)).toEqual([10800, 7200]);
+  });
+});

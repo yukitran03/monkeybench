@@ -88,6 +88,11 @@ export function createRepo(db: Db) {
       return inserted!;
     },
 
+    /** The newest hours first. */
+    async recentBatches(limit: number): Promise<Batch[]> {
+      return db.select().from(batches).orderBy(desc(batches.t)).limit(limit);
+    },
+
     /** Batches in any of the given states, oldest first. */
     async batchesWithStatus(statuses: readonly BatchStatus[]): Promise<Batch[]> {
       return db
