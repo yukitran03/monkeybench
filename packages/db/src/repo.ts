@@ -44,6 +44,7 @@ export type Snapshot = typeof snapshots.$inferSelect;
 export type CallInsert = typeof calls.$inferInsert;
 export type Call = typeof calls.$inferSelect;
 export type OutcomeInsert = typeof outcomes.$inferInsert;
+export type Outcome = typeof outcomes.$inferSelect;
 export type Lesson = typeof lessons.$inferSelect;
 export type LessonInsert = Omit<typeof lessons.$inferInsert, "id">;
 
@@ -143,6 +144,11 @@ export function createRepo(db: Db) {
 
     async insertOutcomes(rows: OutcomeInsert[]): Promise<void> {
       if (rows.length > 0) await db.insert(outcomes).values(rows);
+    },
+
+    /** An hour's outcomes, by token. */
+    async outcomesFor(t: number): Promise<Outcome[]> {
+      return db.select().from(outcomes).where(eq(outcomes.t, t)).orderBy(asc(outcomes.token));
     },
 
     /** An analyst's lessons created strictly before `at`, oldest first. */

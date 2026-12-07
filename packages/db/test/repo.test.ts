@@ -171,3 +171,25 @@ describe("pruneSnapshotBodies", () => {
     expect(recent[0]?.body).toBe("big body");
   });
 });
+
+describe("outcomesFor", () => {
+  it("returns an hour's outcomes by token", async () => {
+    const base = {
+      pool: "p",
+      entry: 1,
+      exit: 1.1,
+      ret: 0.1,
+      c: 0.01,
+      y: 1,
+      void: false,
+      missingMinutes: 0,
+      reason: null,
+    };
+    await repo.insertOutcomes([
+      { ...base, t: 8000, token: "b" },
+      { ...base, t: 8000, token: "a" },
+      { ...base, t: 8001, token: "a" },
+    ]);
+    expect((await repo.outcomesFor(8000)).map((o) => o.token)).toEqual(["a", "b"]);
+  });
+});

@@ -9,6 +9,7 @@ export {
   type CallInsert,
   type Lesson,
   type LessonInsert,
+  type Outcome,
   type OutcomeInsert,
   type Period,
   type PeriodInsert,
