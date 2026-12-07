@@ -151,3 +151,18 @@ describe("defaultSteps", () => {
     expect(defaultSteps.lessons).toBe(stepLessons);
   });
 });
+
+describe("official periods", () => {
+  it("refuse to run on the fake provider", async () => {
+    const repo = createRepo(await createTestDb());
+    const { configHash } = await import("@monkeybench/core");
+    const { frozenConfig } = await import("../src/frozen-config");
+    await repo.createPeriod({ configHash: configHash(frozenConfig()), official: true, startT: T });
+    const tick = createTicker(
+      ctxAt(repo, countingSolana(), () => T - 12 * 60),
+      { ...defaultSteps, ...statusOnly },
+    );
+    await expect(tick()).rejects.toThrow(/fake provider/);
+    expect(await repo.getBatch(T)).toBeUndefined();
+  });
+});

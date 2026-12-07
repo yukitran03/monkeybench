@@ -76,6 +76,9 @@ async function advance(ctx: Ctx, steps: Steps, T: number, period: Period): Promi
 async function runTick(ctx: Ctx, steps: Steps): Promise<void> {
   const now = ctx.clock.nowSec();
   const period = await ensurePeriod(ctx);
+  if (period.official && ctx.provider.name === "fake") {
+    throw new Error("an official period cannot run on the fake provider; set ANTHROPIC_API_KEY");
+  }
   const nextT = Math.floor(now / HOUR) * HOUR + HOUR;
 
   for (const batch of await ctx.repo.batchesWithStatus(OPEN)) {
