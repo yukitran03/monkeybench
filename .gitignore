@@ -21,3 +21,6 @@ coverage/
 
 # superpowers workspace (local)
 .superpowers/
+
+# TypeScript incremental build info
+*.tsbuildinfo
