@@ -164,6 +164,21 @@ describe("loadHome", () => {
     expect(home.ledger[0]).toMatchObject({ roundSig: null, outcomesSig: null });
   });
 
+  it("still lists the hours when the arena table is not there yet", async () => {
+    const period = await repo.createPeriod({ configHash: "h", official: true, startT: T });
+    await hour(T, "settled", period.id);
+    const noArena = {
+      ...repo,
+      getArenaRound: async () => {
+        throw new Error('relation "arena_rounds" does not exist');
+      },
+    };
+    const home = await loadHome(noArena, T + 300, 50);
+    expect(home.ledger).toEqual([
+      expect.objectContaining({ t: T, sealSig: `sig-${T}`, roundSig: null }),
+    ]);
+  });
+
   it("says whether the scores are official, a shakedown or sample data", async () => {
     const kinds = [];
     for (const [configHash, official] of [

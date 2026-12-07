@@ -248,7 +248,8 @@ export async function loadHome(repo: Repo, nowSec: number, M = 1000): Promise<Ho
         .filter((b) => b.status !== "pending")
         .slice(0, LEDGER_HOURS)
         .map(async (b) => {
-          const round = await repo.getArenaRound(b.t);
+          // The worker owns the schema; until it has migrated, the arena columns stay empty.
+          const round = await repo.getArenaRound(b.t).catch(() => undefined);
           return {
             t: b.t,
             status: b.status,
