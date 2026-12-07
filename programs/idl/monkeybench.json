@@ -1,0 +1,584 @@
+{
+  "address": "3SBvwXxrG5HFr8rP5MavKcEjxtsMLXZJTiSvybmwV4La",
+  "metadata": {
+    "name": "monkeybench",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Monkeybench Seal: hourly commitments sealed before the hour, one per team"
+  },
+  "docs": [
+    "Monkeybench Seal: teams seal a commitment for an hour before it starts, once per hour, from",
+    "their own wallet; the admin anchors periods and settlements. Nothing can be edited or closed."
+  ],
+  "instructions": [
+    {
+      "name": "open_period",
+      "docs": ["Anchors a period's config and pre-registration before its first hour. Admin only."],
+      "discriminator": [96, 65, 78, 238, 54, 186, 35, 168],
+      "accounts": [
+        {
+          "name": "period",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [112, 101, 114, 105, 111, 100]
+              },
+              {
+                "kind": "arg",
+                "path": "config_hash"
+              },
+              {
+                "kind": "arg",
+                "path": "start_t"
+              }
+            ]
+          }
+        },
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "address": "2CLmCLbpvFqGYTxd9Dkv3CAEjwSJNu2qzWGzed2uHvRr"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "config_hash",
+          "type": {
+            "array": ["u8", 32]
+          }
+        },
+        {
+          "name": "prereg_hash",
+          "type": {
+            "array": ["u8", 32]
+          }
+        },
+        {
+          "name": "start_t",
+          "type": "i64"
+        },
+        {
+          "name": "official",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "register_entrant",
+      "docs": ["Registers the signing wallet as a team."],
+      "discriminator": [60, 75, 79, 102, 107, 175, 142, 200],
+      "accounts": [
+        {
+          "name": "entrant",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [101, 110, 116, 114, 97, 110, 116]
+              },
+              {
+                "kind": "account",
+                "path": "authority"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "name",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "seal",
+      "docs": ["Seals a team's commitment for the hour starting at `t`, before `t`."],
+      "discriminator": [102, 202, 171, 163, 27, 152, 105, 242],
+      "accounts": [
+        {
+          "name": "seal",
+          "docs": [
+            "One per team and hour. A second seal for the same hour fails here, whatever the period."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [115, 101, 97, 108]
+              },
+              {
+                "kind": "account",
+                "path": "entrant"
+              },
+              {
+                "kind": "arg",
+                "path": "t"
+              }
+            ]
+          }
+        },
+        {
+          "name": "entrant",
+          "writable": true
+        },
+        {
+          "name": "period"
+        },
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true,
+          "relations": ["entrant"]
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "t",
+          "type": "i64"
+        },
+        {
+          "name": "commitment",
+          "type": {
+            "array": ["u8", 32]
+          }
+        }
+      ]
+    },
+    {
+      "name": "settle",
+      "docs": ["Anchors an hour's settlement hash after its exit candle closes. Admin only."],
+      "discriminator": [175, 42, 185, 87, 144, 131, 102, 212],
+      "accounts": [
+        {
+          "name": "settlement",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [115, 101, 116, 116, 108, 101]
+              },
+              {
+                "kind": "arg",
+                "path": "t"
+              }
+            ]
+          }
+        },
+        {
+          "name": "house_entrant",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [101, 110, 116, 114, 97, 110, 116]
+              },
+              {
+                "kind": "const",
+                "value": [
+                  17, 195, 107, 184, 72, 222, 220, 102, 86, 13, 136, 136, 172, 224, 105, 205, 85,
+                  158, 126, 187, 183, 41, 110, 49, 84, 195, 166, 113, 25, 38, 93, 245
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "house_seal",
+          "docs": ["Only an hour the house sealed can be settled."],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [115, 101, 97, 108]
+              },
+              {
+                "kind": "account",
+                "path": "house_entrant"
+              },
+              {
+                "kind": "arg",
+                "path": "t"
+              }
+            ]
+          }
+        },
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "address": "2CLmCLbpvFqGYTxd9Dkv3CAEjwSJNu2qzWGzed2uHvRr"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "t",
+          "type": "i64"
+        },
+        {
+          "name": "outcomes_hash",
+          "type": {
+            "array": ["u8", 32]
+          }
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Entrant",
+      "discriminator": [64, 36, 220, 184, 151, 231, 35, 210]
+    },
+    {
+      "name": "Period",
+      "discriminator": [238, 24, 19, 43, 114, 210, 252, 212]
+    },
+    {
+      "name": "Seal",
+      "discriminator": [162, 149, 250, 10, 100, 125, 36, 168]
+    },
+    {
+      "name": "Settlement",
+      "discriminator": [55, 11, 219, 33, 36, 136, 40, 182]
+    }
+  ],
+  "events": [
+    {
+      "name": "EntrantRegistered",
+      "discriminator": [128, 237, 252, 238, 190, 185, 18, 23]
+    },
+    {
+      "name": "PeriodOpened",
+      "discriminator": [166, 218, 93, 92, 11, 93, 66, 3]
+    },
+    {
+      "name": "Sealed",
+      "discriminator": [82, 112, 101, 218, 79, 58, 49, 30]
+    },
+    {
+      "name": "Settled",
+      "discriminator": [232, 210, 40, 17, 142, 124, 145, 238]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "NotOnTheHour",
+      "msg": "Hours start on a full UTC hour"
+    },
+    {
+      "code": 6001,
+      "name": "TooLate",
+      "msg": "That hour has already started"
+    },
+    {
+      "code": 6002,
+      "name": "BeforePeriodStart",
+      "msg": "The hour is before the period's first hour"
+    },
+    {
+      "code": 6003,
+      "name": "TooEarlyToSettle",
+      "msg": "An hour can be settled only after its exit candle closes"
+    },
+    {
+      "code": 6004,
+      "name": "BadName",
+      "msg": "A name is 1 to 32 bytes of printable ASCII"
+    },
+    {
+      "code": 6005,
+      "name": "Unauthorized",
+      "msg": "This signer is not allowed to do that"
+    }
+  ],
+  "types": [
+    {
+      "name": "Entrant",
+      "docs": ["A team: one wallet. The house team is the entrant of ADMIN."],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "name",
+            "docs": ["Printable ASCII, zero-padded."],
+            "type": {
+              "array": ["u8", 32]
+            }
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "seal_count",
+            "type": "u32"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "EntrantRegistered",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "entrant",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "name",
+            "type": {
+              "array": ["u8", 32]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Period",
+      "docs": [
+        "A scoring period: the config and the pre-registration it runs under, anchored before it starts.",
+        "Never changed after it is opened."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "config_hash",
+            "type": {
+              "array": ["u8", 32]
+            }
+          },
+          {
+            "name": "prereg_hash",
+            "type": {
+              "array": ["u8", 32]
+            }
+          },
+          {
+            "name": "start_t",
+            "docs": ["First hour of the period (UTC, on the hour)."],
+            "type": "i64"
+          },
+          {
+            "name": "official",
+            "type": "bool"
+          },
+          {
+            "name": "opened_at",
+            "type": "i64"
+          },
+          {
+            "name": "opened_slot",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PeriodOpened",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "period",
+            "type": "pubkey"
+          },
+          {
+            "name": "config_hash",
+            "type": {
+              "array": ["u8", 32]
+            }
+          },
+          {
+            "name": "prereg_hash",
+            "type": {
+              "array": ["u8", 32]
+            }
+          },
+          {
+            "name": "start_t",
+            "type": "i64"
+          },
+          {
+            "name": "official",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Seal",
+      "docs": [
+        "One team's commitment for one hour. Its address holds the team and the hour but not the",
+        "period, so a team can seal an hour only once, whatever period it names."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "entrant",
+            "type": "pubkey"
+          },
+          {
+            "name": "period",
+            "type": "pubkey"
+          },
+          {
+            "name": "t",
+            "type": "i64"
+          },
+          {
+            "name": "commitment",
+            "type": {
+              "array": ["u8", 32]
+            }
+          },
+          {
+            "name": "sealed_at",
+            "type": "i64"
+          },
+          {
+            "name": "slot",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Sealed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "seal",
+            "type": "pubkey"
+          },
+          {
+            "name": "entrant",
+            "type": "pubkey"
+          },
+          {
+            "name": "period",
+            "type": "pubkey"
+          },
+          {
+            "name": "t",
+            "type": "i64"
+          },
+          {
+            "name": "commitment",
+            "type": {
+              "array": ["u8", 32]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Settled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "settlement",
+            "type": "pubkey"
+          },
+          {
+            "name": "period",
+            "type": "pubkey"
+          },
+          {
+            "name": "t",
+            "type": "i64"
+          },
+          {
+            "name": "outcomes_hash",
+            "type": {
+              "array": ["u8", 32]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Settlement",
+      "docs": ["The hash of an hour's settlement (outcomes and candle hashes), one per hour."],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "period",
+            "type": "pubkey"
+          },
+          {
+            "name": "t",
+            "type": "i64"
+          },
+          {
+            "name": "outcomes_hash",
+            "type": {
+              "array": ["u8", 32]
+            }
+          },
+          {
+            "name": "settled_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    }
+  ]
+}

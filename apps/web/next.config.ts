@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
-  transpilePackages: ["@monkeybench/core", "@monkeybench/db"],
+  transpilePackages: ["@monkeybench/chain", "@monkeybench/core", "@monkeybench/db"],
   serverExternalPackages: ["pg", "@electric-sql/pglite"],
   images: {
     remotePatterns: [

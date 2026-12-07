@@ -4,9 +4,10 @@ import type { Ctx } from "../ctx";
 const DEADLINE_BEFORE_T_SEC = 2 * 60;
 
 /**
- * Seals the hour's calls and writes `mb1:batch:<T>:<hash>` to Solana before T−2′. Retries a failed
- * send until then; past it the hour is marked missed and nothing is sent. A batch that is not in
- * `analyzed` (already committed, missed or skipped) is left alone, so a second run sends nothing.
+ * Seals the hour's batch hash in the seal program, under the batch's period, with the memo
+ * `mb1:batch:<T>:<hash>` in the same transaction, before T−2′. Retries a failed send until then;
+ * past it the hour is marked missed and nothing is sent. A batch that is not in `analyzed`
+ * (already committed, missed or skipped) is left alone, so a second run sends nothing.
  */
 export async function stepCommit(
   ctx: Ctx,
@@ -27,6 +28,15 @@ export async function stepCommit(
     await ctx.repo.upsertBatch(T, {
       status: "missed",
       error: "commit: batch is missing its roots or period",
+    });
+    return;
+  }
+
+  const period = await ctx.repo.getPeriod(batch.periodId);
+  if (period?.startT == null) {
+    await ctx.repo.upsertBatch(T, {
+      status: "missed",
+      error: `commit: period ${batch.periodId} has no first hour on chain`,
     });
     return;
   }
@@ -57,7 +67,12 @@ export async function stepCommit(
   let lastError = "no attempt";
   while (ctx.clock.nowSec() < deadline) {
     try {
-      const memoSig = await ctx.solana.memo(batchMemo(T, built.hash));
+      const memoSig = await ctx.solana.seal({
+        t: T,
+        hashHex: built.hash,
+        period: { configHash: period.configHash, startT: period.startT },
+        memo: batchMemo(T, built.hash),
+      });
       await ctx.repo.upsertBatch(T, { status: "committed", memoSig, committedAt: new Date() });
       return;
     } catch (error) {

@@ -2,10 +2,11 @@
 
 import { Button } from "@heroui/react";
 import { CheckCircle2, CloudOff, SearchX, ShieldCheck, Swords, XCircle } from "lucide-react";
+import { PROGRAM_ID } from "@monkeybench/chain";
 import { useState } from "react";
 import {
   defaultHour,
-  fetchMemo,
+  chainReader,
   verifyHour,
   type HourJson,
   type VerifyOutcome,
@@ -49,7 +50,7 @@ export function VerifyPanel({
       const res = await fetch(`/api/hours/${t}`);
       if (!res.ok) throw new Error(`this site answered ${res.status}`);
       const hour = (await res.json()) as HourJson;
-      setOutcome(await verifyHour(t, hour, (sig) => fetchMemo(rpcUrl, sig), withTamper));
+      setOutcome(await verifyHour(t, hour, chainReader(rpcUrl), withTamper));
     } catch (error) {
       setOutcome({
         state: "error",
@@ -127,6 +128,25 @@ export function VerifyPanel({
                 {TAMPER_NOTE[outcome.tampered]}
               </p>
             ) : null}
+            <p className="mb-3 text-xs text-ink-3">
+              {outcome.mode === "program" ? (
+                <>
+                  Read from the{" "}
+                  <a
+                    href={`https://explorer.solana.com/address/${PROGRAM_ID}?cluster=devnet`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-brand hover:underline"
+                  >
+                    Monkeybench Seal program
+                  </a>
+                  , which accepts one seal per team per hour, only before the hour, only from the
+                  team&apos;s wallet.
+                </>
+              ) : (
+                "This hour's period has no first hour on chain: it was sealed with a memo only, so the memo checks apply."
+              )}
+            </p>
             <ul className="space-y-2">
               {outcome.checks.map((c) => (
                 <li key={c.id} className="flex items-start gap-2">

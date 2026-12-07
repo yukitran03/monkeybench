@@ -6,6 +6,7 @@ import {
   sha256Hex as coreSha,
   type CallRow,
 } from "@monkeybench/core";
+import { ADMIN, entrantPda, periodPda, type SealAccount } from "@monkeybench/chain";
 import { describe, expect, it } from "vitest";
 import {
   canonicalJson,
@@ -16,6 +17,7 @@ import {
   merkleRoot,
   sha256Hex,
   verifyHour,
+  type ChainReader,
   type HourJson,
 } from "../src/lib/verify";
 
@@ -134,48 +136,132 @@ describe("memoFromTransaction", () => {
 });
 
 describe("verifyHour", () => {
+  const CONFIG = "ef".repeat(32);
+  const period = { configHash: CONFIG, startT: T - 7200 };
   const revealed: HourJson = {
     batchJson: built.json,
     memoSig: "sig",
     revealed: true,
     calls: plain,
+    period,
   };
   const sealed: HourJson = { ...revealed, revealed: false, calls: [] };
   const found = async () => ({ memo, blockTime: T - 600 });
+  const OPENED_SLOT = 1_000n;
 
-  it("passes an untouched hour", async () => {
-    const out = await verifyHour(T, revealed, found, false);
-    expect(out.state).toBe("done");
-    expect(out.state === "done" && out.checks.every((c) => c.ok)).toBe(true);
+  /** A chain where the house sealed this hour's record under `period`. */
+  async function chain(over: Partial<ChainReader> = {}, seal: Partial<SealAccount> = {}) {
+    const base: ChainReader = {
+      readSeal: async () => ({
+        entrant: await entrantPda(ADMIN),
+        period: await periodPda(CONFIG, T - 7200),
+        t: T,
+        commitment: built.hash,
+        sealedAt: T - 300,
+        slot: 1_200n,
+        ...seal,
+      }),
+      readPeriod: async () => ({
+        configHash: CONFIG,
+        preregHash: "00".repeat(32),
+        startT: T - 7200,
+        official: true,
+        openedAt: T - 9000,
+        openedSlot: OPENED_SLOT,
+      }),
+      readProgramData: async () => ({ slot: 900n, authority: ADMIN }),
+      readMemo: found,
+    };
+    return { ...base, ...over };
+  }
+  const memoHour: HourJson = { ...revealed, period: { configHash: CONFIG, startT: null } };
+  const memoSealed: HourJson = { ...memoHour, revealed: false, calls: [] };
+  const memoOnly = (over: Partial<ChainReader> = {}) =>
+    chain({ readSeal: async () => null, ...over });
+  const ids = (out: Awaited<ReturnType<typeof verifyHour>>) =>
+    out.state === "done" ? out.checks.map((c) => `${c.id}:${c.ok}`) : out.state;
+
+  it("program-sealed hour passes seal, record, time, period, rules, count and calls", async () => {
+    const out = await verifyHour(T, revealed, await chain(), false);
+    expect(out).toMatchObject({ state: "done", mode: "program" });
+    expect(ids(out)).toEqual([
+      "seal:true",
+      "record:true",
+      "time:true",
+      "period:true",
+      "rules:true",
+      "count:true",
+      "calls:true",
+    ]);
   });
 
-  it("catches the tamper demo on a revealed hour through the calls root", async () => {
-    const out = await verifyHour(T, revealed, found, true);
-    expect(out).toMatchObject({ state: "done", tampered: "calls" });
-    expect(out.state === "done" && out.checks.find((c) => c.id === "calls")?.ok).toBe(false);
+  it("seal under another period fails the period check", async () => {
+    const other = await periodPda("aa".repeat(32), T - 7200);
+    const out = await verifyHour(T, revealed, await chain({}, { period: other }), false);
+    expect(ids(out)).toContain("period:false");
   });
 
-  it("catches the tamper demo on a still-sealed hour through the record hash", async () => {
-    const out = await verifyHour(T, sealed, found, true);
-    expect(out).toMatchObject({ state: "done", tampered: "record" });
-    expect(out.state === "done" && out.checks.find((c) => c.id === "record")?.ok).toBe(false);
+  it("program redeployed after the period opened fails the rules check", async () => {
+    const redeployed = await chain({
+      readProgramData: async () => ({ slot: 1_500n, authority: ADMIN }),
+    });
+    expect(ids(await verifyHour(T, revealed, redeployed, false))).toContain("rules:false");
+  });
+
+  it("frozen program passes the rules check only if it was not redeployed after the period opened", async () => {
+    const rulesOf = async (slot: bigint) => {
+      const reader = await chain({ readProgramData: async () => ({ slot, authority: null }) });
+      const out = await verifyHour(T, revealed, reader, false);
+      return out.state === "done" ? out.checks.find((c) => c.id === "rules") : undefined;
+    };
+    const clean = await rulesOf(900n);
+    expect(clean?.ok).toBe(true);
+    expect(clean?.detail).toMatch(/frozen/i);
+    expect((await rulesOf(5_000n))?.ok).toBe(false);
+  });
+
+  it("an hour whose period is on chain but that has no house seal fails the seal check", async () => {
+    const out = await verifyHour(T, revealed, await chain({ readSeal: async () => null }), false);
+    expect(out).toMatchObject({ state: "done", mode: "program" });
+    expect(ids(out)).toEqual(["seal:false"]);
+  });
+
+  it("memo-only hour verifies through the memo path and says so", async () => {
+    const out = await verifyHour(T, memoHour, await memoOnly(), false);
+    expect(out).toMatchObject({ state: "done", mode: "memo" });
+    expect(ids(out)).toEqual(["memo:true", "record:true", "time:true", "count:true", "calls:true"]);
+  });
+
+  it("tamper is caught in both modes", async () => {
+    expect(await verifyHour(T, revealed, await chain(), true)).toMatchObject({ tampered: "calls" });
+    expect(ids(await verifyHour(T, revealed, await chain(), true))).toContain("calls:false");
+    expect(ids(await verifyHour(T, sealed, await chain(), true))).toContain("record:false");
+    expect(ids(await verifyHour(T, memoHour, await memoOnly(), true))).toContain("calls:false");
+    expect(ids(await verifyHour(T, memoSealed, await memoOnly(), true))).toContain("record:false");
   });
 
   it("says the memo was not found instead of failing the hash checks", async () => {
-    expect(await verifyHour(T, revealed, async () => null, false)).toEqual({
+    expect(
+      await verifyHour(T, memoHour, await memoOnly({ readMemo: async () => null }), false),
+    ).toEqual({
       state: "memo-missing",
       memoSig: "sig",
     });
   });
 
-  it("says Solana was unreachable when the RPC call fails", async () => {
+  it("says Solana was unreachable when a chain read fails", async () => {
     const down = async () => {
       throw new Error("Solana RPC answered 503");
     };
-    expect(await verifyHour(T, revealed, down, false)).toEqual({
-      state: "unreachable",
-      message: "Solana RPC answered 503",
-    });
+    for (const [hour, reader] of [
+      [revealed, await chain({ readSeal: down })],
+      [revealed, await chain({ readProgramData: down })],
+      [memoHour, await memoOnly({ readMemo: down })],
+    ] as const)
+      expect(await verifyHour(T, hour, reader, false)).toEqual({
+        state: "unreachable",
+        message: "Solana RPC answered 503",
+      });
   });
 });
 

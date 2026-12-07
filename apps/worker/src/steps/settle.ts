@@ -18,12 +18,19 @@ export function settleMemo(t: number, hash: string): string {
   return `mb1:settle:${t}:${hash}`;
 }
 
+const SETTLE_ATTEMPTS = 3;
+
 /**
  * Settles every token of a committed hour from CoinGecko 1-minute candles, stores the outcomes
- * and the candle responses, and anchors a hash of the settlement on Solana. A token whose candles
- * can't be fetched is void. A failed settle memo is recorded but doesn't block scoring.
+ * and the candle responses, and anchors a hash of the settlement in the seal program (with the
+ * memo). A token whose candles can't be fetched is void. The anchor is tried three times; if it
+ * still fails, `settleSig` stays null, which is recorded but doesn't block scoring.
  */
-export async function stepSettle(ctx: Ctx, T: number): Promise<void> {
+export async function stepSettle(
+  ctx: Ctx,
+  T: number,
+  options: { retryDelayMs?: number } = {},
+): Promise<void> {
   const batch = await ctx.repo.getBatch(T);
   if (batch?.status !== "committed") return;
   const universe = (batch.universe ?? []) as UniverseEntry[];
@@ -90,12 +97,20 @@ export async function stepSettle(ctx: Ctx, T: number): Promise<void> {
   });
   const settleHash = sha256Hex(proof);
   let settleSig: string | null = null;
-  try {
-    settleSig = await ctx.solana.memo(settleMemo(T, settleHash));
-  } catch (error) {
-    console.error(
-      `settle memo for ${T} failed: ${error instanceof Error ? error.message : String(error)}`,
-    );
+  for (let attempt = 1; attempt <= SETTLE_ATTEMPTS && settleSig === null; attempt++) {
+    try {
+      settleSig = await ctx.solana.settle({
+        t: T,
+        hashHex: settleHash,
+        memo: settleMemo(T, settleHash),
+      });
+    } catch (error) {
+      console.error(
+        `settle ${T}, attempt ${attempt}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      if (attempt < SETTLE_ATTEMPTS)
+        await new Promise((resolve) => setTimeout(resolve, options.retryDelayMs ?? 5_000));
+    }
   }
   await ctx.repo.upsertBatch(T, {
     status: "settled",
