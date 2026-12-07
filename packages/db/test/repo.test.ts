@@ -1,0 +1,92 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { createRepo, createTestDb, type Repo } from "../src/index";
+
+let repo: Repo;
+
+beforeEach(async () => {
+  repo = createRepo(await createTestDb());
+});
+
+describe("upsertBatch", () => {
+  it("creates a batch and moves its status forward", async () => {
+    await repo.upsertBatch(1000, { status: "pending" });
+    await repo.upsertBatch(1000, { status: "universe", universe: [{ token: "x" }] });
+    const batch = await repo.getBatch(1000);
+    expect(batch?.status).toBe("universe");
+    expect(batch?.universe).toEqual([{ token: "x" }]);
+  });
+
+  it("refuses to move a committed batch back to analyzed and keeps it committed", async () => {
+    for (const status of ["pending", "universe", "snapshot", "analyzed", "committed"] as const) {
+      await repo.upsertBatch(2000, { status });
+    }
+    await expect(repo.upsertBatch(2000, { status: "analyzed" })).rejects.toThrow(/transition/);
+    expect((await repo.getBatch(2000))?.status).toBe("committed");
+  });
+
+  it("never marks a committed batch missed", async () => {
+    for (const status of ["pending", "universe", "snapshot", "analyzed", "committed"] as const) {
+      await repo.upsertBatch(3000, { status });
+    }
+    await expect(repo.upsertBatch(3000, { status: "missed" })).rejects.toThrow(/transition/);
+  });
+
+  it("lets a batch before commit become missed", async () => {
+    await repo.upsertBatch(4000, { status: "pending" });
+    await repo.upsertBatch(4000, { status: "analyzed" }).catch(() => undefined);
+    await repo.upsertBatch(4000, { status: "missed", error: "late" });
+    expect((await repo.getBatch(4000))?.status).toBe("missed");
+  });
+});
+
+describe("lessonsBefore", () => {
+  it("excludes a lesson created after the given time", async () => {
+    const at = new Date("2026-12-08T10:00:00.000Z");
+    await repo.insertLesson({
+      analyst: "flow",
+      createdAt: new Date(at.getTime() - 1),
+      text: "a",
+      hash: "h1",
+      sourceT: 1,
+    });
+    await repo.insertLesson({
+      analyst: "flow",
+      createdAt: new Date(at.getTime() + 1),
+      text: "b",
+      hash: "h2",
+      sourceT: 2,
+    });
+    await repo.insertLesson({
+      analyst: "safety",
+      createdAt: new Date(at.getTime() - 1),
+      text: "c",
+      hash: "h3",
+      sourceT: 1,
+    });
+    expect((await repo.lessonsBefore("flow", at)).map((l) => l.text)).toEqual(["a"]);
+  });
+});
+
+describe("insertCalls", () => {
+  it("rejects a duplicate (t, variant, token)", async () => {
+    const call = {
+      t: 5000,
+      variant: "flow+mem",
+      analyst: "flow",
+      memory: true,
+      token: "x",
+      p: 0.6,
+      reason: "r",
+    };
+    await repo.insertCalls([call]);
+    await expect(repo.insertCalls([call])).rejects.toThrow();
+  });
+});
+
+describe("beat", () => {
+  it("records the last heartbeat", async () => {
+    await repo.beat("tick");
+    await repo.beat("tick again");
+    expect((await repo.lastBeat())?.note).toBe("tick again");
+  });
+});
