@@ -28,19 +28,21 @@ const preregSig = await solana.openPeriod({
   official: true,
   memo: `mb1:prereg:${sha}`,
 });
-if (preregSig === null) {
-  console.error("That official period is already on chain; nothing was sent.");
-  process.exit(1);
-}
 
+// A rerun after the chain part succeeded finds the same period and only records what's missing.
 const { db, close } = await createDb(DATABASE_URL);
-const period = await createRepo(db).createPeriod({
-  configHash: hash,
-  official: true,
-  preregSha: sha,
-  preregSig,
-  startT,
-});
+const repo = createRepo(db);
+const current = await repo.currentPeriod();
+const period =
+  current?.official && current.configHash === hash && current.startT === startT
+    ? current
+    : await repo.createPeriod({
+        configHash: hash,
+        official: true,
+        preregSha: sha,
+        preregSig,
+        startT,
+      });
 await close();
 
 console.log("Paste under 'Anchored at' in PREREGISTRATION.md:");

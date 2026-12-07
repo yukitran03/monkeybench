@@ -1,11 +1,17 @@
 import {
+  PROGRAM_ID,
+  decodeEntrant,
   decodePeriod,
+  decodeSeal,
+  decodeSettlement,
   entrantPda,
   openPeriodIx,
   periodPda,
   registerEntrantIx,
   sealIx,
+  sealPda,
   settleIx,
+  settlementPda,
 } from "@monkeybench/chain";
 import { getAddMemoInstruction } from "@solana-program/memo";
 import {
@@ -27,6 +33,7 @@ import {
   type Instruction,
 } from "@solana/kit";
 import type { Solana } from "./ctx";
+import { sendOnce } from "./send-once";
 
 const MAX_MEMO_BYTES = 200;
 const HOUSE_NAME = "monkeybench-house";
@@ -76,11 +83,23 @@ export async function createSolana(options: SolanaOptions): Promise<Solana> {
     return getSignatureFromTransaction(signed);
   }
 
-  async function accountData(address: Address): Promise<Uint8Array | null> {
+  /** Account bytes if the seal program owns the account, else null (absent, or someone else's). */
+  async function programData(address: Address): Promise<Uint8Array | null> {
     const { value } = await rpc
       .getAccountInfo(address, { encoding: "base64", commitment: "confirmed" })
       .send();
-    return value ? Uint8Array.from(Buffer.from(value.data[0], "base64")) : null;
+    if (value === null || value.owner !== PROGRAM_ID) return null;
+    return Uint8Array.from(Buffer.from(value.data[0], "base64"));
+  }
+
+  /** The oldest signature that touched an address: for these accounts, the one that created it. */
+  async function creationSignature(address: Address): Promise<string> {
+    const list = await rpc
+      .getSignaturesForAddress(address, { limit: 1000, commitment: "confirmed" })
+      .send();
+    const oldest = list.at(-1);
+    if (oldest === undefined) throw new Error(`no transaction found for ${address}`);
+    return oldest.signature;
   }
 
   return {
@@ -89,41 +108,81 @@ export async function createSolana(options: SolanaOptions): Promise<Solana> {
     memo: (text) => send([], text),
 
     async seal({ t, hashHex, period, memo }) {
-      const ix = await sealIx({
-        authority: signer,
-        periodConfigHashHex: period.configHash,
-        periodStartT: period.startT,
-        t,
-        commitmentHex: hashHex,
+      const address = await sealPda(await entrantPda(signer.address), t);
+      const periodAddress = await periodPda(period.configHash, period.startT);
+      return sendOnce({
+        what: `the house seal for ${t}`,
+        existing: async () => {
+          const data = await programData(address);
+          return data ? decodeSeal(data) : null;
+        },
+        same: (found) => found.commitment === hashHex && found.period === periodAddress,
+        creationSignature: () => creationSignature(address),
+        send: async () => {
+          const ix = await sealIx({
+            authority: signer,
+            periodConfigHashHex: period.configHash,
+            periodStartT: period.startT,
+            t,
+            commitmentHex: hashHex,
+          });
+          return send([ix], memo);
+        },
       });
-      return send([ix], memo);
     },
 
     async settle({ t, hashHex, memo }) {
-      return send([await settleIx({ admin: signer, t, outcomesHashHex: hashHex })], memo);
+      const address = await settlementPda(t);
+      return sendOnce({
+        what: `the settlement of ${t}`,
+        existing: async () => {
+          const data = await programData(address);
+          return data ? decodeSettlement(data) : null;
+        },
+        same: (found) => found.outcomesHash === hashHex,
+        creationSignature: () => creationSignature(address),
+        send: async () =>
+          send([await settleIx({ admin: signer, t, outcomesHashHex: hashHex })], memo),
+      });
     },
 
     async openPeriod({ configHash, preregHash, startT, official, memo }) {
       const prereg = preregHash ?? ZERO_HASH;
-      const existing = await accountData(await periodPda(configHash, startT));
-      if (existing !== null) {
-        const period = decodePeriod(existing);
-        if (period?.preregHash === prereg && period.official === official) return null;
-        throw new Error(`a different period already holds ${configHash.slice(0, 8)}…@${startT}`);
-      }
-      const ix = await openPeriodIx({
-        admin: signer,
-        configHashHex: configHash,
-        preregHashHex: prereg,
-        startT,
-        official,
+      const address = await periodPda(configHash, startT);
+      return sendOnce({
+        what: `the period ${configHash.slice(0, 8)}…@${startT}`,
+        existing: async () => {
+          const data = await programData(address);
+          return data ? decodePeriod(data) : null;
+        },
+        same: (found) => found.preregHash === prereg && found.official === official,
+        creationSignature: () => creationSignature(address),
+        send: async () => {
+          const ix = await openPeriodIx({
+            admin: signer,
+            configHashHex: configHash,
+            preregHashHex: prereg,
+            startT,
+            official,
+          });
+          return send([ix], memo);
+        },
       });
-      return send([ix], memo);
     },
 
     async ensureHouse() {
-      if ((await accountData(await entrantPda(signer.address))) !== null) return;
-      await send([await registerEntrantIx({ authority: signer, name: HOUSE_NAME })], null);
+      const address = await entrantPda(signer.address);
+      await sendOnce({
+        what: "the house team",
+        existing: async () => {
+          const data = await programData(address);
+          return data ? decodeEntrant(data) : null;
+        },
+        same: (found) => found.authority === signer.address,
+        creationSignature: () => creationSignature(address),
+        send: async () =>
+          send([await registerEntrantIx({ authority: signer, name: HOUSE_NAME })], null),
+      });
     },
   };
 }

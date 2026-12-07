@@ -37,10 +37,10 @@ export interface Solana {
   /** Anchors the hour's settlement hash in the seal program. Returns the signature. */
   settle(input: { t: number; hashHex: string; memo: string }): Promise<string>;
   /**
-   * Opens a Period on chain. Returns null when the identical Period is already there, and throws
-   * when a different one holds its address.
+   * Opens a Period on chain and returns the signature that created it, also when the identical
+   * Period was already there. Throws when a different one holds its address.
    */
-  openPeriod(input: OpenPeriodInput): Promise<string | null>;
+  openPeriod(input: OpenPeriodInput): Promise<string>;
   /** Registers the house team once; does nothing when it exists. */
   ensureHouse(): Promise<void>;
 }

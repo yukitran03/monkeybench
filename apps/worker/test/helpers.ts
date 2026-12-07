@@ -83,7 +83,7 @@ export function fakeSolana(
     },
     async openPeriod(input) {
       solana.opened.push(input);
-      if (opts.periodExists) return null;
+      if (opts.periodExists) return "sig-existing";
       return input.memo === null ? "sig-open" : solana.memo(input.memo);
     },
     async ensureHouse() {},
