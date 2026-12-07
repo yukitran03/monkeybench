@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { merkleRoot, snapshotLeaf, type UniverseEntry } from "@monkeybench/core";
-import { createRepo, createTestDb } from "@monkeybench/db";
+import { createRepo } from "@monkeybench/db";
+import { createTestDb } from "@monkeybench/db/migrate";
 import { describe, expect, it } from "vitest";
 import { snapshotPaths, stepSnapshot } from "../src/steps/snapshot";
 import { fakeCoinGecko, testCtx } from "./helpers";

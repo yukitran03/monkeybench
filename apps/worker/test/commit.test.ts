@@ -1,4 +1,5 @@
-import { createRepo, createTestDb } from "@monkeybench/db";
+import { createRepo } from "@monkeybench/db";
+import { createTestDb } from "@monkeybench/db/migrate";
 import { describe, expect, it } from "vitest";
 import type { Solana } from "../src/ctx";
 import { stepCommit } from "../src/steps/commit";

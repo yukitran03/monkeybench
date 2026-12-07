@@ -1,4 +1,5 @@
-import { createRepo, createTestDb, type Repo } from "@monkeybench/db";
+import { createRepo, type Repo } from "@monkeybench/db";
+import { createTestDb } from "@monkeybench/db/migrate";
 import { describe, expect, it } from "vitest";
 import type { Provider } from "../src/ctx";
 import { stepLessons } from "../src/steps/lessons";

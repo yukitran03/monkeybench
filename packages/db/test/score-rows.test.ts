@@ -1,4 +1,5 @@
-import { createRepo, createTestDb } from "../src/index";
+import { createRepo } from "../src/index";
+import { createTestDb } from "../src/migrate";
 import { describe, expect, it } from "vitest";
 import { scoreRows } from "../src/index";
 

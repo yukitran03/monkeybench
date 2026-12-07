@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { snapshotPaths } from "@monkeybench/core";
-import { createRepo, createTestDb, type Repo } from "@monkeybench/db";
+import { createRepo, type Repo } from "@monkeybench/db";
+import { createTestDb } from "@monkeybench/db/migrate";
 import { describe, expect, it } from "vitest";
 import { info, NOW, pool } from "../../../packages/core/test/fixtures/universe";
 import type { Ctx, Solana } from "../src/ctx";

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createRepo, createTestDb, type Repo } from "../src/index";
+import { createRepo, type Repo } from "../src/index";
+import { createTestDb } from "../src/migrate";
 
 let repo: Repo;
 

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { configHash } from "@monkeybench/core";
-import { createDb, createRepo } from "@monkeybench/db";
+import { createRepo } from "@monkeybench/db";
+import { createDb } from "@monkeybench/db/migrate";
 import { frozenConfig } from "../src/frozen-config";
 import { firstOfficialT, preregHash } from "../src/prereg";
 import { createSolana } from "../src/solana";

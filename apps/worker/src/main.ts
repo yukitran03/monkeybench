@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
-import { createDb, createRepo } from "@monkeybench/db";
+import { createRepo } from "@monkeybench/db";
+import { createDb } from "@monkeybench/db/migrate";
 import { systemClock } from "./clock";
 import { createCoinGecko } from "./coingecko";
 import { loadConfig } from "./config";
