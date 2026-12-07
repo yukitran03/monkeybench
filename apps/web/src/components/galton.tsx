@@ -1,3 +1,5 @@
+import { pinX } from "@/lib/galton";
+
 export interface GaltonPin {
   label: string;
   value: number;
@@ -25,7 +27,6 @@ export function Galton({
   const binWidth = (width - 20) / Math.max(1, counts.length);
   const tallest = Math.max(1, ...counts);
   const dot = Math.min(2.6, (base - 40) / tallest / 1.25);
-  const xOf = (v: number) => 10 + ((v - range.min) / (range.max - range.min || 1)) * (width - 20);
 
   const dots: React.ReactNode[] = [];
   counts.forEach((c, b) => {
@@ -53,7 +54,7 @@ export function Galton({
     >
       {dots}
       {pins.map((pin, i) => {
-        const x = xOf(pin.value);
+        const x = pinX(pin.value, range, width);
         const color = pin.strong ? "var(--color-brand)" : "#7b8a82";
         const y = 18 + i * 16;
         return (
