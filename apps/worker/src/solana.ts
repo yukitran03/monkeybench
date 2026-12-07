@@ -40,7 +40,8 @@ import {
   assertIsSendableTransaction,
   assertIsTransactionWithBlockhashLifetime,
   createKeyPairSignerFromBytes,
-  createSolanaRpc,
+  createDefaultRpcTransport,
+  createSolanaRpcFromTransport,
   createSolanaRpcSubscriptions,
   createTransactionMessage,
   getBase58Encoder,
@@ -55,6 +56,7 @@ import {
 } from "@solana/kit";
 import type { Solana } from "./ctx";
 import { deriveHouseAgent, teamName } from "./house-agents";
+import { retryOnTooManyRequests } from "./rpc-retry";
 import { sendOnce } from "./send-once";
 
 /** A team wallet is topped up from the committer when it falls under 0.03 SOL, by 0.1 SOL. */
@@ -108,7 +110,9 @@ export interface SolanaOptions {
  */
 export async function createSolana(options: SolanaOptions): Promise<Solana> {
   const signer = await createKeyPairSignerFromBytes(getBase58Encoder().encode(options.secret));
-  const rpc = createSolanaRpc(options.rpcUrl);
+  const rpc = createSolanaRpcFromTransport(
+    retryOnTooManyRequests(createDefaultRpcTransport({ url: options.rpcUrl })),
+  );
   const rpcSubscriptions = createSolanaRpcSubscriptions(
     options.wsUrl ?? options.rpcUrl.replace(/^http/, "ws"),
   );

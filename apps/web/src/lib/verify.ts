@@ -420,12 +420,23 @@ export async function verifyHour(
   );
 }
 
-export async function rpc<T>(rpcUrl: string, method: string, params: unknown[]): Promise<T> {
-  const res = await fetch(rpcUrl, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-  });
+/** One JSON-RPC call. A 429 from a rate-limited RPC is retried with growing waits, five tries in all. */
+export async function rpc<T>(
+  rpcUrl: string,
+  method: string,
+  params: unknown[],
+  options: { waitMs?: number } = {},
+): Promise<T> {
+  let res: Response;
+  for (let attempt = 1; ; attempt++) {
+    res = await fetch(rpcUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    });
+    if (res.status !== 429 || attempt >= 5) break;
+    await new Promise((resolve) => setTimeout(resolve, (options.waitMs ?? 300) * 2 ** attempt));
+  }
   if (!res.ok) throw new Error(`Solana RPC answered ${res.status}`);
   const body = (await res.json()) as { result?: T; error?: { message?: string } };
   if (body.error) throw new Error(body.error.message ?? "Solana RPC error");
