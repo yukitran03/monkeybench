@@ -122,3 +122,52 @@ describe("callsFor", () => {
     ]);
   });
 });
+
+describe("periods", () => {
+  it("creates a period and returns the latest one", async () => {
+    expect(await repo.currentPeriod()).toBeUndefined();
+    const first = await repo.createPeriod({ configHash: "h1", official: false });
+    const second = await repo.createPeriod({ configHash: "h2", official: true, startT: 3600 });
+    expect(first.id).not.toBe(second.id);
+    expect(await repo.currentPeriod()).toMatchObject({
+      configHash: "h2",
+      official: true,
+      startT: 3600,
+    });
+  });
+});
+
+describe("batchesWithStatus", () => {
+  it("lists batches in the given states, oldest first", async () => {
+    await repo.upsertBatch(9000, { status: "pending" });
+    await repo.upsertBatch(5400, { status: "pending" });
+    await repo.upsertBatch(5400, { status: "universe" });
+    await repo.upsertBatch(1800, { status: "pending" });
+    await repo.upsertBatch(1800, { status: "skipped" });
+    const open = await repo.batchesWithStatus(["pending", "universe"]);
+    expect(open.map((b) => b.t)).toEqual([5400, 9000]);
+  });
+});
+
+describe("pruneSnapshotBodies", () => {
+  it("empties bodies of old hours and keeps their hashes", async () => {
+    const row = {
+      token: "tok",
+      kind: "flow",
+      path: "/p",
+      fetchedAt: 1,
+      status: 200,
+      bodySha256: "h",
+      body: "big body",
+    };
+    await repo.insertSnapshots([
+      { ...row, t: 1000 },
+      { ...row, t: 5000 },
+    ]);
+    await repo.pruneSnapshotBodies(3000);
+    const old = await repo.snapshotsFor(1000);
+    const recent = await repo.snapshotsFor(5000);
+    expect(old[0]).toMatchObject({ body: "", bodySha256: "h" });
+    expect(recent[0]?.body).toBe("big body");
+  });
+});

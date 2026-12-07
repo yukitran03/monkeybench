@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import type { Db } from "./client";
-import { batches, calls, heartbeat, lessons, outcomes, snapshots } from "./schema";
+import { batches, calls, heartbeat, lessons, outcomes, periods, snapshots } from "./schema";
 
 /** Batch lifecycle. Every state before `committed` may end in `missed` or `skipped`. */
 export const BATCH_STATUSES = [
@@ -34,6 +34,8 @@ function predecessors(status: BatchStatus): BatchStatus[] {
 }
 
 export type Batch = typeof batches.$inferSelect;
+export type Period = typeof periods.$inferSelect;
+export type PeriodInsert = Omit<typeof periods.$inferInsert, "id" | "createdAt">;
 export type BatchPatch = Partial<Omit<typeof batches.$inferInsert, "t" | "status">> & {
   status?: BatchStatus;
 };
@@ -72,6 +74,31 @@ export function createRepo(db: Db) {
       if (row === undefined)
         throw new Error(`invalid status transition for batch ${t} to ${patch.status}`);
       return row;
+    },
+
+    /** The newest scoring period, if any. */
+    async currentPeriod(): Promise<Period | undefined> {
+      const [row] = await db.select().from(periods).orderBy(desc(periods.id)).limit(1);
+      return row;
+    },
+
+    async createPeriod(row: PeriodInsert): Promise<Period> {
+      const [inserted] = await db.insert(periods).values(row).returning();
+      return inserted!;
+    },
+
+    /** Batches in any of the given states, oldest first. */
+    async batchesWithStatus(statuses: readonly BatchStatus[]): Promise<Batch[]> {
+      return db
+        .select()
+        .from(batches)
+        .where(inArray(batches.status, [...statuses]))
+        .orderBy(asc(batches.t));
+    },
+
+    /** Empties stored response bodies of hours before `beforeT`; their hashes stay. */
+    async pruneSnapshotBodies(beforeT: number): Promise<void> {
+      await db.update(snapshots).set({ body: "" }).where(lt(snapshots.t, beforeT));
     },
 
     async insertSnapshots(rows: SnapshotRow[]): Promise<void> {

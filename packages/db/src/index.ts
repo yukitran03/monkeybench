@@ -10,6 +10,8 @@ export {
   type Lesson,
   type LessonInsert,
   type OutcomeInsert,
+  type Period,
+  type PeriodInsert,
   type Repo,
   type Snapshot,
   type SnapshotRow,
