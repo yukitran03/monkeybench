@@ -17,3 +17,6 @@ wallet = "deployer.json"
 
 [scripts]
 test = "true"
+
+[workspace]
+members = ["programs/monkeybench"]
