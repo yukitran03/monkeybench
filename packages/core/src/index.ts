@@ -1,2 +1,20 @@
 export { canonicalJson, sha256Hex } from "./hash";
 export { merkleProof, merkleRoot, verifyMerkleProof, type ProofStep } from "./merkle";
+export { bootstrapCI } from "./bootstrap";
+export {
+  monkeyCumulativeBriers,
+  monkeySeed,
+  permute,
+  seededRandom,
+  type MonkeyBatch,
+} from "./monkeys";
+export {
+  brier,
+  brierSkill,
+  climatologyP,
+  meanBrier,
+  pairedDelta,
+  percentileVsMonkeys,
+  type Outcome,
+  type Pair,
+} from "./score";
