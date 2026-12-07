@@ -25,6 +25,8 @@ export interface ArenaReader {
   entrants(): Promise<{ address: string; authority: string; name: string }[]>;
   /** A team's revealed and forfeited hours, every period. */
   entries(entrant: string): Promise<EntryAccount[]>;
+  /** Every revealed and forfeited hour of a period, all teams. */
+  periodEntries(period: string): Promise<EntryAccount[]>;
   outcomes(t: number): Promise<OutcomesAccount | null>;
   /** How many hours from `a` to `b` (inclusive) had a Round. */
   roundsBetween(a: number, b: number): Promise<number>;
@@ -161,6 +163,44 @@ export async function agentCard(
   return { row: await rowFor(reader, team, card, nowSec), hours };
 }
 
+export interface LastHour {
+  t: number;
+  results: {
+    name: string;
+    wallet: string;
+    house: boolean;
+    monkeysWorse: number;
+    scored: number;
+    forfeited: boolean;
+  }[];
+}
+
+/** Each team's result in the newest hour anyone revealed: best first, forfeits last. */
+export async function lastHour(reader: ArenaReader, period: string): Promise<LastHour | null> {
+  const [entries, teams] = await Promise.all([reader.periodEntries(period), reader.entrants()]);
+  const t = Math.max(...entries.filter((e) => !e.forfeited).map((e) => e.t));
+  if (!Number.isFinite(t)) return null;
+  const byAddress = new Map(teams.map((team) => [team.address, team]));
+  const results = entries
+    .filter((e) => e.t === t)
+    .flatMap((e) => {
+      const team = byAddress.get(e.entrant);
+      if (team === undefined) return [];
+      return [
+        {
+          name: team.name,
+          wallet: team.authority,
+          house: team.name.startsWith("mb-"),
+          monkeysWorse: e.monkeysWorseHour,
+          scored: e.scored,
+          forfeited: e.forfeited,
+        },
+      ];
+    })
+    .sort((a, b) => Number(a.forfeited) - Number(b.forfeited) || b.monkeysWorse - a.monkeysWorse);
+  return { t, results };
+}
+
 /** JSON with bigints as strings. */
 export function toJson(value: unknown): string {
   return JSON.stringify(value, (_, v: unknown) => (typeof v === "bigint" ? v.toString() : v));
@@ -219,6 +259,12 @@ export function arenaReader(rpcUrl: string): ArenaReader {
     async entries(entrant) {
       const found = await programAccounts(rpcUrl, 152, ACCOUNT.Entry, [
         { memcmp: { offset: 40, bytes: entrant } },
+      ]);
+      return found.map((a) => decodeEntry(a.data)).filter((e) => e !== null);
+    },
+    async periodEntries(period) {
+      const found = await programAccounts(rpcUrl, 152, ACCOUNT.Entry, [
+        { memcmp: { offset: 72, bytes: period } },
       ]);
       return found.map((a) => decodeEntry(a.data)).filter((e) => e !== null);
     },

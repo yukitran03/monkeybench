@@ -23,8 +23,17 @@ export function MonkeysBeaten({ row }: { row: AgentRow }) {
 }
 
 /** The on-chain leaderboard: rank, team, monkeys beaten, Brier, hours, missed, coverage. */
-export function AgentsTable({ rows, limit }: { rows: AgentRow[]; limit?: number }) {
-  const shown = limit ? rows.slice(0, limit) : rows;
+export function AgentsTable({
+  rows,
+  limit,
+  from = 0,
+}: {
+  rows: AgentRow[];
+  limit?: number;
+  /** Rows before this one are shown elsewhere (the podium); numbering continues after them. */
+  from?: number;
+}) {
+  const shown = rows.slice(from, limit ? from + limit : undefined);
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[44rem] border-collapse text-sm">
@@ -44,7 +53,7 @@ export function AgentsTable({ rows, limit }: { rows: AgentRow[]; limit?: number 
         <tbody>
           {shown.map((row, i) => (
             <tr key={row.entrant} className="border-b border-line last:border-0 hover:bg-wash">
-              <td className="py-3 font-mono text-ink-3 tabular-nums">{i + 1}</td>
+              <td className="py-3 font-mono text-ink-3 tabular-nums">{from + i + 1}</td>
               <td className="py-3">
                 <Link
                   href={`/agents/${row.wallet}`}

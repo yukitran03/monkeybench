@@ -1,6 +1,14 @@
 import { periodPda } from "@monkeybench/chain";
 import type { Repo } from "@monkeybench/db";
-import { agentCard, arenaReader, leaderboard, type AgentHour, type AgentRow } from "./arena";
+import {
+  agentCard,
+  arenaReader,
+  lastHour,
+  leaderboard,
+  type AgentHour,
+  type AgentRow,
+  type LastHour,
+} from "./arena";
 import { cached } from "./db";
 
 /** The Solana RPC the site reads the arena from. */
@@ -27,20 +35,29 @@ export async function arenaPeriod(repo: Repo | null): Promise<ArenaPeriod | null
 export interface ArenaBoard {
   period: ArenaPeriod | null;
   rows: AgentRow[];
+  /** Each team's result in the newest revealed hour. */
+  last: LastHour | null;
   /** Set when the chain could not be read; the page says so instead of showing nothing. */
   error: string | null;
 }
 
 export async function loadLeaderboard(repo: Repo | null, nowSec: number): Promise<ArenaBoard> {
   const period = await arenaPeriod(repo);
-  if (period === null) return { period, rows: [], error: null };
+  if (period === null) return { period, rows: [], last: null, error: null };
   try {
-    const rows = await cached(`arena:${period.address}`, TTL_MS, () =>
-      leaderboard(arenaReader(RPC_URL), period.address, nowSec),
-    );
-    return { period, rows, error: null };
+    const reader = arenaReader(RPC_URL);
+    const [rows, last] = await Promise.all([
+      cached(`arena:${period.address}`, TTL_MS, () => leaderboard(reader, period.address, nowSec)),
+      cached(`last:${period.address}`, TTL_MS, () => lastHour(reader, period.address)),
+    ]);
+    return { period, rows, last, error: null };
   } catch (error) {
-    return { period, rows: [], error: error instanceof Error ? error.message : String(error) };
+    return {
+      period,
+      rows: [],
+      last: null,
+      error: error instanceof Error ? error.message : String(error),
+    };
   }
 }
 

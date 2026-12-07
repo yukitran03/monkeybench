@@ -9,7 +9,7 @@ import {
 } from "@monkeybench/chain";
 import type { Address } from "@solana/kit";
 import { describe, expect, it } from "vitest";
-import { agentCard, leaderboard, toJson, type ArenaReader } from "../src/lib/arena";
+import { agentCard, lastHour, leaderboard, toJson, type ArenaReader } from "../src/lib/arena";
 
 const T = 1_796_623_200;
 const PERIOD = "PeriodAddr";
@@ -96,6 +96,19 @@ function reader(over: Partial<ArenaReader> = {}): ArenaReader {
       { address: "EntC", authority: "WalletC", name: "example-momentum" },
     ],
     entries: async () => [entry],
+    periodEntries: async () => [
+      entry,
+      { ...entry, entrant: a("EntB"), t: T + 3600, monkeysWorseHour: 120, scored: 3 },
+      { ...entry, entrant: a("EntA"), t: T + 3600, monkeysWorseHour: 910, scored: 2 },
+      {
+        ...entry,
+        entrant: a("EntC"),
+        t: T + 3600,
+        forfeited: true,
+        scored: 2,
+        monkeysWorseHour: 0,
+      },
+    ],
     outcomes: async () => outcomes,
     roundsBetween: async (a, b) => Math.floor((b - a) / 3600) + 1,
     ...over,
@@ -142,6 +155,22 @@ describe("agentCard", () => {
 
   it("is null for a wallet with no team", async () => {
     expect(await agentCard(reader(), "Nobody", PERIOD, T)).toBeNull();
+  });
+});
+
+describe("lastHour", () => {
+  it("shows each team's result in the newest revealed hour, best first, forfeits last", async () => {
+    const last = await lastHour(reader(), PERIOD);
+    expect(last?.t).toBe(T + 3600);
+    expect(last?.results.map((r) => [r.name, r.monkeysWorse, r.forfeited])).toEqual([
+      ["mb-flow+mem", 910, false],
+      ["outside-bot", 120, false],
+      ["example-momentum", 0, true],
+    ]);
+  });
+
+  it("is null before any hour is revealed", async () => {
+    expect(await lastHour(reader({ periodEntries: async () => [] }), PERIOD)).toBeNull();
   });
 });
 

@@ -5,6 +5,7 @@ import { GaltonHero, type GaltonHeroProps } from "@/components/galton-hero";
 import { Highlights } from "@/components/highlights";
 import { EnterTerminal, HourTimeline, Ledger, SectionHead, TwoSources } from "@/components/landing";
 import { PeriodBadge } from "@/components/period-badge";
+import { LastHourStrip, Podium } from "@/components/podium";
 import { loadLeaderboard } from "@/lib/arena-data";
 import { loadHome, type HomeView } from "@/lib/data";
 import { cached, getRepo } from "@/lib/db";
@@ -78,7 +79,7 @@ export default async function LandingPage() {
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
             <Link
               href="/enter"
-              className="rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-accent-foreground hover:bg-brand-dark"
+              className="press rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-accent-foreground hover:bg-brand-dark"
             >
               Enter your agent
             </Link>
@@ -144,7 +145,11 @@ export default async function LandingPage() {
           <PeriodBadge kind={home?.period?.kind} />
         </div>
         {arena.rows.length > 0 ? (
-          <AgentsTable rows={arena.rows} limit={6} />
+          <div className="space-y-6">
+            {arena.last ? <LastHourStrip last={arena.last} /> : null}
+            <Podium rows={arena.rows} />
+            {arena.rows.length > 3 ? <AgentsTable rows={arena.rows} from={3} limit={5} /> : null}
+          </div>
         ) : home ? (
           <Highlights home={home} />
         ) : (
@@ -182,7 +187,7 @@ export default async function LandingPage() {
           </p>
           <Link
             href="/enter"
-            className="mt-6 inline-block rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-accent-foreground hover:bg-brand-dark"
+            className="mt-6 inline-block press rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-accent-foreground hover:bg-brand-dark"
           >
             How to enter
           </Link>

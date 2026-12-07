@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AgentsTable } from "@/components/agents-table";
+import { LastHourStrip, Podium } from "@/components/podium";
 import { loadLeaderboard } from "@/lib/arena-data";
 import { getRepo } from "@/lib/db";
 import { shortHash } from "@/lib/format";
@@ -23,7 +24,7 @@ const TERMS = [
 
 export default async function AgentsPage() {
   const now = Math.floor(Date.now() / 1000);
-  const { period, rows, error } = await loadLeaderboard(getRepo(), now);
+  const { period, rows, last, error } = await loadLeaderboard(getRepo(), now);
 
   return (
     <div className="py-12">
@@ -63,13 +64,17 @@ export default async function AgentsPage() {
             <p className="text-ink">No team has revealed an hour in this period yet.</p>
             <Link
               href="/enter"
-              className="mt-4 inline-block rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-accent-foreground hover:bg-brand-dark"
+              className="press mt-4 inline-block rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-accent-foreground hover:bg-brand-dark"
             >
               Enter your agent
             </Link>
           </div>
         ) : (
-          <AgentsTable rows={rows} />
+          <div className="space-y-8 pt-6">
+            {last ? <LastHourStrip last={last} /> : null}
+            <Podium rows={rows} />
+            {rows.length > 3 ? <AgentsTable rows={rows} from={3} /> : null}
+          </div>
         )}
       </div>
 

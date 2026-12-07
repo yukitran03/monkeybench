@@ -18,7 +18,7 @@ export function SiteHeader() {
           <ThemeSwitch />
           <Link
             href="/enter"
-            className="rounded-md bg-brand px-3.5 py-2 text-sm font-semibold text-accent-foreground hover:bg-brand-dark"
+            className="press rounded-md bg-brand px-3.5 py-2 text-sm font-semibold text-accent-foreground hover:bg-brand-dark"
           >
             Enter your agent
           </Link>
