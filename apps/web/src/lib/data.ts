@@ -106,7 +106,9 @@ async function tokenViews(repo: Repo, b: Batch): Promise<TokenView[]> {
     universe.map(async (e) => {
       let info = parseBody(newest(`/tokens/${e.token}/info`)?.body ?? "");
       if (Object.keys(info).length === 0)
-        info = obj(obj(obj(await repo.latestInfo(e.token, 0)).data).attributes);
+        info = obj(
+          obj(obj(await repo.latestInfo(e.token, 0).catch(() => undefined)).data).attributes,
+        );
       const pool = parseBody(newest(`/pools/${e.pool}`)?.body ?? "");
       const image = obj(info.image);
       const change = obj(pool.price_change_percentage);

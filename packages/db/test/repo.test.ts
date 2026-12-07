@@ -104,6 +104,18 @@ describe("latestInfo", () => {
     expect(await repo.latestInfo("tok", 250)).toBeUndefined();
     expect(await repo.latestInfo("other", 0)).toBeUndefined();
   });
+
+  it("skips info bodies that were pruned to an empty string", async () => {
+    const row = { t: 1, token: "tok", kind: "info", path: "/p", status: 200, bodySha256: "h" };
+    await repo.insertSnapshots([
+      { ...row, fetchedAt: 100, body: '{"v":1}' },
+      { ...row, t: 2, fetchedAt: 200, body: '{"v":2}' },
+    ]);
+    await repo.pruneSnapshotBodies(2);
+    expect(await repo.latestInfo("tok", 0)).toEqual({ v: 2 });
+    await repo.pruneSnapshotBodies(3);
+    expect(await repo.latestInfo("tok", 0)).toBeUndefined();
+  });
 });
 
 describe("callsFor", () => {

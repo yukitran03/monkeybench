@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, ne } from "drizzle-orm";
 import type { Db } from "./client";
 import { batches, calls, heartbeat, lessons, outcomes, periods, snapshots } from "./schema";
 
@@ -121,6 +121,7 @@ export function createRepo(db: Db) {
             eq(snapshots.token, token),
             eq(snapshots.kind, "info"),
             eq(snapshots.status, 200),
+            ne(snapshots.body, ""),
             gte(snapshots.fetchedAt, sinceSec),
           ),
         )

@@ -176,6 +176,27 @@ describe("loadHour", () => {
     expect(call?.brier).toBeCloseTo(0.16, 9);
   });
 
+  it("still shows an hour whose CoinGecko bodies were pruned after 48 hours", async () => {
+    const period = await repo.createPeriod({ configHash: "h", official: true, startT: T });
+    await hour(T, "settled", period.id);
+    await repo.insertSnapshots([
+      {
+        t: T,
+        token: "tokA",
+        kind: "info",
+        path: "/onchain/networks/solana/tokens/tokA/info",
+        fetchedAt: T - 900,
+        status: 200,
+        bodySha256: "h",
+        body: JSON.stringify(INFO),
+      },
+    ]);
+    await repo.pruneSnapshotBodies(T + 3600);
+    const view = await loadHour(repo, T);
+    expect(view?.tokens.map((x) => x.name)).toEqual(["AAA", "BBB"]);
+    expect(view?.calls.length).toBe(12);
+  });
+
   it("returns null for an hour that does not exist", async () => {
     expect(await loadHour(repo, T)).toBeNull();
   });
