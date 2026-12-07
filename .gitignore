@@ -1,0 +1,23 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# local-only planning (never commit)
+.local/
+
+# claude local settings
+.claude/settings.local.json
+.claude/rules/wyner/
+.vale/
+.vale.ini
+
+# build
+node_modules/
+.next/
+dist/
+coverage/
+*.log
+
+# superpowers workspace (local)
+.superpowers/
