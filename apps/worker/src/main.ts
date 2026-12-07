@@ -1,0 +1,66 @@
+import { createServer } from "node:http";
+import { createDb, createRepo } from "@monkeybench/db";
+import { systemClock } from "./clock";
+import { createCoinGecko } from "./coingecko";
+import { loadConfig } from "./config";
+import type { Ctx, Solana } from "./ctx";
+import { createTicker } from "./cycle";
+import { healthReport } from "./health";
+import { anthropicProvider, fakeProvider } from "./llm";
+import { createSolana } from "./solana";
+
+const TICK_MS = 30_000;
+
+const cfg = loadConfig();
+const { db } = await createDb(cfg.DATABASE_URL);
+const repo = createRepo(db);
+const provider = cfg.ANTHROPIC_API_KEY ? anthropicProvider(cfg.ANTHROPIC_API_KEY) : fakeProvider();
+const solana: Solana = cfg.COMMITTER_SECRET
+  ? await createSolana({ rpcUrl: cfg.SOLANA_RPC_URL, secret: cfg.COMMITTER_SECRET })
+  : {
+      address: "none",
+      memo: async () => {
+        throw new Error("COMMITTER_SECRET is not set");
+      },
+    };
+
+const ctx: Ctx = {
+  cfg,
+  cg: createCoinGecko({ apiKey: cfg.COINGECKO_API_KEY }),
+  repo,
+  provider,
+  solana,
+  clock: systemClock,
+};
+const tick = createTicker(ctx);
+
+function runTick(): void {
+  tick().catch((error: unknown) => {
+    console.error(`tick failed: ${error instanceof Error ? error.message : String(error)}`);
+  });
+}
+
+createServer((req, res) => {
+  if (req.url !== "/health") {
+    res.writeHead(404).end();
+    return;
+  }
+  repo
+    .lastBeat()
+    .then((beat) => {
+      const report = {
+        ...healthReport(beat, systemClock.nowSec()),
+        provider: provider.name,
+        committer: solana.address,
+      };
+      res
+        .writeHead(report.ok ? 200 : 503, { "content-type": "application/json" })
+        .end(JSON.stringify(report));
+    })
+    .catch(() => res.writeHead(503).end());
+}).listen(cfg.PORT, () => {
+  console.log(`worker up on :${cfg.PORT} (provider ${provider.name}, committer ${solana.address})`);
+});
+
+runTick();
+setInterval(runTick, TICK_MS);
