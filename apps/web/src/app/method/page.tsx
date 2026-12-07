@@ -85,6 +85,13 @@ export default function MethodPage() {
             count half). Scores use the Brier score (p − y)², where lower is better, and skill
             against the base rate of earlier hours.
           </p>
+          <p>
+            <b className="text-ink">Missed.</b> If an analyst fails to answer in a sealed hour, each
+            of its calls that hour counts as Brier 1, the worst score, on the leaderboard. The
+            ranking can&apos;t improve by skipping hard hours. An hour that was never sealed in time
+            has no calls, so nothing in it is scored for anyone. It stays listed under Hours with
+            the reason.
+          </p>
         </Block>
 
         <Block
