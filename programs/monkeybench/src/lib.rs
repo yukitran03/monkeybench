@@ -1,5 +1,6 @@
 use anchor_lang::prelude::*;
 
+pub mod arena;
 pub mod constants;
 pub mod error;
 pub mod events;
