@@ -9,7 +9,6 @@ import { cached, getRepo } from "@/lib/db";
 import { analystLabel } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Analysts" };
 
 export default async function AnalystsPage() {
   const repo = getRepo();

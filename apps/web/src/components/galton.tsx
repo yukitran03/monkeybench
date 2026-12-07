@@ -39,7 +39,7 @@ export function Galton({
           cx={x.toFixed(1)}
           cy={y.toFixed(1)}
           r={dot * 0.55}
-          fill="#9db3a6"
+          fill="var(--mb-dot)"
         />,
       );
     }
@@ -55,7 +55,7 @@ export function Galton({
       {dots}
       {pins.map((pin, i) => {
         const x = pinX(pin.value, range, width);
-        const color = pin.strong ? "var(--color-brand)" : "#7b8a82";
+        const color = pin.strong ? "var(--color-brand)" : "var(--mb-ink-3)";
         const y = 18 + i * 16;
         return (
           <g key={pin.label}>
@@ -76,10 +76,10 @@ export function Galton({
         );
       })}
       <line x1="6" y1={base} x2={width - 6} y2={base} stroke="var(--color-line)" />
-      <text x="8" y={height - 6} fontSize="11" fill="#7b8a82">
+      <text x="8" y={height - 6} fontSize="11" fill="var(--mb-ink-3)">
         ← better than chance
       </text>
-      <text x={width - 8} y={height - 6} fontSize="11" fill="#7b8a82" textAnchor="end">
+      <text x={width - 8} y={height - 6} fontSize="11" fill="var(--mb-ink-3)" textAnchor="end">
         worse →
       </text>
     </svg>

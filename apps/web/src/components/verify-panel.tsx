@@ -124,7 +124,7 @@ export function VerifyPanel({
         {outcome.state === "done" ? (
           <>
             {outcome.tampered ? (
-              <p className="mb-3 rounded-xl bg-warning/15 px-3 py-2 text-sm text-[#8a6400]">
+              <p className="mb-3 rounded-xl bg-warning/15 px-3 py-2 text-sm text-warn-ink">
                 {TAMPER_NOTE[outcome.tampered]}
               </p>
             ) : null}

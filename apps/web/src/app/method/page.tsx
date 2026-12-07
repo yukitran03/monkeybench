@@ -2,8 +2,6 @@ import { Bot, Brain, Dices, FileLock2, Scale, Timer } from "lucide-react";
 import Link from "next/link";
 import { Attribution } from "@/components/attribution";
 
-export const metadata = { title: "Method" };
-
 function Block({
   id,
   icon,
@@ -134,7 +132,7 @@ export default function MethodPage() {
       <div className="mt-8 flex flex-wrap items-center gap-4">
         <Link
           href="/verify"
-          className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark"
+          className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-accent-foreground hover:bg-brand-dark"
         >
           Verify an hour yourself
         </Link>

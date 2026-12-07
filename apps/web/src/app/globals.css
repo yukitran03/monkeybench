@@ -1,8 +1,12 @@
 @import "tailwindcss";
 @import "@heroui/styles";
 
-/* Monkeybench light theme: white with jungle green. HeroUI reads these variables. */
-:root {
+/* Monkeybench themes. HeroUI reads the first block of names; the site's own colours are the
+   --mb-* names, mapped into Tailwind below. Light (white and jungle green) is the default. */
+:root,
+.light,
+[data-theme="light"] {
+  color-scheme: light;
   --accent: #0f8a52;
   --accent-foreground: #ffffff;
   --background: #ffffff;
@@ -13,6 +17,8 @@
   --surface-secondary-foreground: #0f1a14;
   --surface-tertiary: #eef3f0;
   --surface-tertiary-foreground: #0f1a14;
+  --overlay: #ffffff;
+  --overlay-foreground: #0f1a14;
   --default: #f1f4f2;
   --default-foreground: #0f1a14;
   --border: #e6ece8;
@@ -26,22 +32,89 @@
   --warning-foreground: #1a1200;
   --focus: #0f8a52;
   --radius: 0.75rem;
+
+  --mb-brand: #0f8a52;
+  --mb-brand-dark: #0b6e41;
+  --mb-brand-soft: #e8f6ee;
+  --mb-brand-line: #bfe6cf;
+  --mb-ink: #0f1a14;
+  --mb-ink-2: #4a5a51;
+  --mb-ink-3: #7b8a82;
+  --mb-line: #e6ece8;
+  --mb-wash: #f7faf8;
+  --mb-up: #0f8a52;
+  --mb-down: #d63a3a;
+  --mb-warn-ink: #8a6400;
+  --mb-header: rgb(255 255 255 / 0.85);
+  --mb-dot: #9db3a6;
+}
+
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --accent: #1fae66;
+  --accent-foreground: #04140b;
+  --background: #0a110d;
+  --foreground: #e6eee8;
+  --surface: #101914;
+  --surface-foreground: #e6eee8;
+  --surface-secondary: #141f19;
+  --surface-secondary-foreground: #e6eee8;
+  --surface-tertiary: #1a2720;
+  --surface-tertiary-foreground: #e6eee8;
+  --overlay: #141f19;
+  --overlay-foreground: #e6eee8;
+  --default: #18241d;
+  --default-foreground: #e6eee8;
+  --border: #223028;
+  --separator: #223028;
+  --muted: #93a59a;
+  --success: #1fae66;
+  --success-foreground: #04140b;
+  --danger: #ef5b5b;
+  --danger-foreground: #1a0505;
+  --warning: #f2b705;
+  --warning-foreground: #1a1200;
+  --focus: #1fae66;
+
+  --mb-brand: #1fae66;
+  --mb-brand-dark: #179157;
+  --mb-brand-soft: #0f2a1c;
+  --mb-brand-line: #1d4a32;
+  --mb-ink: #e6eee8;
+  --mb-ink-2: #a9b8ae;
+  --mb-ink-3: #7c8e83;
+  --mb-line: #223028;
+  --mb-wash: #121b16;
+  --mb-up: #2fc27a;
+  --mb-down: #ef5b5b;
+  --mb-warn-ink: #f5cf5a;
+  --mb-header: rgb(10 17 13 / 0.85);
+  --mb-dot: #4d6457;
 }
 
 @theme inline {
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, monospace;
-  --color-brand: #0f8a52;
-  --color-brand-dark: #0b6e41;
-  --color-brand-soft: #e8f6ee;
-  --color-brand-line: #bfe6cf;
-  --color-ink: #0f1a14;
-  --color-ink-2: #4a5a51;
-  --color-ink-3: #7b8a82;
-  --color-line: #e6ece8;
-  --color-wash: #f7faf8;
-  --color-up: #0f8a52;
-  --color-down: #d63a3a;
+  --color-brand: var(--mb-brand);
+  --color-brand-dark: var(--mb-brand-dark);
+  --color-brand-soft: var(--mb-brand-soft);
+  --color-brand-line: var(--mb-brand-line);
+  --color-ink: var(--mb-ink);
+  --color-ink-2: var(--mb-ink-2);
+  --color-ink-3: var(--mb-ink-3);
+  --color-line: var(--mb-line);
+  --color-wash: var(--mb-wash);
+  --color-up: var(--mb-up);
+  --color-down: var(--mb-down);
+  --color-warn-ink: var(--mb-warn-ink);
+  --color-header: var(--mb-header);
+}
+
+/* The theme switch cross-fades the whole page (see ThemeSwitch); reduced motion skips it there. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
 }
 
 body {

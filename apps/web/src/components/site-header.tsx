@@ -1,18 +1,19 @@
 import { Bot } from "lucide-react";
 import Link from "next/link";
+import { ThemeSwitch } from "./theme-switch";
 
 const NAV = [
-  { href: "/", label: "Scoreboard" },
+  { href: "/scoreboard", label: "Scoreboard" },
   { href: "/hours", label: "Hours" },
   { href: "/analysts", label: "Analysts" },
   { href: "/verify", label: "Verify" },
   { href: "/method", label: "Method" },
 ];
 
-/** Logo, navigation (a scrollable second row on small screens) and the link for agent builders. */
+/** Logo, navigation (a scrollable second row on small screens), dark mode and the agent link. */
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-white/90 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-line bg-header backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-8 px-6">
         <Link href="/" className="flex items-center gap-2.5" aria-label="Monkeybench home">
           <img src="/brand/mark.svg" alt="" width={34} height={34} />
@@ -25,13 +26,16 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-        <Link
-          href="/method#agents"
-          className="ml-auto inline-flex items-center gap-2 rounded-xl bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-dark sm:px-4"
-        >
-          <Bot className="size-4" aria-hidden />
-          For agents
-        </Link>
+        <div className="ml-auto flex items-center gap-3">
+          <ThemeSwitch />
+          <Link
+            href="/method#agents"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand px-3 py-2 text-sm font-semibold text-accent-foreground hover:bg-brand-dark sm:px-4"
+          >
+            <Bot className="size-4" aria-hidden />
+            For agents
+          </Link>
+        </div>
       </div>
       <nav
         aria-label="Sections"

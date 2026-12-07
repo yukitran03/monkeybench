@@ -110,7 +110,7 @@ export default async function HourPage({ params }: { params: Promise<{ t: string
           <div className="flex items-end">
             <Link
               href={`/verify?t=${t}`}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2 text-xs font-semibold text-white hover:bg-brand-dark"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2 text-xs font-semibold text-accent-foreground hover:bg-brand-dark"
             >
               <ShieldCheck className="size-4" aria-hidden /> Verify this hour
             </Link>

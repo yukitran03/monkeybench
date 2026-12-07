@@ -7,7 +7,6 @@ import { cached, getRepo } from "@/lib/db";
 import { explorerTx, shortHash, utcDateHour } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Hours" };
 
 export default async function HoursPage() {
   const repo = getRepo();
