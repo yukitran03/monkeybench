@@ -1,6 +1,6 @@
 # Monkeybench pre-registration
 
-This file fixes how Monkeybench is scored before any official data exists. The SHA-256 of everything above the "Anchored at" heading is written to Solana (memo `mb1:prereg:<sha256>`) before the first official hour, so anyone can check that the rules came first.
+This file fixes how Monkeybench is scored before any official data exists. The SHA-256 of everything above the "Anchored at" heading is stored on Solana in the official Period of the Monkeybench Seal program (`3SBvwXxrG5HFr8rP5MavKcEjxtsMLXZJTiSvybmwV4La`, devnet), together with the config hash, before the period's first hour; the program refuses a period whose first hour has started. The memo `mb1:prereg:<sha256>` goes out in the same transaction. Anyone can check that the rules came first.
 
 ## Question
 
@@ -25,15 +25,17 @@ Do AI analysts that keep notes on their own past mistakes (memory) make better-c
 - **Sealing:**
   - every CoinGecko response the analysts read is hashed into a Merkle root;
   - every call (variant, token, p, reason) is hashed into a second Merkle root;
-  - both roots go into a batch record whose SHA-256 is written to Solana (`mb1:batch:<T>:<hash>`) before T−2 min;
-  - a batch not sealed by then is missed, never sealed late.
+  - both roots go into a batch record whose SHA-256 is sealed in the Monkeybench Seal program before T−2 min, from the committer wallet `2CLmCLbpvFqGYTxd9Dkv3CAEjwSJNu2qzWGzed2uHvRr`, with the memo `mb1:batch:<T>:<hash>` in the same transaction;
+  - the program accepts a seal only before T, only from the team's own wallet, and only once per team and hour, whatever the period;
+  - a batch not sealed by T−2 min, or refused by the program, is missed, never sealed late;
+  - the program stays upgradeable for the first 24 official hours, so a bug can be fixed; after 24 clean hours its upgrade authority is removed for good. Any upgrade before that is visible on chain.
 
 ## Settlement
 
 - **Prices:** entry is the 1-minute close at T, exit the close at T+60 min, both from CoinGecko. A price may carry forward at most 300 s.
 - **Outcome:** y = 1 if exit / entry − 1 > c, else 0.
 - **Void:** a call is void if the entry or exit price is missing, or if 10 or more of the 61 minutes have no candle. Void tokens are excluded everywhere.
-- **Anchoring:** the settlement (outcomes and candle hashes) is written to Solana as `mb1:settle:<T>:<hash>`.
+- **Anchoring:** the hash of the settlement (outcomes and candle hashes) is stored in the program as the hour's Settlement, no earlier than T+61 min, with the memo `mb1:settle:<T>:<hash>`.
 
 ## Scores
 
