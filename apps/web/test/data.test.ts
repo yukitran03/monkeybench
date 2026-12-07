@@ -220,6 +220,16 @@ describe("loadHour", () => {
     expect(view?.calls.length).toBe(12);
   });
 
+  it("names the period the hour was sealed under, for /verify", async () => {
+    const period = await repo.createPeriod({
+      configHash: "ab".repeat(32),
+      official: true,
+      startT: T,
+    });
+    await hour(T, "committed", period.id);
+    expect((await loadHour(repo, T))?.period).toEqual({ configHash: "ab".repeat(32), startT: T });
+  });
+
   it("returns null for an hour that does not exist", async () => {
     expect(await loadHour(repo, T)).toBeNull();
   });

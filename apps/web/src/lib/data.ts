@@ -293,6 +293,8 @@ export interface HourView {
   revealed: boolean;
   tokens: TokenView[];
   calls: CallView[];
+  /** The period the hour was sealed under: its on-chain Period is derived from these two. */
+  period: { configHash: string; startT: number | null } | null;
 }
 
 /** One hour. Calls, probabilities and reasons stay hidden until the hour is settled. */
@@ -306,7 +308,14 @@ export async function loadHour(repo: Repo, t: number): Promise<HourView | null> 
     revealed,
     tokens: await tokenViews(repo, b),
     calls: revealed ? await callViews(repo, b) : [],
+    period: await periodOf(repo, b),
   };
+}
+
+async function periodOf(repo: Repo, b: Batch): Promise<HourView["period"]> {
+  if (b.periodId == null) return null;
+  const period = await repo.getPeriod(b.periodId);
+  return period ? { configHash: period.configHash, startT: period.startT } : null;
 }
 
 export interface AnalystView {

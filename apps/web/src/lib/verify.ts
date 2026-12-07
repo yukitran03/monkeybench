@@ -1,3 +1,16 @@
+import {
+  ADMIN,
+  PROGRAM_ID,
+  decodePeriod,
+  decodeProgramData,
+  decodeSeal,
+  entrantPda,
+  periodPda,
+  sealPda,
+  type PeriodAccount,
+  type SealAccount,
+} from "@monkeybench/chain";
+
 /**
  * Verification that runs in the browser with WebCrypto. It mirrors @monkeybench/core byte for byte
  * (canonical JSON, sha256, Merkle with 0x00 leaf and 0x01 node prefixes), which the tests check.
@@ -81,7 +94,7 @@ export function leafOfCall(c: PlainCall): Promise<string> {
 }
 
 export interface Check {
-  id: "memo" | "record" | "time" | "count" | "calls";
+  id: "seal" | "memo" | "record" | "time" | "period" | "rules" | "count" | "calls";
   label: string;
   ok: boolean;
   detail: string;
@@ -125,16 +138,22 @@ export async function checkBatch(input: {
         : `sealed ${input.t - input.sealedAt} s before the hour`,
   });
 
-  if (input.calls === null) return checks;
-  const record = JSON.parse(input.batchJson) as { callCount?: number; callsRoot?: string };
+  if (input.calls !== null) checks.push(...(await revealedChecks(input.batchJson, input.calls)));
+  return checks;
+}
+
+/** Once an hour is revealed: the calls are exactly the sealed number and hash to the sealed root. */
+async function revealedChecks(batchJson: string, calls: PlainCall[]): Promise<Check[]> {
+  const checks: Check[] = [];
+  const record = JSON.parse(batchJson) as { callCount?: number; callsRoot?: string };
   checks.push({
     id: "count",
     label: "The revealed calls are exactly the sealed number",
-    ok: input.calls.length === record.callCount,
-    detail: `${input.calls.length} revealed, ${record.callCount ?? "?"} sealed`,
+    ok: calls.length === record.callCount,
+    detail: `${calls.length} revealed, ${record.callCount ?? "?"} sealed`,
   });
 
-  const sorted = [...input.calls].sort((a, b) =>
+  const sorted = [...calls].sort((a, b) =>
     a.variant === b.variant ? (a.token < b.token ? -1 : 1) : a.variant < b.variant ? -1 : 1,
   );
   const root = sorted.length > 0 ? await merkleRoot(await Promise.all(sorted.map(leafOfCall))) : "";
@@ -201,10 +220,28 @@ export interface HourJson {
   memoSig: string | null;
   revealed: boolean;
   calls: PlainCall[];
+  /** The period the site says the hour belongs to. */
+  period?: { configHash: string; startT: number | null } | null;
+}
+
+/** What /verify reads from Solana. A read that throws means "unreachable", never a failed check. */
+export interface ChainReader {
+  /** The house seal for hour `t`, or null if there is none. */
+  readSeal(t: number): Promise<SealAccount | null>;
+  readPeriod(configHash: string, startT: number): Promise<PeriodAccount | null>;
+  readProgramData(): Promise<{ slot: bigint; authority: string | null } | null>;
+  readMemo(signature: string): Promise<{ memo: string; blockTime: number | null } | null>;
 }
 
 export type VerifyOutcome =
-  | { state: "done"; checks: Check[]; revealed: boolean; tampered: "calls" | "record" | null }
+  | {
+      state: "done";
+      /** "program": sealed in the Monkeybench program; "memo": an older hour sealed by memo only. */
+      mode: "program" | "memo";
+      checks: Check[];
+      revealed: boolean;
+      tampered: "calls" | "record" | null;
+    }
   | { state: "memo-missing"; memoSig: string }
   | { state: "unreachable"; message: string };
 
@@ -230,37 +267,203 @@ function tamper(hour: HourJson): { hour: HourJson; what: "calls" | "record" } {
   return { hour: { ...hour, batchJson }, what: "record" };
 }
 
+async function expectedPeriod(period: HourJson["period"]): Promise<string | null> {
+  if (period?.startT == null) return null;
+  try {
+    return await periodPda(period.configHash, period.startT);
+  } catch {
+    return null;
+  }
+}
+
+/** The checks for an hour sealed in the program: the seal itself, its period, and the rules. */
+async function programChecks(input: {
+  t: number;
+  batchJson: string;
+  calls: PlainCall[] | null;
+  seal: SealAccount;
+  expectedPeriod: string | null;
+  period: PeriodAccount | null;
+  programData: { slot: bigint; authority: string | null } | null;
+}): Promise<Check[]> {
+  const { t, seal, period, programData } = input;
+  const recordHash = await sha256Hex(input.batchJson);
+  const checks: Check[] = [
+    {
+      id: "seal",
+      label: "The house sealed this hour in the Monkeybench program",
+      ok: seal.t === t,
+      detail: "the program keeps one seal per team per hour and never changes it",
+    },
+    {
+      id: "record",
+      label: "The published record hashes to the sealed commitment",
+      ok: seal.commitment === recordHash,
+      detail: `sha256(record) = ${recordHash}`,
+    },
+    {
+      id: "time",
+      label: "It was sealed before the hour started",
+      ok: seal.sealedAt < t,
+      detail: `sealed ${t - seal.sealedAt} s before the hour, by Solana's clock`,
+    },
+    {
+      id: "period",
+      label: "It was sealed under the period this site shows",
+      ok: input.expectedPeriod !== null && seal.period === input.expectedPeriod,
+      detail:
+        input.expectedPeriod === null
+          ? "this site names no period for the hour"
+          : `period ${seal.period}`,
+    },
+  ];
+  if (programData?.authority === null)
+    checks.push({
+      id: "rules",
+      label: "Nobody changed the rules",
+      ok: true,
+      detail: "the program is frozen: no one, including Monkeybench, can change it",
+    });
+  else if (programData !== null && period !== null)
+    checks.push({
+      id: "rules",
+      label: "Nobody changed the rules",
+      ok: programData.slot < period.openedSlot,
+      detail:
+        programData.slot < period.openedSlot
+          ? `the program was last deployed at slot ${programData.slot}, before the period opened at slot ${period.openedSlot}`
+          : `the program was redeployed at slot ${programData.slot}, after the period opened at slot ${period.openedSlot}`,
+    });
+  else
+    checks.push({
+      id: "rules",
+      label: "Nobody changed the rules",
+      ok: false,
+      detail: programData === null ? "program data not found" : "the period is not on chain",
+    });
+  if (input.calls !== null) checks.push(...(await revealedChecks(input.batchJson, input.calls)));
+  return checks;
+}
+
 /**
- * Checks one sealed hour against its memo. A memo that cannot be read, or is not found, is its own
- * outcome: nothing was compared, so nothing is reported as failed.
+ * Checks one sealed hour. An hour sealed in the program gets the program checks; an older hour
+ * sealed by memo only gets the memo checks. A read that fails, or a memo that is not found, is its
+ * own outcome: nothing was compared, so nothing is reported as failed.
  */
 export async function verifyHour(
   t: number,
   hour: HourJson,
-  readMemo: (signature: string) => Promise<{ memo: string; blockTime: number | null } | null>,
+  chain: ChainReader,
   withTamper: boolean,
 ): Promise<VerifyOutcome> {
   if (!hour.batchJson || !hour.memoSig) throw new Error("this hour was never sealed");
-  let memo: Awaited<ReturnType<typeof readMemo>>;
+  const changed = withTamper ? tamper(hour) : null;
+  const h = changed?.hour ?? hour;
+  const calls = h.revealed ? h.calls : null;
+  const done = (mode: "program" | "memo", checks: Check[]): VerifyOutcome => ({
+    state: "done",
+    mode,
+    checks,
+    revealed: h.revealed,
+    tampered: changed?.what ?? null,
+  });
+
+  let seal: SealAccount | null;
+  let memo: { memo: string; blockTime: number | null } | null = null;
+  let period: PeriodAccount | null = null;
+  let programData: { slot: bigint; authority: string | null } | null = null;
   try {
-    memo = await readMemo(hour.memoSig);
+    seal = await chain.readSeal(t);
+    if (seal !== null) {
+      const p = hour.period?.startT != null ? hour.period : null;
+      [period, programData] = await Promise.all([
+        p ? chain.readPeriod(p.configHash, p.startT!) : Promise.resolve(null),
+        chain.readProgramData(),
+      ]);
+    } else memo = await chain.readMemo(hour.memoSig);
   } catch (error) {
     return {
       state: "unreachable",
       message: error instanceof Error ? error.message : String(error),
     };
   }
+
+  if (seal !== null)
+    return done(
+      "program",
+      await programChecks({
+        t,
+        batchJson: h.batchJson!,
+        calls,
+        seal,
+        expectedPeriod: await expectedPeriod(hour.period),
+        period,
+        programData,
+      }),
+    );
   if (memo === null) return { state: "memo-missing", memoSig: hour.memoSig };
-  const changed = withTamper ? tamper(hour) : null;
-  const h = changed?.hour ?? hour;
-  const checks = await checkBatch({
-    t,
-    batchJson: h.batchJson!,
-    memoText: memo.memo,
-    sealedAt: memo.blockTime,
-    calls: h.revealed ? h.calls : null,
+  return done(
+    "memo",
+    await checkBatch({
+      t,
+      batchJson: h.batchJson!,
+      memoText: memo.memo,
+      sealedAt: memo.blockTime,
+      calls,
+    }),
+  );
+}
+
+async function rpc<T>(rpcUrl: string, method: string, params: unknown[]): Promise<T> {
+  const res = await fetch(rpcUrl, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
   });
-  return { state: "done", checks, revealed: h.revealed, tampered: changed?.what ?? null };
+  if (!res.ok) throw new Error(`Solana RPC answered ${res.status}`);
+  const body = (await res.json()) as { result?: T; error?: { message?: string } };
+  if (body.error) throw new Error(body.error.message ?? "Solana RPC error");
+  return body.result as T;
+}
+
+/** Account bytes if the account exists and the seal program owns it, else null. */
+async function programAccount(rpcUrl: string, address: string): Promise<Uint8Array | null> {
+  const result = await rpc<{ value: { owner: string; data: [string, string] } | null }>(
+    rpcUrl,
+    "getAccountInfo",
+    [address, { encoding: "base64", commitment: "confirmed" }],
+  );
+  if (result.value === null || result.value.owner !== PROGRAM_ID) return null;
+  return Uint8Array.from(atob(result.value.data[0]), (c) => c.charCodeAt(0));
+}
+
+/** Reads seals, periods, the program's deploy slot and memos straight from a Solana RPC. */
+export function chainReader(rpcUrl: string): ChainReader {
+  return {
+    async readSeal(t) {
+      const data = await programAccount(rpcUrl, await sealPda(await entrantPda(ADMIN), t));
+      return data ? decodeSeal(data) : null;
+    },
+    async readPeriod(configHash, startT) {
+      const data = await programAccount(rpcUrl, await periodPda(configHash, startT));
+      return data ? decodePeriod(data) : null;
+    },
+    async readProgramData() {
+      const program = await rpc<{
+        value: { data: { parsed?: { info?: { programData?: string } } } } | null;
+      }>(rpcUrl, "getAccountInfo", [PROGRAM_ID, { encoding: "jsonParsed" }]);
+      const address = program.value?.data.parsed?.info?.programData;
+      if (!address) return null;
+      const result = await rpc<{ value: { data: [string, string] } | null }>(
+        rpcUrl,
+        "getAccountInfo",
+        [address, { encoding: "base64", dataSlice: { offset: 0, length: 45 } }],
+      );
+      if (result.value === null) return null;
+      return decodeProgramData(Uint8Array.from(atob(result.value.data[0]), (c) => c.charCodeAt(0)));
+    },
+    readMemo: (signature) => fetchMemo(rpcUrl, signature),
+  };
 }
 
 /** The hour /verify opens on: the newest settled one, where every check can run. */

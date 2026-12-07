@@ -51,11 +51,11 @@ export default async function VerifyPage({
         <div className="rounded-2xl border border-line p-4">
           <b className="text-ink">The seal.</b> Before each hour, the record of every call (as a
           Merkle root) and every CoinGecko response the analysts read is hashed, and the hash is
-          written to Solana in a memo.
+          sealed in the Monkeybench program on Solana: one seal per hour, never changed.
         </div>
         <div className="rounded-2xl border border-line p-4">
-          <b className="text-ink">The time.</b> Solana timestamps the memo&apos;s block. A seal
-          written after the hour started fails the check.
+          <b className="text-ink">The time.</b> The program refuses any seal once the hour has
+          started, by Solana&apos;s own clock.
         </div>
         <div className="rounded-2xl border border-line p-4">
           <b className="text-ink">The reveal.</b> After settlement the calls are published. Hashing

@@ -23,6 +23,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ t: stri
     memoSig: view.batch.memoSig,
     settleSig: view.batch.settleSig,
     revealed: view.revealed,
+    period: view.period,
     calls: view.calls.map((c) => ({
       variant: c.variant,
       token: c.token,
