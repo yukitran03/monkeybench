@@ -7,6 +7,7 @@ import { loadConfig } from "./config";
 import type { Ctx, Solana } from "./ctx";
 import { createTicker } from "./cycle";
 import { healthReport } from "./health";
+import { ARENA_TEAMS } from "./house-agents";
 import { anthropicProvider, fakeProvider } from "./llm";
 import { createSolana } from "./solana";
 
@@ -28,8 +29,24 @@ const solana: Solana = cfg.COMMITTER_SECRET
       settle: noCommitter,
       openPeriod: noCommitter,
       ensureHouse: noCommitter,
+      openRound: noCommitter,
+      postOutcomes: noCommitter,
+      ensureTeam: noCommitter,
+      teamEntrant: noCommitter,
+      sealEntry: noCommitter,
+      revealEntry: noCommitter,
+      unrevealedSeals: noCommitter,
+      forfeit: noCommitter,
     };
-if (cfg.COMMITTER_SECRET) await solana.ensureHouse();
+if (cfg.COMMITTER_SECRET) {
+  await solana.ensureHouse();
+  // The arena teams are registered up front; a failure here only delays them to the next hour.
+  for (const team of ARENA_TEAMS) {
+    await solana.ensureTeam(team).catch((error: unknown) => {
+      console.error(`team ${team}: ${error instanceof Error ? error.message : String(error)}`);
+    });
+  }
+}
 
 const ctx: Ctx = {
   cfg,

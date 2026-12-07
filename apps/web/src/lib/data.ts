@@ -187,7 +187,20 @@ export interface HomeView {
     batchHash: string | null;
     callCount: number;
   } | null;
+  /** The newest hours and their Solana transactions: the house seal and settle, the arena round. */
+  ledger: LedgerHour[];
 }
+
+export interface LedgerHour {
+  t: number;
+  status: string;
+  sealSig: string | null;
+  settleSig: string | null;
+  roundSig: string | null;
+  outcomesSig: string | null;
+}
+
+const LEDGER_HOURS = 6;
 
 const WORKER_LIVE_SEC = 10 * 60;
 
@@ -230,6 +243,23 @@ export async function loadHome(repo: Repo, nowSec: number, M = 1000): Promise<Ho
     latestHour: withTokens
       ? { t: withTokens.t, status: withTokens.status, tokens: await tokenViews(repo, withTokens) }
       : null,
+    ledger: await Promise.all(
+      recent
+        .filter((b) => b.status !== "pending")
+        .slice(0, LEDGER_HOURS)
+        .map(async (b) => {
+          // The worker owns the schema; until it has migrated, the arena columns stay empty.
+          const round = await repo.getArenaRound(b.t).catch(() => undefined);
+          return {
+            t: b.t,
+            status: b.status,
+            sealSig: b.memoSig,
+            settleSig: b.settleSig,
+            roundSig: round?.roundSig ?? null,
+            outcomesSig: round?.outcomesSig ?? null,
+          };
+        }),
+    ),
     nextSealed: sealed
       ? {
           t: sealed.t,

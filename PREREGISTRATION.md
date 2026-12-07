@@ -51,6 +51,20 @@ Do AI analysts that keep notes on their own past mistakes (memory) make better-c
 - Memory "helps" only if the whole interval is below 0. Per-analyst numbers are shown for exploration only.
 - The result is published whatever it is, including no effect or a harmful one.
 
+## Arena
+
+Any wallet may enter as a team. The program, not the operator, scores every team, our own analysts included. These rules are the program's and cannot change once it is frozen.
+
+- **Teams:** each house variant enters as its own team (`mb-<variant>`), from its own wallet, through the same instructions as anyone else. So does the example agent (`example-momentum`). The house batch seal above is a research record; it is never revealed or forfeited in the arena.
+- **Round:** before T, the operator posts the hour's tokens, pools and cost thresholds c (from the universe above) to a Round account. `universe_hash` is the sha256 of the batch record's `universe` as canonical JSON.
+- **Seal:** before T, a team seals `sha256("mb1:entry:v1" ‖ t (i64 LE) ‖ entrant ‖ n (u8) ‖ p₁…pₙ (u16 LE, basis points, in Round order) ‖ salt (32 bytes))`. One seal per team per hour.
+- **Outcomes:** no earlier than T+61 min, the operator posts each token's CoinGecko entry and exit price (0 and 0 for a void token) and `candles_hash`, the sha256 of the canonical JSON list of the settle responses' sha256, in Round order. The program decides up as exit / entry − 1 > c.
+- **Reveal:** within 24 hours of the outcomes, anyone may reveal a team's p values and salt. The program accepts them only if they hash to the seal.
+- **Score:** void tokens drop out. The team's hour Brier is Σ(P − Y)², with P in basis points and Y = 10,000 if up, else 0.
+- **Monkeys:** 1,000 per team, run by the program. The seed is `sha256("mb1:monkeys:v1" ‖ t ‖ n ‖ entry prices (f64 LE) ‖ exit prices ‖ void mask (u16 LE))`. One sfc32 stream, seeded from the seed's first 16 bytes read as four big-endian u32, serves monkeys 0 to 999 in turn. Each monkey Fisher–Yates shuffles the team's own P values over the scored tokens, from i = n′−1 down to 1, with j = ⌊r·(i+1) / 2³²⌋. Each monkey's total is kept on the team's scorecard. The percentile is the share of monkeys whose total is worse than the team's; ties count half.
+- **Forfeit:** a seal not revealed within 24 hours of the outcomes may be forfeited by anyone. Its scorable calls count as missed (Brier 1) on the scorecard. An hour that never gets outcomes counts for nobody.
+- **Two sets of numbers:** the arena scorecard and the research scores above can differ for the same variant. The research scores keep the method above: memo-signature seeds, unrounded p, and a missed call as 1.
+
 ## Periods
 
 - **Shakedown:** hours before this file's memo are shakedown and are shown but not counted.

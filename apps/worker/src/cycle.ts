@@ -2,6 +2,7 @@ import { configHash } from "@monkeybench/core";
 import type { Period } from "@monkeybench/db";
 import type { Ctx } from "./ctx";
 import { frozenConfig } from "./frozen-config";
+import { forfeitDue, postArenaOutcomes, revealArenaEntries } from "./steps/arena";
 import { stepAnalysts } from "./steps/analysts";
 import { stepCommit } from "./steps/commit";
 import { stepLessons } from "./steps/lessons";
@@ -111,7 +112,26 @@ async function runTick(ctx: Ctx, steps: Steps): Promise<void> {
   for (const batch of await ctx.repo.batchesWithStatus(["settled"]))
     await steps.lessons(ctx, batch.t);
 
+  await runArena(ctx, now);
+
   await ctx.repo.beat(`tick at ${now}`);
+}
+
+/** The arena's after-the-hour work. One failing round never stops the others or the tick. */
+async function runArena(ctx: Ctx, now: number): Promise<void> {
+  const attempt = async (what: string, work: () => Promise<void>) => {
+    try {
+      await work();
+    } catch (error) {
+      console.error(`${what}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+  for (const round of await ctx.repo.arenaRoundsWithStatus(["opened"]))
+    if (now >= round.t + SETTLE_AFTER_T_SEC)
+      await attempt(`outcomes ${round.t}`, () => postArenaOutcomes(ctx, round.t));
+  for (const round of await ctx.repo.arenaRoundsWithStatus(["posted"]))
+    await attempt(`reveals ${round.t}`, () => revealArenaEntries(ctx, round.t));
+  await attempt("forfeits", () => forfeitDue(ctx, now));
 }
 
 /**

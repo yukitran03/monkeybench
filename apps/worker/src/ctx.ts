@@ -43,6 +43,42 @@ export interface Solana {
   openPeriod(input: OpenPeriodInput): Promise<string>;
   /** Registers the house team once; does nothing when it exists. */
   ensureHouse(): Promise<void>;
+
+  // Arena. Teams are the house variants and the example agent, each with its own wallet.
+
+  /** Fixes hour `t`'s tokens (Round order), pools and cost thresholds on chain before t. */
+  openRound(input: {
+    t: number;
+    tokens: string[];
+    pools: string[];
+    cost: number[];
+    universeHashHex: string;
+  }): Promise<string>;
+  /** Posts hour `t`'s CoinGecko prices (0 and 0 for a void token). */
+  postOutcomes(input: {
+    t: number;
+    entry: number[];
+    exit: number[];
+    voidMask: number;
+    candlesHashHex: string;
+  }): Promise<string>;
+  /** Registers the team once and tops up its wallet; returns its wallet address. */
+  ensureTeam(team: string): Promise<string>;
+  /** The team's entrant address (its PDA). */
+  teamEntrant(team: string): Promise<string>;
+  /** Seals the team's commitment for hour `t` from its own wallet. */
+  sealEntry(input: {
+    team: string;
+    t: number;
+    commitmentHex: string;
+    period: PeriodRef;
+  }): Promise<string>;
+  /** Reveals the team's hour, opening the scorecard of the seal's period first if needed. */
+  revealEntry(input: { team: string; t: number; ps: number[]; saltHex: string }): Promise<string>;
+  /** Seals of hour `t` by teams other than the house that have neither a reveal nor a forfeit. */
+  unrevealedSeals(t: number): Promise<{ seal: string; entrant: string; period: string }[]>;
+  /** Forfeits an unrevealed seal, opening its scorecard first if needed. */
+  forfeit(input: { seal: string; entrant: string; period: string; t: number }): Promise<string>;
 }
 
 /** Everything a worker step needs. */

@@ -7,10 +7,107 @@
     "description": "Monkeybench Seal: hourly commitments sealed before the hour, one per team"
   },
   "docs": [
-    "Monkeybench Seal: teams seal a commitment for an hour before it starts, once per hour, from",
-    "their own wallet; the admin anchors periods and settlements. Nothing can be edited or closed."
+    "Monkeybench: teams seal a commitment for an hour before it starts, once per hour, from their",
+    "own wallet, then reveal it to be scored against 1,000 monkeys on CoinGecko outcomes. The admin",
+    "anchors periods, rounds, outcomes and settlements. Nothing can be edited or closed; only a",
+    "scorecard grows."
   ],
   "instructions": [
+    {
+      "name": "forfeit",
+      "docs": ["Counts a sealed hour that was not revealed in time as missed. Anyone may send it."],
+      "discriminator": [80, 154, 237, 158, 244, 198, 154, 9],
+      "accounts": [
+        {
+          "name": "entry",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [101, 110, 116, 114, 121]
+              },
+              {
+                "kind": "account",
+                "path": "seal"
+              }
+            ]
+          }
+        },
+        {
+          "name": "seal",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [115, 101, 97, 108]
+              },
+              {
+                "kind": "account",
+                "path": "seal.entrant",
+                "account": "Seal"
+              },
+              {
+                "kind": "account",
+                "path": "seal.t",
+                "account": "Seal"
+              }
+            ]
+          }
+        },
+        {
+          "name": "entrant"
+        },
+        {
+          "name": "outcomes",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [111, 117, 116, 99, 111, 109, 101, 115]
+              },
+              {
+                "kind": "account",
+                "path": "seal.t",
+                "account": "Seal"
+              }
+            ]
+          }
+        },
+        {
+          "name": "scorecard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [115, 99, 111, 114, 101, 99, 97, 114, 100]
+              },
+              {
+                "kind": "account",
+                "path": "seal.period",
+                "account": "Seal"
+              },
+              {
+                "kind": "account",
+                "path": "seal.entrant",
+                "account": "Seal"
+              }
+            ]
+          }
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
     {
       "name": "open_period",
       "docs": ["Anchors a period's config and pre-registration before its first hour. Admin only."],
@@ -71,6 +168,194 @@
       ]
     },
     {
+      "name": "open_round",
+      "docs": [
+        "Fixes hour t's tokens, pools and cost thresholds from CoinGecko before t. Admin only."
+      ],
+      "discriminator": [66, 235, 123, 240, 8, 35, 185, 159],
+      "accounts": [
+        {
+          "name": "round",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [114, 111, 117, 110, 100]
+              },
+              {
+                "kind": "arg",
+                "path": "t"
+              }
+            ]
+          }
+        },
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "address": "2CLmCLbpvFqGYTxd9Dkv3CAEjwSJNu2qzWGzed2uHvRr"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "t",
+          "type": "i64"
+        },
+        {
+          "name": "tokens",
+          "type": {
+            "vec": "pubkey"
+          }
+        },
+        {
+          "name": "pools",
+          "type": {
+            "vec": "pubkey"
+          }
+        },
+        {
+          "name": "cost",
+          "type": {
+            "vec": "f64"
+          }
+        },
+        {
+          "name": "universe_hash",
+          "type": {
+            "array": ["u8", 32]
+          }
+        }
+      ]
+    },
+    {
+      "name": "open_scorecard",
+      "docs": ["Opens a team's scorecard for a period. Anyone may pay for it; the house has none."],
+      "discriminator": [111, 222, 118, 252, 81, 52, 110, 69],
+      "accounts": [
+        {
+          "name": "scorecard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [115, 99, 111, 114, 101, 99, 97, 114, 100]
+              },
+              {
+                "kind": "account",
+                "path": "period"
+              },
+              {
+                "kind": "account",
+                "path": "entrant"
+              }
+            ]
+          }
+        },
+        {
+          "name": "period"
+        },
+        {
+          "name": "entrant",
+          "docs": ["The house team's seal is a research record; it has no scorecard."]
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "post_outcomes",
+      "docs": [
+        "Posts hour t's CoinGecko entry and exit prices after T+61′; the program decides what went up.",
+        "Admin only."
+      ],
+      "discriminator": [230, 131, 232, 84, 77, 181, 197, 175],
+      "accounts": [
+        {
+          "name": "outcomes",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [111, 117, 116, 99, 111, 109, 101, 115]
+              },
+              {
+                "kind": "arg",
+                "path": "t"
+              }
+            ]
+          }
+        },
+        {
+          "name": "round",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [114, 111, 117, 110, 100]
+              },
+              {
+                "kind": "arg",
+                "path": "t"
+              }
+            ]
+          }
+        },
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true,
+          "address": "2CLmCLbpvFqGYTxd9Dkv3CAEjwSJNu2qzWGzed2uHvRr"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "t",
+          "type": "i64"
+        },
+        {
+          "name": "entry",
+          "type": {
+            "vec": "f64"
+          }
+        },
+        {
+          "name": "exit",
+          "type": {
+            "vec": "f64"
+          }
+        },
+        {
+          "name": "void_mask",
+          "type": "u16"
+        },
+        {
+          "name": "candles_hash",
+          "type": {
+            "array": ["u8", 32]
+          }
+        }
+      ]
+    },
+    {
       "name": "register_entrant",
       "docs": ["Registers the signing wallet as a team."],
       "discriminator": [60, 75, 79, 102, 107, 175, 142, 200],
@@ -105,6 +390,116 @@
         {
           "name": "name",
           "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "reveal",
+      "docs": [
+        "Reveals a sealed hour's calls and scores them against 1,000 monkeys. Anyone may send it."
+      ],
+      "discriminator": [9, 35, 59, 190, 167, 249, 76, 115],
+      "accounts": [
+        {
+          "name": "entry",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [101, 110, 116, 114, 121]
+              },
+              {
+                "kind": "account",
+                "path": "seal"
+              }
+            ]
+          }
+        },
+        {
+          "name": "seal",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [115, 101, 97, 108]
+              },
+              {
+                "kind": "account",
+                "path": "seal.entrant",
+                "account": "Seal"
+              },
+              {
+                "kind": "account",
+                "path": "seal.t",
+                "account": "Seal"
+              }
+            ]
+          }
+        },
+        {
+          "name": "entrant"
+        },
+        {
+          "name": "outcomes",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [111, 117, 116, 99, 111, 109, 101, 115]
+              },
+              {
+                "kind": "account",
+                "path": "seal.t",
+                "account": "Seal"
+              }
+            ]
+          }
+        },
+        {
+          "name": "scorecard",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [115, 99, 111, 114, 101, 99, 97, 114, 100]
+              },
+              {
+                "kind": "account",
+                "path": "seal.period",
+                "account": "Seal"
+              },
+              {
+                "kind": "account",
+                "path": "seal.entrant",
+                "account": "Seal"
+              }
+            ]
+          }
+        },
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "ps",
+          "type": {
+            "vec": "u16"
+          }
+        },
+        {
+          "name": "salt",
+          "type": {
+            "array": ["u8", 32]
+          }
         }
       ]
     },
@@ -257,8 +652,24 @@
       "discriminator": [64, 36, 220, 184, 151, 231, 35, 210]
     },
     {
+      "name": "Entry",
+      "discriminator": [63, 18, 152, 113, 215, 246, 221, 250]
+    },
+    {
+      "name": "Outcomes",
+      "discriminator": [121, 149, 210, 40, 236, 181, 183, 46]
+    },
+    {
       "name": "Period",
       "discriminator": [238, 24, 19, 43, 114, 210, 252, 212]
+    },
+    {
+      "name": "Round",
+      "discriminator": [87, 127, 165, 51, 73, 78, 116, 174]
+    },
+    {
+      "name": "Scorecard",
+      "discriminator": [168, 205, 6, 163, 21, 37, 32, 233]
     },
     {
       "name": "Seal",
@@ -275,8 +686,28 @@
       "discriminator": [128, 237, 252, 238, 190, 185, 18, 23]
     },
     {
+      "name": "Forfeited",
+      "discriminator": [80, 140, 117, 204, 15, 230, 158, 241]
+    },
+    {
+      "name": "OutcomesPosted",
+      "discriminator": [118, 99, 113, 182, 251, 29, 233, 50]
+    },
+    {
       "name": "PeriodOpened",
       "discriminator": [166, 218, 93, 92, 11, 93, 66, 3]
+    },
+    {
+      "name": "Revealed",
+      "discriminator": [180, 7, 199, 88, 154, 19, 181, 154]
+    },
+    {
+      "name": "RoundOpened",
+      "discriminator": [99, 173, 228, 72, 142, 57, 109, 178]
+    },
+    {
+      "name": "ScorecardOpened",
+      "discriminator": [208, 23, 117, 141, 112, 41, 208, 40]
     },
     {
       "name": "Sealed",
@@ -317,6 +748,46 @@
       "code": 6005,
       "name": "Unauthorized",
       "msg": "This signer is not allowed to do that"
+    },
+    {
+      "code": 6006,
+      "name": "BadUniverse",
+      "msg": "A round has 1 to 10 tokens, one pool and one cost in [0, 1) each"
+    },
+    {
+      "code": 6007,
+      "name": "BadPrice",
+      "msg": "A live token needs finite prices above 0; a void token has none"
+    },
+    {
+      "code": 6008,
+      "name": "RevealClosed",
+      "msg": "The reveal window for this hour has closed"
+    },
+    {
+      "code": 6009,
+      "name": "TooEarlyToForfeit",
+      "msg": "The reveal window for this hour is still open"
+    },
+    {
+      "code": 6010,
+      "name": "CommitmentMismatch",
+      "msg": "These calls and salt do not match the seal"
+    },
+    {
+      "code": 6011,
+      "name": "WrongCallCount",
+      "msg": "One call per token of the round"
+    },
+    {
+      "code": 6012,
+      "name": "BadProbability",
+      "msg": "A probability is 0 to 10000 basis points"
+    },
+    {
+      "code": 6013,
+      "name": "HouseSeal",
+      "msg": "The house seal is a research record, not an arena entry"
     }
   ],
   "types": [
@@ -367,6 +838,182 @@
           },
           {
             "name": "name",
+            "type": {
+              "array": ["u8", 32]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Entry",
+      "docs": ["A team's revealed (or forfeited) hour. Never changed after it is written."],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "seal",
+            "type": "pubkey"
+          },
+          {
+            "name": "entrant",
+            "type": "pubkey"
+          },
+          {
+            "name": "period",
+            "type": "pubkey"
+          },
+          {
+            "name": "t",
+            "type": "i64"
+          },
+          {
+            "name": "n",
+            "type": "u8"
+          },
+          {
+            "name": "ps",
+            "type": {
+              "array": ["u16", 10]
+            }
+          },
+          {
+            "name": "forfeited",
+            "type": "bool"
+          },
+          {
+            "name": "scored",
+            "docs": ["Tokens scored; for a forfeit, the calls counted as missed."],
+            "type": "u8"
+          },
+          {
+            "name": "brier_hour",
+            "type": "u32"
+          },
+          {
+            "name": "monkeys_worse_hour",
+            "type": "u16"
+          },
+          {
+            "name": "monkeys_tied_hour",
+            "type": "u16"
+          },
+          {
+            "name": "at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Forfeited",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "entry",
+            "type": "pubkey"
+          },
+          {
+            "name": "entrant",
+            "type": "pubkey"
+          },
+          {
+            "name": "period",
+            "type": "pubkey"
+          },
+          {
+            "name": "t",
+            "type": "i64"
+          },
+          {
+            "name": "missed_calls",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Outcomes",
+      "docs": [
+        "Hour `t`'s prices from CoinGecko 1-minute candles. The program decides which tokens went up."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "t",
+            "type": "i64"
+          },
+          {
+            "name": "n",
+            "type": "u8"
+          },
+          {
+            "name": "entry",
+            "type": {
+              "array": ["f64", 10]
+            }
+          },
+          {
+            "name": "exit",
+            "type": {
+              "array": ["f64", 10]
+            }
+          },
+          {
+            "name": "void_mask",
+            "type": "u16"
+          },
+          {
+            "name": "up_mask",
+            "type": "u16"
+          },
+          {
+            "name": "candles_hash",
+            "docs": ["sha256 of the candle responses used, for audit."],
+            "type": {
+              "array": ["u8", 32]
+            }
+          },
+          {
+            "name": "posted_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OutcomesPosted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "outcomes",
+            "type": "pubkey"
+          },
+          {
+            "name": "t",
+            "type": "i64"
+          },
+          {
+            "name": "up_mask",
+            "type": "u16"
+          },
+          {
+            "name": "void_mask",
+            "type": "u16"
+          },
+          {
+            "name": "candles_hash",
             "type": {
               "array": ["u8", 32]
             }
@@ -447,6 +1094,222 @@
           {
             "name": "official",
             "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Revealed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "entry",
+            "type": "pubkey"
+          },
+          {
+            "name": "entrant",
+            "type": "pubkey"
+          },
+          {
+            "name": "period",
+            "type": "pubkey"
+          },
+          {
+            "name": "t",
+            "type": "i64"
+          },
+          {
+            "name": "scored",
+            "type": "u8"
+          },
+          {
+            "name": "brier_hour",
+            "type": "u32"
+          },
+          {
+            "name": "monkeys_worse_hour",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Round",
+      "docs": [
+        "The tokens of hour `t`, picked from CoinGecko before the hour starts, in the order calls use.",
+        "Slots past `n` are zero."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "t",
+            "type": "i64"
+          },
+          {
+            "name": "n",
+            "type": "u8"
+          },
+          {
+            "name": "tokens",
+            "type": {
+              "array": ["pubkey", 10]
+            }
+          },
+          {
+            "name": "pools",
+            "type": {
+              "array": ["pubkey", 10]
+            }
+          },
+          {
+            "name": "cost",
+            "docs": [
+              "Round-trip cost of a $100 trade in each pool: a token counts as up only above it."
+            ],
+            "type": {
+              "array": ["f64", 10]
+            }
+          },
+          {
+            "name": "universe_hash",
+            "docs": ["sha256 of the canonical JSON universe in the house batch record."],
+            "type": {
+              "array": ["u8", 32]
+            }
+          },
+          {
+            "name": "opened_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RoundOpened",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "round",
+            "type": "pubkey"
+          },
+          {
+            "name": "t",
+            "type": "i64"
+          },
+          {
+            "name": "n",
+            "type": "u8"
+          },
+          {
+            "name": "universe_hash",
+            "type": {
+              "array": ["u8", 32]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Scorecard",
+      "docs": [
+        "A team's record in one period, kept by the program: the on-chain credential. Only reveal and",
+        "forfeit change it, and only by adding."
+      ],
+      "serialization": "bytemuck",
+      "repr": {
+        "kind": "c"
+      },
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "monkey_totals",
+            "docs": ["Each monkey's Brier sum over the same calls."],
+            "type": {
+              "array": ["u64", 1000]
+            }
+          },
+          {
+            "name": "brier_sum",
+            "type": "u64"
+          },
+          {
+            "name": "first_t",
+            "type": "i64"
+          },
+          {
+            "name": "last_t",
+            "type": "i64"
+          },
+          {
+            "name": "entrant",
+            "type": "pubkey"
+          },
+          {
+            "name": "period",
+            "type": "pubkey"
+          },
+          {
+            "name": "hours",
+            "type": "u32"
+          },
+          {
+            "name": "calls",
+            "type": "u32"
+          },
+          {
+            "name": "missed_hours",
+            "type": "u32"
+          },
+          {
+            "name": "missed_calls",
+            "type": "u32"
+          },
+          {
+            "name": "monkeys_worse",
+            "docs": ["Monkeys whose total is worse than the team's, and those tied with it."],
+            "type": "u16"
+          },
+          {
+            "name": "monkeys_tied",
+            "type": "u16"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "_pad",
+            "type": {
+              "array": ["u8", 3]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ScorecardOpened",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "scorecard",
+            "type": "pubkey"
+          },
+          {
+            "name": "period",
+            "type": "pubkey"
+          },
+          {
+            "name": "entrant",
+            "type": "pubkey"
           }
         ]
       }

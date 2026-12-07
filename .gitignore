@@ -27,3 +27,6 @@ coverage/
 
 # Rust build output
 target/
+
+# The example agent keeps its reveal salts here.
+.arena-salts.json

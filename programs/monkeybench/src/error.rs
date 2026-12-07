@@ -14,4 +14,20 @@ pub enum MonkeybenchError {
     BadName,
     #[msg("This signer is not allowed to do that")]
     Unauthorized,
+    #[msg("A round has 1 to 10 tokens, one pool and one cost in [0, 1) each")]
+    BadUniverse,
+    #[msg("A live token needs finite prices above 0; a void token has none")]
+    BadPrice,
+    #[msg("The reveal window for this hour has closed")]
+    RevealClosed,
+    #[msg("The reveal window for this hour is still open")]
+    TooEarlyToForfeit,
+    #[msg("These calls and salt do not match the seal")]
+    CommitmentMismatch,
+    #[msg("One call per token of the round")]
+    WrongCallCount,
+    #[msg("A probability is 0 to 10000 basis points")]
+    BadProbability,
+    #[msg("The house seal is a research record, not an arena entry")]
+    HouseSeal,
 }

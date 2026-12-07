@@ -1,0 +1,208 @@
+import {
+  emptyCard,
+  monkeySeed,
+  scoreHour,
+  upMask,
+  type EntryAccount,
+  type OutcomesAccount,
+  type ScorecardAccount,
+} from "@monkeybench/chain";
+import type { Address } from "@solana/kit";
+import { describe, expect, it } from "vitest";
+import { agentCard, lastHour, leaderboard, toJson, type ArenaReader } from "../src/lib/arena";
+
+const T = 1_796_623_200;
+const PERIOD = "PeriodAddr";
+const a = (s: string) => s as Address;
+
+const outcomes: OutcomesAccount = {
+  t: T,
+  n: 3,
+  entry: [1, 2, 0],
+  exit: [1.02, 1.99, 0],
+  voidMask: 0b100,
+  upMask: upMask({
+    entry: [1, 2, 0],
+    exit: [1.02, 1.99, 0],
+    cost: [0.005, 0.005, 0.005],
+    voidMask: 0b100,
+  }),
+  candlesHash: "ab".repeat(32),
+  postedAt: T + 3660,
+};
+const ps = [7000, 3000, 5000];
+const hour = scoreHour({
+  ps,
+  upMask: outcomes.upMask,
+  voidMask: outcomes.voidMask,
+  seedHex: monkeySeed(outcomes),
+});
+
+function card(entrant: string, over: Partial<ScorecardAccount>): ScorecardAccount {
+  return { ...emptyCard(), entrant: a(entrant), period: a(PERIOD), ...over };
+}
+
+const entry: EntryAccount = {
+  seal: a("SealAddr"),
+  entrant: a("EntA"),
+  period: a(PERIOD),
+  t: T,
+  n: 3,
+  ps,
+  forfeited: false,
+  scored: hour.scored,
+  brierHour: Number(hour.brier),
+  monkeysWorseHour: hour.monkeyHour.filter((m) => m > hour.brier).length,
+  monkeysTiedHour: hour.monkeyHour.filter((m) => m === hour.brier).length,
+  at: T + 3700,
+};
+
+function reader(over: Partial<ArenaReader> = {}): ArenaReader {
+  return {
+    scorecards: async () => [
+      card("EntA", {
+        hours: 2,
+        calls: 6,
+        brierSum: 120_000_000n,
+        monkeysWorse: 900,
+        monkeysTied: 0,
+        firstT: T,
+        lastT: T + 3600,
+      }),
+      card("EntB", {
+        hours: 4,
+        calls: 12,
+        brierSum: 360_000_000n,
+        monkeysWorse: 400,
+        monkeysTied: 20,
+        missedHours: 1,
+        missedCalls: 3,
+        firstT: T,
+        lastT: T + 3 * 3600,
+      }),
+      card("EntC", {
+        hours: 1,
+        calls: 3,
+        brierSum: 30_000_000n,
+        monkeysWorse: 900,
+        monkeysTied: 0,
+        firstT: T,
+        lastT: T,
+      }),
+    ],
+    entrants: async () => [
+      { address: "EntA", authority: "WalletA", name: "mb-flow+mem" },
+      { address: "EntB", authority: "WalletB", name: "outside-bot" },
+      { address: "EntC", authority: "WalletC", name: "example-momentum" },
+    ],
+    entries: async () => [entry],
+    periodEntries: async () => [
+      entry,
+      { ...entry, entrant: a("EntB"), t: T + 3600, monkeysWorseHour: 120, scored: 3 },
+      { ...entry, entrant: a("EntA"), t: T + 3600, monkeysWorseHour: 910, scored: 2 },
+      {
+        ...entry,
+        entrant: a("EntC"),
+        t: T + 3600,
+        forfeited: true,
+        scored: 2,
+        monkeysWorseHour: 0,
+      },
+    ],
+    outcomesMany: async (ts) => new Map(ts.map((t) => [t, outcomes])),
+    roundTimes: async () => Array.from({ length: 10 }, (_, i) => T + 3600 * i),
+    ...over,
+  };
+}
+
+describe("leaderboard", () => {
+  it("ranks by percentile, then by hours, and marks house teams by the mb- prefix", async () => {
+    const rows = await leaderboard(reader(), PERIOD, T + 4 * 3600 + 3900);
+    expect(rows.map((r) => [r.name, r.house])).toEqual([
+      ["mb-flow+mem", true],
+      ["example-momentum", false],
+      ["outside-bot", false],
+    ]);
+    expect(rows[0]).toMatchObject({ wallet: "WalletA", hours: 2, calls: 6, percentile: 0.9 });
+    expect(rows[0]!.brier).toBeCloseTo(0.2, 12);
+    expect(rows[2]!.brier).toBeCloseTo((3.6 + 3) / 15, 12);
+  });
+
+  it("measures coverage as hours entered over the rounds since the team's first hour", async () => {
+    const rows = await leaderboard(reader(), PERIOD, T + 4 * 3600 + 3900);
+    const bot = rows.find((r) => r.name === "outside-bot")!;
+    // 4 scored + 1 missed hours, over the 5 rounds from T to T+4h.
+    expect(bot.coverage).toBeCloseTo(1, 12);
+    const flow = rows.find((r) => r.name === "mb-flow+mem")!;
+    expect(flow.coverage).toBeCloseTo(2 / 5, 12);
+  });
+});
+
+describe("agentCard", () => {
+  it("rechecks each hour against the posted outcomes", async () => {
+    const view = await agentCard(reader(), "WalletA", PERIOD, T + 2 * 3600);
+    expect(view?.row.name).toBe("mb-flow+mem");
+    expect(view?.hours).toEqual([
+      expect.objectContaining({ t: T, ps, scored: 2, forfeited: false, recheck: "ok" }),
+    ]);
+  });
+
+  it("flags an hour whose outcomes no longer give the recorded score", async () => {
+    const tampered = { ...outcomes, upMask: outcomes.upMask ^ 0b10 };
+    const view = await agentCard(
+      reader({ outcomesMany: async (ts) => new Map(ts.map((t) => [t, tampered])) }),
+      "WalletA",
+      PERIOD,
+      T,
+    );
+    expect(view?.hours[0]?.recheck).toBe("mismatch");
+  });
+
+  it("is null for a wallet with no team", async () => {
+    expect(await agentCard(reader(), "Nobody", PERIOD, T)).toBeNull();
+  });
+});
+
+describe("reads", () => {
+  it("fetch the round list once per board and all of a team's outcomes in one go", async () => {
+    let rounds = 0;
+    let outcomeCalls = 0;
+    const counting = reader({
+      roundTimes: async () => {
+        rounds++;
+        return [T, T + 3600];
+      },
+      outcomesMany: async (ts) => {
+        outcomeCalls++;
+        return new Map(ts.map((t) => [t, outcomes]));
+      },
+      entries: async () => [entry, { ...entry, t: T + 3600 }],
+    });
+    await leaderboard(counting, PERIOD, T + 4 * 3600 + 3900);
+    expect(rounds).toBe(1);
+    await agentCard(counting, "WalletA", PERIOD, T + 2 * 3600);
+    expect(outcomeCalls).toBe(1);
+  });
+});
+
+describe("lastHour", () => {
+  it("shows each team's result in the newest revealed hour, best first, forfeits last", async () => {
+    const last = await lastHour(reader(), PERIOD);
+    expect(last?.t).toBe(T + 3600);
+    expect(last?.results.map((r) => [r.name, r.monkeysWorse, r.forfeited])).toEqual([
+      ["mb-flow+mem", 910, false],
+      ["outside-bot", 120, false],
+      ["example-momentum", 0, true],
+    ]);
+  });
+
+  it("is null before any hour is revealed", async () => {
+    expect(await lastHour(reader({ periodEntries: async () => [] }), PERIOD)).toBeNull();
+  });
+});
+
+describe("toJson", () => {
+  it("writes bigints as strings", () => {
+    expect(JSON.parse(toJson({ a: 1n, b: [2n] }))).toEqual({ a: "1", b: ["2"] });
+  });
+});

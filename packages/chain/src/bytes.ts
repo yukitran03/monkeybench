@@ -29,3 +29,27 @@ export function concat(...parts: ArrayLike<number>[]): Uint8Array {
   }
   return out;
 }
+
+export function u16(n: number): Uint8Array {
+  const out = new Uint8Array(2);
+  new DataView(out.buffer).setUint16(0, n, true);
+  return out;
+}
+
+/** A borsh vector of f64. */
+export function f64Vec(xs: readonly number[]): Uint8Array {
+  const out = new Uint8Array(4 + 8 * xs.length);
+  const view = new DataView(out.buffer);
+  view.setUint32(0, xs.length, true);
+  xs.forEach((x, i) => view.setFloat64(4 + 8 * i, x, true));
+  return out;
+}
+
+/** A borsh vector of u16. */
+export function u16Vec(xs: readonly number[]): Uint8Array {
+  const out = new Uint8Array(4 + 2 * xs.length);
+  const view = new DataView(out.buffer);
+  view.setUint32(0, xs.length, true);
+  xs.forEach((x, i) => view.setUint16(4 + 2 * i, x, true));
+  return out;
+}

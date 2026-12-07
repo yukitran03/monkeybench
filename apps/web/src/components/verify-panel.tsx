@@ -2,7 +2,8 @@
 
 import { Button } from "@heroui/react";
 import { CheckCircle2, CloudOff, SearchX, ShieldCheck, Swords, XCircle } from "lucide-react";
-import { PROGRAM_ID } from "@monkeybench/chain";
+// The ids entry point only: the package index pulls in node:crypto, which has no browser build.
+import { PROGRAM_ID } from "@monkeybench/chain/ids";
 import { useState } from "react";
 import {
   defaultHour,

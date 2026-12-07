@@ -50,7 +50,7 @@ export function Highlights({ home }: { home: HomeView }) {
 
   return (
     <div className="grid gap-4 md:grid-cols-[1.15fr_1fr_1fr]">
-      <Card className="p-4">
+      <Card className="lift enter p-4 shadow-none" style={{ ["--wait" as string]: "0ms" }}>
         <CardTitle
           icon={<Brain className="size-4" />}
           title="Does memory help?"
@@ -115,7 +115,7 @@ export function Highlights({ home }: { home: HomeView }) {
         )}
       </Card>
 
-      <Card className="p-4">
+      <Card className="lift enter p-4 shadow-none" style={{ ["--wait" as string]: "70ms" }}>
         <CardTitle
           icon={<Target className="size-4" />}
           title="Beating the monkeys"
@@ -147,7 +147,7 @@ export function Highlights({ home }: { home: HomeView }) {
         )}
       </Card>
 
-      <Card className="p-4">
+      <Card className="lift enter p-4 shadow-none" style={{ ["--wait" as string]: "140ms" }}>
         <CardTitle
           icon={<Lock className="size-4" />}
           title="Sealed right now"

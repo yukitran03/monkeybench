@@ -49,7 +49,7 @@ jobs:
       - name: Build the test program
         run: anchor build --ignore-keys -- --features local-test
       - name: LiteSVM tests
-        run: cargo test -p monkeybench --features local-test
+        run: cargo test -p monkeybench --features local-test -- --nocapture
       - name: Build the deployable program and IDL
         run: anchor build --ignore-keys
       - uses: actions/upload-artifact@v4

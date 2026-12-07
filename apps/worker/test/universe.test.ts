@@ -3,7 +3,7 @@ import { createTestDb } from "@monkeybench/db/migrate";
 import { describe, expect, it } from "vitest";
 import { info, NOW, pool } from "../../../packages/core/test/fixtures/universe";
 import { stepUniverse } from "../src/steps/universe";
-import { fakeCoinGecko, testCtx } from "./helpers";
+import { fakeCoinGecko, fakeSolana, testCtx } from "./helpers";
 
 const T = Math.ceil(NOW / 3600) * 3600;
 
@@ -27,6 +27,15 @@ describe("stepUniverse", () => {
       "a3",
       "a4",
     ]);
+  });
+
+  it("opens the hour's arena round from the universe, in order", async () => {
+    const repo = createRepo(await createTestDb());
+    const solana = fakeSolana();
+    const cg = fakeCoinGecko(routes(["a1", "a2", "a3"]));
+    await stepUniverse(testCtx({ repo, cg, solana, nowSec: NOW }), T);
+    expect(solana.rounds.map((r) => [r.t, r.tokens])).toEqual([[T, ["a1", "a2", "a3"]]]);
+    expect((await repo.getArenaRound(T))?.status).toBe("opened");
   });
 
   it("reuses token info fetched in the last 24 hours", async () => {
