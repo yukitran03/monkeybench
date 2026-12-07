@@ -46,7 +46,8 @@ const OPEN = ["pending", "universe", "snapshot", "analyzed"] as const;
 async function ensurePeriod(ctx: Ctx, now: number): Promise<Period> {
   const hash = configHash(frozenConfig());
   const current = await ctx.repo.currentPeriod();
-  if (current !== undefined && current.configHash === hash) return current;
+  if (current !== undefined && current.configHash === hash && current.startT != null)
+    return current;
   const startT = Math.floor(now / HOUR) * HOUR + HOUR;
   await ctx.solana.openPeriod({
     configHash: hash,

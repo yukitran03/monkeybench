@@ -182,6 +182,22 @@ describe("periods on chain", () => {
     expect(await repo.currentPeriod()).toMatchObject({ official: false, startT: T });
   });
 
+  it("replaces a period that has no first hour on chain with one that has", async () => {
+    const repo = createRepo(await createTestDb());
+    await repo.createPeriod({ configHash: await hashNow(), official: false });
+    const solana = fakeSolana();
+    const tick = createTicker(
+      ctxAt(repo, solana, () => T - 12 * 60),
+      {
+        ...defaultSteps,
+        ...statusOnly,
+      },
+    );
+    await tick();
+    expect(solana.opened).toHaveLength(1);
+    expect((await repo.currentPeriod())?.startT).toBe(T);
+  });
+
   it("records the period once when the chain already has it", async () => {
     const repo = createRepo(await createTestDb());
     const solana = fakeSolana({ periodExists: true });
