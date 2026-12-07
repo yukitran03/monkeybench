@@ -18,6 +18,7 @@ describe("house agents", () => {
   it("are named mb-<variant>, and the example team keeps its own name", () => {
     expect(teamName("flow+mem")).toBe("mb-flow+mem");
     expect(teamName("example-momentum")).toBe("example-momentum");
+    expect(teamName("smoke-a")).toBe("smoke-a");
   });
 });
 

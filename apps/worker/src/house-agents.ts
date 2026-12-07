@@ -12,9 +12,12 @@ export const EXAMPLE_TEAM = "example-momentum";
 /** Every team the worker enters each hour. */
 export const ARENA_TEAMS: readonly string[] = [...VARIANTS, EXAMPLE_TEAM];
 
-/** A team's on-chain name: `mb-<variant>` for the house variants; the example keeps its own. */
+/**
+ * A team's on-chain name: `mb-<variant>` for the house variants. The example and the devnet smoke
+ * teams (smoke-…) keep their own, so they never pass for house teams.
+ */
 export function teamName(team: string): string {
-  return team === EXAMPLE_TEAM ? team : `mb-${team}`;
+  return team === EXAMPLE_TEAM || team.startsWith("smoke-") ? team : `mb-${team}`;
 }
 
 /**

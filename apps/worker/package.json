@@ -8,7 +8,8 @@
     "start": "tsx src/main.ts",
     "memo:once": "tsx --env-file=../../.env scripts/memo-once.ts",
     "scoreboard": "tsx --env-file=../../.env src/scoreboard-cli.ts",
-    "prereg": "tsx --env-file=../../.env scripts/prereg.ts"
+    "prereg": "tsx --env-file=../../.env scripts/prereg.ts",
+    "arena-smoke": "tsx --env-file=../../.env scripts/arena-smoke.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
