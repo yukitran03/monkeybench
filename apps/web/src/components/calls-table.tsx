@@ -2,6 +2,7 @@
 
 import { Table } from "@heroui/react";
 import { Check, X } from "lucide-react";
+import Link from "next/link";
 import type { CallView, TokenView } from "@/lib/data";
 import { analystLabel, fmtBrier } from "@/lib/format";
 import { MemoryChip } from "./analysts-table";
@@ -42,9 +43,9 @@ export function CallsTable({
                       {analystLabel(c.analyst)} <MemoryChip memory={c.memory} />
                     </span>
                   ) : (
-                    <span className="font-mono text-xs">
+                    <Link href={`/hours/${c.t}`} className="font-mono text-xs hover:text-brand">
                       {new Date(c.t * 1000).toISOString().slice(5, 16).replace("T", " ")}
-                    </span>
+                    </Link>
                   )}
                 </Table.Cell>
                 <Table.Cell>

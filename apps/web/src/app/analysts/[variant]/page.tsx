@@ -1,4 +1,4 @@
-import { twinOf, VARIANTS, type Variant } from "@monkeybench/core";
+import { twinOf } from "@monkeybench/core";
 import { BookOpen, FlaskConical } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,8 +6,8 @@ import { AnalystIcon, MemoryChip } from "@/components/analysts-table";
 import { CallsTable } from "@/components/calls-table";
 import { Empty } from "@/components/empty";
 import { Galton } from "@/components/galton";
-import { ANALYST_ABOUT } from "@/lib/analysts";
-import { loadAnalyst } from "@/lib/data";
+import { ANALYST_ABOUT, parseVariantParam } from "@/lib/analysts";
+import { loadAnalystPair } from "@/lib/data";
 import { cached, getRepo } from "@/lib/db";
 import { analystLabel, fmtBrier, fmtPercentile, utcDateHour } from "@/lib/format";
 
@@ -27,15 +27,21 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "up
 }
 
 export default async function AnalystPage({ params }: { params: Promise<{ variant: string }> }) {
-  const variant = decodeURIComponent((await params).variant) as Variant;
-  if (!VARIANTS.includes(variant)) notFound();
+  const variant = parseVariantParam((await params).variant);
+  if (variant === null) notFound();
   const repo = getRepo();
-  if (repo === null) notFound();
+  if (repo === null)
+    return (
+      <section className="py-8">
+        <Empty title="No data yet">
+          This analyst&apos;s page fills in once the benchmark runs.
+        </Empty>
+      </section>
+    );
   const twin = twinOf(variant);
-  const [view, twinView] = await Promise.all([
-    cached(`analyst:${variant}`, 30_000, () => loadAnalyst(repo, variant)),
-    cached(`analyst:${twin}`, 30_000, () => loadAnalyst(repo, twin)),
-  ]);
+  const [view, twinView] = await cached(`analyst-pair:${variant}`, 30_000, () =>
+    loadAnalystPair(repo, variant),
+  );
   const s = view.score;
 
   const pins = [
@@ -143,7 +149,7 @@ export default async function AnalystPage({ params }: { params: Promise<{ varian
 
       <h2 className="mt-10 mb-3 text-xl font-bold tracking-tight">Recent calls</h2>
       {view.recentCalls.length > 0 ? (
-        <CallsTable calls={view.recentCalls} tokens={[]} showVariant={false} />
+        <CallsTable calls={view.recentCalls} tokens={view.tokens} showVariant={false} />
       ) : (
         <Empty title="No revealed calls yet">Calls appear here after their hour settles.</Empty>
       )}

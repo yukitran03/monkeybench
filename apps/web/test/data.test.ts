@@ -2,7 +2,7 @@ import { VARIANTS, parseVariant } from "@monkeybench/core";
 import { createRepo, type Repo } from "@monkeybench/db";
 import { createTestDb } from "@monkeybench/db/migrate";
 import { beforeEach, describe, expect, it } from "vitest";
-import { loadAnalyst, loadHome, loadHour, loadHours } from "../src/lib/data";
+import { loadAnalyst, loadAnalystPair, loadHome, loadHour, loadHours } from "../src/lib/data";
 
 const INFO = {
   data: {
@@ -249,5 +249,17 @@ describe("loadAnalyst", () => {
     expect(view.recentCalls.every((c) => c.t === T)).toBe(true);
     expect(view.score?.calls).toBe(2);
     expect(view.histogram.reduce((a, b) => a + b, 0)).toBe(50);
+  });
+
+  it("loads a variant and its twin from one scoreboard, with the calls' token logos", async () => {
+    const period = await repo.createPeriod({ configHash: "h", official: true, startT: T });
+    await hour(T, "settled", period.id);
+    const [view, twin] = await loadAnalystPair(repo, "flow+mem", 50);
+    expect(view.variant).toBe("flow+mem");
+    expect(twin.variant).toBe("flow-mem");
+    expect(twin.score?.variant).toBe("flow-mem");
+    expect(view.tokens.find((x) => x.token === "tokA")?.image).toBe(
+      "https://coin-images.coingecko.com/coins/images/1/small/a.png",
+    );
   });
 });
