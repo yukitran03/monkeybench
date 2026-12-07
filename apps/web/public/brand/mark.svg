@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><clipPath id="mb-badge"><circle cx="256" cy="256" r="256"/></clipPath></defs>
+  <circle cx="256" cy="256" r="256" fill="#0F8A52"/>
+  <g clip-path="url(#mb-badge)">
+  <path d="M196 500 C120 496 66 452 70 398 C74 350 92 318 74 280 C62 254 46 240 26 238" stroke="#7A4A2B" stroke-width="30" fill="none" stroke-linecap="round"/>
+  <g transform="translate(-33 2) scale(1.12)">
+  <path d="M238 296 C210 340 192 420 186 560 L356 560 C356 452 352 380 336 316 Z" fill="#7A4A2B"/>
+  <ellipse cx="306" cy="470" rx="32" ry="66" fill="#EDC096"/>
+  <g>
+  <g><ellipse cx="172" cy="226" rx="48" ry="56" fill="#7A4A2B"/><ellipse cx="168" cy="230" rx="21" ry="34" fill="#EDC096"/></g>
+  <path d="M240 106 C260 82 294 74 316 84 C298 86 288 94 284 102 C298 94 316 96 326 106 C304 104 278 110 258 120 Z" fill="#7A4A2B"/>
+  <circle cx="294" cy="222" r="120" fill="#7A4A2B"/>
+  <g fill="#EDC096"><circle cx="320" cy="200" r="50"/><circle cx="390" cy="202" r="38"/><ellipse cx="354" cy="280" rx="62" ry="60"/><rect x="296" y="210" width="106" height="60"/></g>
+  <g>
+  <path d="M288 210 L350 210 C350 236 334 248 319 248 C303 248 288 236 288 210 Z" fill="#2A1A10"/>
+  <path d="M372 212 L406 212 C406 230 398 240 389 240 C380 240 372 230 372 212 Z" fill="#2A1A10"/>
+  </g>
+  </g>
+  </g>
+  </g>
+  </svg>
