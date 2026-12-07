@@ -103,3 +103,36 @@ export const heartbeat = pgTable("heartbeat", {
   at: timestamp("at", { withTimezone: true }).notNull(),
   note: text("note").notNull(),
 });
+
+/** An hour's arena Round on chain and, later, its Outcomes. `tokens` is in Round order. */
+export const arenaRounds = pgTable("arena_rounds", {
+  t: epoch("t").primaryKey(),
+  tokens: jsonb("tokens").notNull(),
+  universeHash: text("universe_hash").notNull(),
+  roundSig: text("round_sig"),
+  outcomesSig: text("outcomes_sig"),
+  candlesHash: text("candles_hash"),
+  status: text("status").notNull(),
+  error: text("error"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** A worker-run team's entry for an hour. The salt is written before the seal is sent. */
+export const arenaEntries = pgTable(
+  "arena_entries",
+  {
+    t: epoch("t").notNull(),
+    team: text("team").notNull(),
+    authority: text("authority").notNull(),
+    ps: jsonb("ps").notNull(),
+    saltHex: text("salt_hex").notNull(),
+    commitment: text("commitment").notNull(),
+    periodConfigHash: text("period_config_hash").notNull(),
+    periodStartT: epoch("period_start_t").notNull(),
+    sealSig: text("seal_sig"),
+    revealSig: text("reveal_sig"),
+    status: text("status").notNull(),
+    error: text("error"),
+  },
+  (table) => [primaryKey({ columns: [table.t, table.team] })],
+);

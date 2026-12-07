@@ -15,7 +15,17 @@ import {
   sql,
 } from "drizzle-orm";
 import type { Db } from "./client";
-import { batches, calls, heartbeat, lessons, outcomes, periods, snapshots } from "./schema";
+import {
+  arenaEntries,
+  arenaRounds,
+  batches,
+  calls,
+  heartbeat,
+  lessons,
+  outcomes,
+  periods,
+  snapshots,
+} from "./schema";
 
 /** Batch lifecycle. Every state before `committed` may end in `missed` or `skipped`. */
 export const BATCH_STATUSES = [
@@ -62,6 +72,22 @@ export type OutcomeInsert = typeof outcomes.$inferInsert;
 export type Outcome = typeof outcomes.$inferSelect;
 export type Lesson = typeof lessons.$inferSelect;
 export type LessonInsert = Omit<typeof lessons.$inferInsert, "id">;
+
+export type ArenaRoundStatus = "opened" | "failed" | "posted" | "closed";
+export type ArenaRound = typeof arenaRounds.$inferSelect;
+export type ArenaRoundPatch = Partial<Omit<typeof arenaRounds.$inferInsert, "t" | "status">> & {
+  status?: ArenaRoundStatus;
+};
+export type ArenaEntryStatus = "pending" | "sealed" | "revealed" | "failed";
+export type ArenaEntry = typeof arenaEntries.$inferSelect;
+export type ArenaEntryInsert = Omit<typeof arenaEntries.$inferInsert, "status"> & {
+  status: ArenaEntryStatus;
+};
+export type ArenaEntryPatch = Partial<
+  Omit<typeof arenaEntries.$inferInsert, "t" | "team" | "status">
+> & {
+  status?: ArenaEntryStatus;
+};
 
 /** Data access for the worker. Status changes are compare-and-set, so concurrent ticks are safe. */
 export function createRepo(db: Db) {
@@ -237,6 +263,70 @@ export function createRepo(db: Db) {
     async lastBeat(): Promise<{ at: Date; note: string } | undefined> {
       const [row] = await db.select().from(heartbeat).where(eq(heartbeat.id, 1));
       return row;
+    },
+
+    async getArenaRound(t: number): Promise<ArenaRound | undefined> {
+      const [row] = await db.select().from(arenaRounds).where(eq(arenaRounds.t, t));
+      return row;
+    },
+
+    /**
+     * Creates an hour's round row (it needs `tokens`, `universeHash` and `status`) or updates it.
+     * @throws when the row does not exist and the patch cannot create it.
+     */
+    async upsertArenaRound(t: number, patch: ArenaRoundPatch): Promise<ArenaRound> {
+      const [updated] = await db
+        .update(arenaRounds)
+        .set({ ...patch, updatedAt: new Date() })
+        .where(eq(arenaRounds.t, t))
+        .returning();
+      if (updated !== undefined) return updated;
+      const { tokens, universeHash, status } = patch;
+      if (tokens === undefined || universeHash === undefined || status === undefined)
+        throw new Error(`arena round ${t} does not exist yet`);
+      const [inserted] = await db
+        .insert(arenaRounds)
+        .values({ ...patch, t, tokens, universeHash, status })
+        .returning();
+      return inserted!;
+    },
+
+    /** Rounds in any of the given states, oldest first. */
+    async arenaRoundsWithStatus(statuses: readonly ArenaRoundStatus[]): Promise<ArenaRound[]> {
+      return db
+        .select()
+        .from(arenaRounds)
+        .where(inArray(arenaRounds.status, [...statuses]))
+        .orderBy(asc(arenaRounds.t));
+    },
+
+    /** Stores an entry; a second row for the same hour and team is ignored, keeping the salt. */
+    async insertArenaEntry(row: ArenaEntryInsert): Promise<void> {
+      await db.insert(arenaEntries).values(row).onConflictDoNothing();
+    },
+
+    async arenaEntriesFor(t: number): Promise<ArenaEntry[]> {
+      return db
+        .select()
+        .from(arenaEntries)
+        .where(eq(arenaEntries.t, t))
+        .orderBy(asc(arenaEntries.team));
+    },
+
+    async updateArenaEntry(t: number, team: string, patch: ArenaEntryPatch): Promise<void> {
+      await db
+        .update(arenaEntries)
+        .set(patch)
+        .where(and(eq(arenaEntries.t, t), eq(arenaEntries.team, team)));
+    },
+
+    /** Entries in any of the given states, oldest hour first. */
+    async arenaEntriesWithStatus(statuses: readonly ArenaEntryStatus[]): Promise<ArenaEntry[]> {
+      return db
+        .select()
+        .from(arenaEntries)
+        .where(inArray(arenaEntries.status, [...statuses]))
+        .orderBy(asc(arenaEntries.t), asc(arenaEntries.team));
     },
   };
 }

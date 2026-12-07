@@ -1,6 +1,13 @@
 export { connectDb, type Db } from "./client";
 export {
   BATCH_STATUSES,
+  type ArenaEntry,
+  type ArenaEntryInsert,
+  type ArenaEntryPatch,
+  type ArenaEntryStatus,
+  type ArenaRound,
+  type ArenaRoundPatch,
+  type ArenaRoundStatus,
   createRepo,
   type Batch,
   type BatchPatch,
