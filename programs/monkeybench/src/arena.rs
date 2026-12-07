@@ -186,6 +186,10 @@ mod tests {
         let mut priced_void = EXIT1;
         priced_void[2] = 1.0;
         assert!(up_mask(5, &ENTRY1, &priced_void, &cost1(), 0b00100).is_err());
+        // -0.0 equals 0.0 but hashes differently: it would hand the poster a second seed.
+        let mut negative_zero = ENTRY1;
+        negative_zero[2] = -0.0;
+        assert!(up_mask(5, &negative_zero, &EXIT1, &cost1(), 0b00100).is_err());
     }
 
     #[test]

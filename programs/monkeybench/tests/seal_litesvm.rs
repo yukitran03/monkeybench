@@ -695,6 +695,9 @@ fn post_outcomes_needs_a_round_and_sane_prices() {
     infinite[1] = f64::INFINITY;
     assert_error(as_admin(&mut fixture, post_outcomes_ix(H, &ENTRY1, &infinite, VOID1, ADMIN)), "BadPrice");
     assert_error(as_admin(&mut fixture, post_outcomes_ix(H, &ENTRY1, &EXIT1, VOID1 | 0b100000, ADMIN)), "BadPrice");
+    let mut negative_zero = EXIT1;
+    negative_zero[2] = -0.0;
+    assert_error(as_admin(&mut fixture, post_outcomes_ix(H, &ENTRY1, &negative_zero, VOID1, ADMIN)), "BadPrice");
     assert_error(as_admin(&mut fixture, post_outcomes_ix(H, &ENTRY1[..4], &EXIT1[..4], VOID1, ADMIN)), "BadPrice");
 }
 
@@ -884,4 +887,25 @@ fn forfeit_after_a_reveal_fails() {
     set_time(&mut fixture, H + 3660 + WINDOW + 1);
     let other = fixture.other.pubkey();
     assert!(as_other(&mut fixture, forfeit_ix(team.pubkey(), period, H, other)).is_err());
+}
+
+#[test]
+fn reveal_of_ten_scored_tokens_fits_the_compute_budget() {
+    let mut fixture = fixture();
+    let period = ready(&mut fixture);
+    as_admin(&mut fixture, open_round_ix(H, &[0.005; 10], ADMIN)).unwrap();
+    let team = fixture.team.insecure_clone();
+    let me = team.pubkey();
+    let ps: [u16; 10] = [9000, 100, 5000, 7500, 2500, 6000, 4000, 8000, 3000, 5500];
+    as_team(&mut fixture, seal_commit_ix(me, period, H, commitment_of(&entrant_address(&me), H, &ps, &SALT))).unwrap();
+    as_team(&mut fixture, open_scorecard_ix(period, me, me)).unwrap();
+    let entry: [f64; 10] = [1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9];
+    let exit: [f64; 10] = [1.03, 1.133, 1.188, 1.287, 1.442, 1.485, 1.584, 1.751, 1.782, 1.957];
+    set_time(&mut fixture, H + 3660);
+    as_admin(&mut fixture, post_outcomes_ix(H, &entry, &exit, 0, ADMIN)).unwrap();
+    let result = reveal_as(&mut fixture, &team, reveal_ix(me, period, H, &ps, SALT, me)).unwrap();
+    println!("reveal of 10 scored tokens used {} CU", result.compute_units_consumed);
+    assert!(result.compute_units_consumed < 1_200_000);
+    let card = card(&fixture, &period, &me);
+    assert_eq!(u32_at(&card, 8100), 10);
 }
