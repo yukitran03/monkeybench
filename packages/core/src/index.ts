@@ -38,3 +38,4 @@ export {
   type TxCounts,
 } from "./digest";
 export { snapshotLeaf, snapshotPaths, type InputKind, type SnapshotLeafInput } from "./snapshot";
+export { configHash, type CallRow, type FrozenConfig } from "./config-hash";
