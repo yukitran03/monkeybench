@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "@heroui/styles";
 
+/* `dark:` follows the theme switch (the .dark class), not the operating system. */
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
 /* Monkeybench themes. HeroUI reads the first block of names; the site's own colours are the
    --mb-* names, mapped into Tailwind below. Light (white and jungle green) is the default. */
 :root,

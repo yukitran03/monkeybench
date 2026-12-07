@@ -8,7 +8,11 @@ export function Attribution({ className = "" }: { className?: string }) {
       className={`inline-flex items-center gap-2 text-xs text-ink-2 ${className}`}
     >
       Data powered by
-      <img src="/brand/coingecko-api.svg" alt="CoinGecko API" className="h-5 w-auto" />
+      <img
+        src="/brand/coingecko-api.svg"
+        alt="CoinGecko API"
+        className="h-5 w-auto dark:brightness-0 dark:invert"
+      />
     </a>
   );
 }
