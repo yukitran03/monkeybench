@@ -1,4 +1,5 @@
 import { entryCommitment } from "@monkeybench/chain";
+import { candlesPath, momentumPs } from "@monkeybench/examples/enter-agent";
 import { createRepo, type Repo } from "@monkeybench/db";
 import { createTestDb } from "@monkeybench/db/migrate";
 import { address } from "@solana/kit";
@@ -112,6 +113,30 @@ describe("sealArenaEntries", () => {
       commitmentHex: flow!.commitment,
       period: PERIOD,
     });
+  });
+
+  it("enters the example team with the published momentum rule on CoinGecko candles", async () => {
+    const repo = await withRound();
+    const candles = (last: number) => ({
+      data: {
+        attributes: {
+          ohlcv_list: Array.from({ length: 31 }, (_, i) => {
+            const close = i === 0 ? last : 1;
+            return [T - 900 - 60 * i, close, close, close, close, 5];
+          }),
+        },
+      },
+    });
+    const bodies = { poolA: candles(1.02), poolB: candles(0.99), poolC: candles(1) };
+    const cg = fakeCoinGecko(
+      Object.fromEntries(Object.entries(bodies).map(([pool, b]) => [candlesPath(pool), b])),
+    );
+    const solana = fakeSolana();
+    await sealArenaEntries(testCtx({ repo, cg, solana, nowSec: T - 300 }), T, PERIOD);
+    const entry = (await repo.arenaEntriesFor(T)).find((e) => e.team === "example-momentum");
+    expect(entry?.ps).toEqual(momentumPs(Object.values(bodies)));
+    expect(entry?.ps).toEqual([6000, 4500, 5000]);
+    expect(solana.entrySeals.map((e) => e.team)).toEqual(["example-momentum"]);
   });
 
   it("skips a variant that lacks a call for a round token", async () => {

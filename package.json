@@ -8,7 +8,8 @@
   },
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/*",
+    "examples"
   ],
   "scripts": {
     "test": "vitest run",

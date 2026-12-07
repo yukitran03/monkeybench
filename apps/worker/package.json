@@ -19,6 +19,7 @@
     "@solana-program/system": "^0.16.0",
     "@solana/kit": "^8.6.0",
     "tsx": "^4.23.15",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@monkeybench/examples": "*"
   }
 }

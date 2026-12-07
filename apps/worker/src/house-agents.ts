@@ -10,7 +10,7 @@ import {
 export const EXAMPLE_TEAM = "example-momentum";
 
 /** Every team the worker enters each hour. */
-export const ARENA_TEAMS: readonly string[] = [...VARIANTS];
+export const ARENA_TEAMS: readonly string[] = [...VARIANTS, EXAMPLE_TEAM];
 
 /** A team's on-chain name: `mb-<variant>` for the house variants; the example keeps its own. */
 export function teamName(team: string): string {

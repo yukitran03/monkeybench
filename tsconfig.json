@@ -24,6 +24,7 @@
     "apps/worker/src",
     "apps/worker/test",
     "apps/worker/scripts",
+    "examples",
     "*.ts"
   ]
 }

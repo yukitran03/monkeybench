@@ -3,7 +3,8 @@ import { entryCommitment } from "@monkeybench/chain";
 import { canonicalJson, sha256Hex, type UniverseEntry } from "@monkeybench/core";
 import { address } from "@solana/kit";
 import type { Ctx, PeriodRef } from "../ctx";
-import { ARENA_TEAMS } from "../house-agents";
+import { candlesPath, momentumPs } from "@monkeybench/examples/enter-agent";
+import { ARENA_TEAMS, EXAMPLE_TEAM } from "../house-agents";
 import { settleUniverse, type SettleToken } from "./settle";
 
 // The arena each hour: open the Round at T−15′, seal one entry per team before T, post the
@@ -52,6 +53,31 @@ export async function openArenaRound(
 }
 
 /**
+ * The example team's calls: the published momentum rule on each pool's CoinGecko minute candles.
+ * Null when CoinGecko did not answer for every token, so the team sits the hour out.
+ */
+async function examplePs(ctx: Ctx, tokens: readonly SettleToken[]): Promise<number[] | null> {
+  const bodies: unknown[] = [];
+  for (const e of tokens) {
+    const res = await ctx.cg.get(candlesPath(e.pool));
+    if (res.status !== 200) return null;
+    bodies.push(res.json);
+  }
+  return momentumPs(bodies);
+}
+
+/** A house variant's calls in Round order, in basis points; null unless it called every token. */
+function variantPs(
+  calls: readonly { variant: string; token: string; p: number }[],
+  team: string,
+  tokens: readonly SettleToken[],
+): number[] | null {
+  const own = new Map(calls.filter((c) => c.variant === team).map((c) => [c.token, c.p]));
+  if (own.size !== tokens.length || !tokens.every((e) => own.has(e.token))) return null;
+  return tokens.map((e) => Math.round(own.get(e.token)! * 10_000));
+}
+
+/**
  * Seals one entry per team whose calls cover every token of the Round, before T−1′. The salt and
  * the probabilities are stored before the seal is sent, and a rerun reuses them.
  */
@@ -62,14 +88,14 @@ export async function sealArenaEntries(ctx: Ctx, T: number, period: PeriodRef): 
   const calls = await ctx.repo.callsFor(T);
   for (const team of ARENA_TEAMS) {
     if (ctx.clock.nowSec() >= T - SEAL_BEFORE_T_SEC) return;
-    const own = new Map(calls.filter((c) => c.variant === team).map((c) => [c.token, c.p]));
-    if (own.size !== tokens.length || !tokens.every((e) => own.has(e.token))) continue;
     const existing = (await ctx.repo.arenaEntriesFor(T)).find((e) => e.team === team);
     if (existing !== undefined && existing.status !== "pending") continue;
+    const ps =
+      team === EXAMPLE_TEAM ? await examplePs(ctx, tokens) : variantPs(calls, team, tokens);
+    if (ps === null) continue;
     try {
       const wallet = await ctx.solana.ensureTeam(team);
       const entrant = await ctx.solana.teamEntrant(team);
-      const ps = tokens.map((e) => Math.round(own.get(e.token)! * 10_000));
       const saltHex = randomBytes(32).toString("hex");
       await ctx.repo.insertArenaEntry({
         t: T,

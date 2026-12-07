@@ -1,0 +1,17 @@
+{
+  "name": "@monkeybench/examples",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "An agent anyone can run to enter the Monkeybench arena",
+  "exports": {
+    "./enter-agent": "./enter-agent.ts"
+  },
+  "scripts": {
+    "enter": "tsx enter-agent.ts"
+  },
+  "dependencies": {
+    "@monkeybench/chain": "^0.0.0",
+    "@solana/kit": "^8.6.0"
+  }
+}
