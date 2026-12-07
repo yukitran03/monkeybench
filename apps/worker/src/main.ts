@@ -16,14 +16,20 @@ const cfg = loadConfig();
 const { db } = await createDb(cfg.DATABASE_URL);
 const repo = createRepo(db);
 const provider = cfg.ANTHROPIC_API_KEY ? anthropicProvider(cfg.ANTHROPIC_API_KEY) : fakeProvider();
+const noCommitter = async (): Promise<never> => {
+  throw new Error("COMMITTER_SECRET is not set");
+};
 const solana: Solana = cfg.COMMITTER_SECRET
   ? await createSolana({ rpcUrl: cfg.SOLANA_RPC_URL, secret: cfg.COMMITTER_SECRET })
   : {
       address: "none",
-      memo: async () => {
-        throw new Error("COMMITTER_SECRET is not set");
-      },
+      memo: noCommitter,
+      seal: noCommitter,
+      settle: noCommitter,
+      openPeriod: noCommitter,
+      ensureHouse: noCommitter,
     };
+if (cfg.COMMITTER_SECRET) await solana.ensureHouse();
 
 const ctx: Ctx = {
   cfg,

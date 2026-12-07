@@ -38,11 +38,24 @@ const KEEP_BODIES_SEC = 48 * HOUR;
 const OPEN = ["pending", "universe", "snapshot", "analyzed"] as const;
 
 /** The period for the current frozen config; a new shakedown period starts when the config changes. */
-async function ensurePeriod(ctx: Ctx): Promise<Period> {
+/**
+ * The period for the current config. A new config opens a shakedown period on chain from the next
+ * hour first, then records it; an identical period already on chain (say, after a crash between
+ * the two) is fine.
+ */
+async function ensurePeriod(ctx: Ctx, now: number): Promise<Period> {
   const hash = configHash(frozenConfig());
   const current = await ctx.repo.currentPeriod();
   if (current !== undefined && current.configHash === hash) return current;
-  return ctx.repo.createPeriod({ configHash: hash, official: false });
+  const startT = Math.floor(now / HOUR) * HOUR + HOUR;
+  await ctx.solana.openPeriod({
+    configHash: hash,
+    preregHash: null,
+    startT,
+    official: false,
+    memo: null,
+  });
+  return ctx.repo.createPeriod({ configHash: hash, official: false, startT });
 }
 
 /**
@@ -60,10 +73,12 @@ async function advance(ctx: Ctx, steps: Steps, T: number, period: Period): Promi
       return;
     }
     if (status === undefined) {
+      // An hour before a new period's first hour stays with the period before it.
+      const owner = (await ctx.repo.periodForHour(T)) ?? period;
       await ctx.repo.upsertBatch(T, {
         status: "pending",
-        periodId: period.id,
-        configHash: period.configHash,
+        periodId: owner.id,
+        configHash: owner.configHash,
       });
     } else if (status === "pending") await steps.universe(ctx, T);
     else if (status === "universe") await steps.snapshot(ctx, T);
@@ -75,7 +90,7 @@ async function advance(ctx: Ctx, steps: Steps, T: number, period: Period): Promi
 
 async function runTick(ctx: Ctx, steps: Steps): Promise<void> {
   const now = ctx.clock.nowSec();
-  const period = await ensurePeriod(ctx);
+  const period = await ensurePeriod(ctx, now);
   if (period.official && ctx.provider.name === "fake") {
     throw new Error("an official period cannot run on the fake provider; set ANTHROPIC_API_KEY");
   }

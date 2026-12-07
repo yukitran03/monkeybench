@@ -7,7 +7,7 @@ import { info, NOW, pool } from "../../../packages/core/test/fixtures/universe";
 import type { Ctx, Solana } from "../src/ctx";
 import { createTicker, defaultSteps, type Steps } from "../src/cycle";
 import { fakeProvider } from "../src/llm";
-import { fakeCoinGecko, testCtx } from "./helpers";
+import { fakeCoinGecko, fakeSolana, testCtx } from "./helpers";
 
 const inputs = JSON.parse(
   readFileSync(
@@ -41,17 +41,7 @@ function world(): Record<string, unknown> {
   return routes;
 }
 
-function countingSolana(): Solana & { memos: string[] } {
-  const solana = {
-    address: "committer",
-    memos: [] as string[],
-    async memo(text: string) {
-      solana.memos.push(text);
-      return `sig-${solana.memos.length}`;
-    },
-  };
-  return solana;
-}
+const countingSolana = () => fakeSolana();
 
 /** Settle and lessons stand-ins: they only move the status (Task 11 does the real work). */
 const statusOnly: Pick<Steps, "settle" | "lessons"> = {
@@ -165,5 +155,70 @@ describe("official periods", () => {
     );
     await expect(tick()).rejects.toThrow(/fake provider/);
     expect(await repo.getBatch(T)).toBeUndefined();
+  });
+});
+
+describe("periods on chain", () => {
+  const hashNow = async () => {
+    const { configHash } = await import("@monkeybench/core");
+    const { frozenConfig } = await import("../src/frozen-config");
+    return configHash(frozenConfig());
+  };
+
+  it("opens a shakedown period on chain from the next hour, then records it", async () => {
+    const repo = createRepo(await createTestDb());
+    const solana = fakeSolana();
+    const tick = createTicker(
+      ctxAt(repo, solana, () => T - 12 * 60),
+      {
+        ...defaultSteps,
+        ...statusOnly,
+      },
+    );
+    await tick();
+    expect(solana.opened).toEqual([
+      { configHash: await hashNow(), preregHash: null, startT: T, official: false, memo: null },
+    ]);
+    expect(await repo.currentPeriod()).toMatchObject({ official: false, startT: T });
+  });
+
+  it("records the period once when the chain already has it", async () => {
+    const repo = createRepo(await createTestDb());
+    const solana = fakeSolana({ periodExists: true });
+    const tick = createTicker(
+      ctxAt(repo, solana, () => T - 12 * 60),
+      {
+        ...defaultSteps,
+        ...statusOnly,
+      },
+    );
+    await tick();
+    const first = await repo.currentPeriod();
+    await tick();
+    expect(first?.startT).toBe(T);
+    expect((await repo.currentPeriod())?.id).toBe(first?.id);
+    expect(solana.opened).toHaveLength(1);
+  });
+
+  it("seals an hour before the official start under the previous period", async () => {
+    const repo = createRepo(await createTestDb());
+    const hash = await hashNow();
+    const shakedown = await repo.createPeriod({
+      configHash: hash,
+      official: false,
+      startT: T - 7200,
+    });
+    await repo.createPeriod({ configHash: hash, official: true, startT: T + 3600 });
+    const solana = fakeSolana();
+    const ctx = testCtx({
+      repo,
+      cg: fakeCoinGecko(world()),
+      provider: { ...fakeProvider(), name: "anthropic" },
+      solana,
+      nowSec: T - 12 * 60,
+    });
+    await createTicker(ctx, { ...defaultSteps, ...statusOnly })();
+    expect((await repo.getBatch(T))?.periodId).toBe(shakedown.id);
+    expect(solana.seals[0]?.period).toEqual({ configHash: hash, startT: T - 7200 });
   });
 });

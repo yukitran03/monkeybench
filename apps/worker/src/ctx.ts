@@ -10,10 +10,39 @@ export interface Provider {
   callJson(system: string, user: string, schema: z.ZodType): Promise<unknown>;
 }
 
-/** Writes memos to Solana (Task 9 implements it). */
+/** Which on-chain Period an hour is sealed under: its config hash and first hour. */
+export interface PeriodRef {
+  configHash: string;
+  startT: number;
+}
+
+export interface OpenPeriodInput {
+  configHash: string;
+  /** SHA-256 of PREREGISTRATION.md for an official period; null (zeros) for a shakedown. */
+  preregHash: string | null;
+  startT: number;
+  official: boolean;
+  memo: string | null;
+}
+
+/**
+ * The committer's side of Solana. Every program call goes out in one transaction with its memo,
+ * so the memo stays readable on an explorer; there is no memo-only fallback.
+ */
 export interface Solana {
   address: string;
   memo(text: string): Promise<string>;
+  /** Seals the house commitment for hour `t` in the seal program. Returns the signature. */
+  seal(input: { t: number; hashHex: string; period: PeriodRef; memo: string }): Promise<string>;
+  /** Anchors the hour's settlement hash in the seal program. Returns the signature. */
+  settle(input: { t: number; hashHex: string; memo: string }): Promise<string>;
+  /**
+   * Opens a Period on chain. Returns null when the identical Period is already there, and throws
+   * when a different one holds its address.
+   */
+  openPeriod(input: OpenPeriodInput): Promise<string | null>;
+  /** Registers the house team once; does nothing when it exists. */
+  ensureHouse(): Promise<void>;
 }
 
 /** Everything a worker step needs. */
