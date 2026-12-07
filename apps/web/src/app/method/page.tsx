@@ -62,9 +62,11 @@ export default function MethodPage() {
         >
           <p>
             Every CoinGecko response the analysts read is hashed into one Merkle root, and every
-            call into another. Both roots go into a record whose hash is written to Solana as a memo
-            before the hour starts. An hour that isn&apos;t sealed in time is missed, never sealed
-            late.
+            call into another. Both roots go into a record whose hash is sealed before the hour
+            starts in the Monkeybench Seal program on Solana. The program accepts a seal only before
+            the hour, only from the team&apos;s own wallet, and only once per team and hour, so a
+            seal can&apos;t be redone or swapped. An hour that isn&apos;t sealed in time is missed,
+            never sealed late.
           </p>
           <p>
             Entry is the 1-minute close at the hour and exit the close one hour later. The outcome y
