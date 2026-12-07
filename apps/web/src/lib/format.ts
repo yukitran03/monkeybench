@@ -56,7 +56,11 @@ export function explorerTx(sig: string): string {
   return `https://explorer.solana.com/tx/${sig}?cluster=devnet`;
 }
 
-const ANALYST_LABEL: Record<string, string> = { flow: "Flow", safety: "Safety", momentum: "Momentum" };
+const ANALYST_LABEL: Record<string, string> = {
+  flow: "Flow",
+  safety: "Safety",
+  momentum: "Momentum",
+};
 
 export function analystLabel(analyst: string): string {
   return ANALYST_LABEL[analyst] ?? analyst;
