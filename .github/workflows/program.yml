@@ -59,3 +59,50 @@ jobs:
             target/deploy/monkeybench.so
             target/idl/monkeybench.json
             Cargo.lock
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'deploy'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: monkeybench-program
+          path: artifact
+      - name: Install Solana (Anza) CLI
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: Deploy or upgrade on devnet
+        env:
+          DEPLOYER_KEYPAIR: ${{ secrets.DEPLOYER_KEYPAIR }}
+          PROGRAM_KEYPAIR: ${{ secrets.PROGRAM_KEYPAIR }}
+        run: |
+          umask 077
+          printf '%s' "$DEPLOYER_KEYPAIR" > "$RUNNER_TEMP/deployer.json"
+          printf '%s' "$PROGRAM_KEYPAIR" > "$RUNNER_TEMP/program.json"
+          solana program deploy artifact/target/deploy/monkeybench.so \
+            --program-id "$RUNNER_TEMP/program.json" \
+            --keypair "$RUNNER_TEMP/deployer.json" \
+            --url devnet --max-sign-attempts 50
+          solana program show "$(solana address -k "$RUNNER_TEMP/program.json")" --url devnet
+          rm -f "$RUNNER_TEMP/deployer.json" "$RUNNER_TEMP/program.json"
+
+  freeze:
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'freeze'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install Solana (Anza) CLI
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: Remove the upgrade authority for good
+        env:
+          DEPLOYER_KEYPAIR: ${{ secrets.DEPLOYER_KEYPAIR }}
+        run: |
+          umask 077
+          printf '%s' "$DEPLOYER_KEYPAIR" > "$RUNNER_TEMP/deployer.json"
+          solana program set-upgrade-authority 3SBvwXxrG5HFr8rP5MavKcEjxtsMLXZJTiSvybmwV4La \
+            --final --keypair "$RUNNER_TEMP/deployer.json" --url devnet
+          solana program show 3SBvwXxrG5HFr8rP5MavKcEjxtsMLXZJTiSvybmwV4La --url devnet
+          rm -f "$RUNNER_TEMP/deployer.json"
