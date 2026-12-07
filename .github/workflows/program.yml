@@ -1,0 +1,61 @@
+name: program
+
+# Builds and tests the Monkeybench Seal program. Rust never runs on the maintainer's laptop:
+# every build, test and deploy happens here.
+on:
+  push:
+    paths:
+      - "programs/**"
+      - "Anchor.toml"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/program.yml"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "build, deploy (devnet) or freeze (remove the upgrade authority)"
+        required: false
+        default: build
+        type: choice
+        options: [build, deploy, freeze]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'programs/monkeybench/Cargo.toml') }}
+          restore-keys: cargo-${{ runner.os }}-
+      - name: Install Solana (Anza) toolchain with cargo-build-sbf
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+      - name: Install Anchor CLI 1.2.2 (release binary)
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -sSfL -o "$HOME/.local/bin/anchor" \
+            https://github.com/solana-foundation/anchor/releases/download/v1.2.2/anchor-1.2.2-x86_64-unknown-linux-gnu
+          chmod +x "$HOME/.local/bin/anchor"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Versions
+        run: anchor --version && solana --version && cargo --version
+      - name: Build the test program
+        run: anchor build --ignore-keys -- --features local-test
+      - name: LiteSVM tests
+        run: cargo test -p monkeybench --features local-test
+      - name: Build the deployable program and IDL
+        run: anchor build --ignore-keys
+      - uses: actions/upload-artifact@v4
+        with:
+          name: monkeybench-program
+          path: |
+            target/deploy/monkeybench.so
+            target/idl/monkeybench.json
+            Cargo.lock

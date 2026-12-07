@@ -1,0 +1,32 @@
+[package]
+name = "monkeybench"
+version = "0.1.0"
+description = "Monkeybench Seal: hourly commitments sealed before the hour, one per team"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "monkeybench"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+# Swaps ADMIN for a key the LiteSVM tests can sign with.
+local-test = []
+
+[dependencies]
+anchor-lang = "1.2.2"
+
+[dev-dependencies]
+litesvm = "0.18.2"
+sha2 = "0.10"
+solana-address = "~2.7.0"
+solana-clock = "~3.2.0"
+solana-instruction = "~3.5.0"
+solana-keypair = "3.1.2"
+solana-signer = "3.0.1"
+solana-transaction = "4.1.5"
