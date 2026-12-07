@@ -33,3 +33,25 @@ export function sealPda(entrant: Address, t: number): Promise<Address> {
 export function settlementPda(t: number): Promise<Address> {
   return pda(enc.encode("settle"), i64(t));
 }
+
+const key = (a: Address) => new Uint8Array(getAddressEncoder().encode(a));
+
+/** `["round", t]`: hour t's tokens, fixed before t. */
+export function roundPda(t: number): Promise<Address> {
+  return pda(enc.encode("round"), i64(t));
+}
+
+/** `["outcomes", t]`: hour t's CoinGecko prices. */
+export function outcomesPda(t: number): Promise<Address> {
+  return pda(enc.encode("outcomes"), i64(t));
+}
+
+/** `["entry", seal]`: the one reveal or forfeit of a seal. */
+export function entryPda(seal: Address): Promise<Address> {
+  return pda(enc.encode("entry"), key(seal));
+}
+
+/** `["scorecard", period, entrant]`: a team's record in a period. */
+export function scorecardPda(period: Address, entrant: Address): Promise<Address> {
+  return pda(enc.encode("scorecard"), key(period), key(entrant));
+}
