@@ -1837,12 +1837,14 @@ name = "monkeybench"
 version = "0.1.0"
 dependencies = [
  "anchor-lang",
+ "bytemuck",
  "litesvm",
  "sha2 0.10.9",
  "solana-address 2.7.0",
  "solana-clock 3.2.1",
  "solana-instruction 3.5.1",
  "solana-keypair",
+ "solana-sha256-hasher",
  "solana-signer",
  "solana-transaction",
 ]
