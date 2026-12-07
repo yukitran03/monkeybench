@@ -142,3 +142,12 @@ describe("tick", () => {
     expect(solana.memos).toHaveLength(1);
   });
 });
+
+describe("defaultSteps", () => {
+  it("wires the real settle and lessons steps", async () => {
+    const { stepSettle } = await import("../src/steps/settle");
+    const { stepLessons } = await import("../src/steps/lessons");
+    expect(defaultSteps.settle).toBe(stepSettle);
+    expect(defaultSteps.lessons).toBe(stepLessons);
+  });
+});

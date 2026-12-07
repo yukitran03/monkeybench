@@ -4,6 +4,8 @@ import type { Ctx } from "./ctx";
 import { frozenConfig } from "./frozen-config";
 import { stepAnalysts } from "./steps/analysts";
 import { stepCommit } from "./steps/commit";
+import { stepLessons } from "./steps/lessons";
+import { stepSettle } from "./steps/settle";
 import { stepSnapshot } from "./steps/snapshot";
 import { stepUniverse } from "./steps/universe";
 
@@ -24,8 +26,8 @@ export const defaultSteps: Steps = {
   snapshot: stepSnapshot,
   analysts: (ctx, T) => stepAnalysts(ctx, T),
   commit: (ctx, T) => stepCommit(ctx, T),
-  settle: async () => {},
-  lessons: async () => {},
+  settle: stepSettle,
+  lessons: stepLessons,
 };
 
 const HOUR = 3600;

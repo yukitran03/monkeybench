@@ -1,6 +1,7 @@
 import { canonicalJson, snapshotPaths, UNIVERSE_RULES, type FrozenConfig } from "@monkeybench/core";
 import { promptTexts } from "./analyst-request";
 import { MODEL } from "./llm";
+import { LESSON_PROMPT } from "./steps/lessons";
 
 /**
  * Everything that decides what the analysts see and how they are scored. Its hash goes into every
@@ -9,7 +10,7 @@ import { MODEL } from "./llm";
 export function frozenConfig(): FrozenConfig {
   return {
     model: MODEL,
-    prompts: promptTexts(),
+    prompts: { ...promptTexts(), lesson: LESSON_PROMPT },
     universeRules: canonicalJson({
       ...UNIVERSE_RULES,
       minTokens: 3,

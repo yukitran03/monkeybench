@@ -8,6 +8,7 @@ describe("frozenConfig", () => {
     expect(cfg.model).toBe("claude-haiku-5-5");
     expect(Object.keys(cfg.prompts).sort()).toEqual([
       "flow",
+      "lesson",
       "lessonsNote",
       "momentum",
       "safety",
