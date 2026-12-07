@@ -1,6 +1,6 @@
 # Monkeybench pre-registration
 
-This file fixes how Monkeybench is scored before any official data exists. Its SHA-256 is written to Solana (memo `mb1:prereg:<sha256>`) before the first official hour, so anyone can check that the rules came first.
+This file fixes how Monkeybench is scored before any official data exists. The SHA-256 of everything above the "Anchored at" heading is written to Solana (memo `mb1:prereg:<sha256>`) before the first official hour, so anyone can check that the rules came first.
 
 ## Question
 
