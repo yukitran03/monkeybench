@@ -1,4 +1,5 @@
 import { connectDb, createRepo, type Repo } from "@monkeybench/db";
+import { createCache } from "./cache";
 
 let repo: Repo | null | undefined;
 
@@ -10,17 +11,5 @@ export function getRepo(): Repo | null {
   return repo;
 }
 
-const cache = new Map<string, { until: number; value: Promise<unknown> }>();
-
 /** Reuses a loader's result for `ttlMs`, so a busy page doesn't rescore 1,000 monkeys per request. */
-export function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<T> {
-  const now = Date.now();
-  const hit = cache.get(key);
-  if (hit && hit.until > now) return hit.value as Promise<T>;
-  const value = load().catch((error: unknown) => {
-    cache.delete(key);
-    throw error;
-  });
-  cache.set(key, { until: now + ttlMs, value });
-  return value;
-}
+export const { cached } = createCache({ max: 500 });
