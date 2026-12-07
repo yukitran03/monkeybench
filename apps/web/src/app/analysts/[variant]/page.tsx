@@ -1,0 +1,152 @@
+import { twinOf, VARIANTS, type Variant } from "@monkeybench/core";
+import { BookOpen, FlaskConical } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { AnalystIcon, MemoryChip } from "@/components/analysts-table";
+import { CallsTable } from "@/components/calls-table";
+import { Empty } from "@/components/empty";
+import { Galton } from "@/components/galton";
+import { ANALYST_ABOUT } from "@/lib/analysts";
+import { loadAnalyst } from "@/lib/data";
+import { cached, getRepo } from "@/lib/db";
+import { analystLabel, fmtBrier, fmtPercentile, utcDateHour } from "@/lib/format";
+
+export const dynamic = "force-dynamic";
+
+function Stat({ label, value, tone }: { label: string; value: string; tone?: "up" | "down" }) {
+  return (
+    <div className="rounded-2xl border border-line p-4">
+      <div className="text-xs text-ink-3">{label}</div>
+      <div
+        className={`mt-1 font-mono text-2xl font-semibold ${tone === "up" ? "text-up" : tone === "down" ? "text-down" : ""}`}
+      >
+        {value}
+      </div>
+    </div>
+  );
+}
+
+export default async function AnalystPage({ params }: { params: Promise<{ variant: string }> }) {
+  const variant = decodeURIComponent((await params).variant) as Variant;
+  if (!VARIANTS.includes(variant)) notFound();
+  const repo = getRepo();
+  if (repo === null) notFound();
+  const twin = twinOf(variant);
+  const [view, twinView] = await Promise.all([
+    cached(`analyst:${variant}`, 30_000, () => loadAnalyst(repo, variant)),
+    cached(`analyst:${twin}`, 30_000, () => loadAnalyst(repo, twin)),
+  ]);
+  const s = view.score;
+
+  const pins = [
+    ...(s?.brier != null
+      ? [
+          {
+            label: `${analystLabel(view.analyst)}${view.memory ? " · memory" : " · no memory"}`,
+            value: s.brier,
+            strong: true,
+          },
+        ]
+      : []),
+    ...(twinView.score?.brier != null
+      ? [
+          {
+            label: `twin${twinView.memory ? " · memory" : " · no memory"}`,
+            value: twinView.score.brier,
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <section className="py-8">
+      <div className="text-xs text-ink-3">
+        <Link href="/analysts" className="hover:text-brand">
+          Analysts
+        </Link>{" "}
+        / {analystLabel(view.analyst)}
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <AnalystIcon analyst={view.analyst} />
+        <h1 className="text-3xl font-bold tracking-tight">{analystLabel(view.analyst)}</h1>
+        <MemoryChip memory={view.memory} />
+        <Link
+          href={`/analysts/${encodeURIComponent(twin)}`}
+          className="ml-auto text-sm font-semibold text-brand hover:underline"
+        >
+          See its twin ({twinView.memory ? "memory" : "no memory"})
+        </Link>
+      </div>
+      <p className="mt-2 max-w-3xl text-ink-2">{ANALYST_ABOUT[view.analyst]}</p>
+
+      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <Stat label="Brier (lower is better)" value={fmtBrier(s?.brier ?? null)} />
+        <Stat
+          label="Skill vs base rate"
+          value={s?.bss == null ? "—" : `${s.bss >= 0 ? "+" : ""}${(s.bss * 100).toFixed(1)}%`}
+          tone={s?.bss == null ? undefined : s.bss >= 0 ? "up" : "down"}
+        />
+        <Stat label="Beats its monkeys" value={fmtPercentile(s?.monkeyPercentile ?? null)} />
+        <Stat label="Calls made" value={(s?.calls ?? 0).toLocaleString("en-US")} />
+        <Stat label="Missed calls" value={String(s?.missed ?? 0)} />
+      </div>
+
+      <div className="mt-8 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+        <div className="rounded-2xl border border-line p-4">
+          <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
+            <FlaskConical className="size-4 text-brand" aria-hidden /> Against its own 1,000 monkeys
+          </div>
+          {view.histogram.some((c) => c > 0) ? (
+            <Galton counts={view.histogram} range={view.range} pins={pins} />
+          ) : (
+            <Empty title="No monkeys yet" />
+          )}
+          <p className="mt-2 text-xs text-ink-3">
+            Each monkey shuffles this analyst&apos;s own probabilities across the hour&apos;s
+            tokens: same confidence, no information.
+          </p>
+        </div>
+        <div className="rounded-2xl border border-line p-4">
+          <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
+            <BookOpen className="size-4 text-brand" aria-hidden />{" "}
+            {view.memory ? "Lessons it keeps" : "Lessons"}
+          </div>
+          {!view.memory ? (
+            <p className="text-sm text-ink-2">
+              This is the memory-off twin. It never sees lessons, so its calls show what the analyst
+              does without them.
+            </p>
+          ) : view.lessons.length === 0 ? (
+            <p className="text-sm text-ink-2">
+              No lessons yet. The analyst writes at most one after each settled hour.
+            </p>
+          ) : (
+            <ul className="space-y-3">
+              {view.lessons.map((l) => (
+                <li
+                  key={`${l.sourceT}-${l.text}`}
+                  className="border-l-2 border-brand-line pl-3 text-sm"
+                >
+                  {l.text}
+                  <div className="mt-0.5 text-xs text-ink-3">
+                    from{" "}
+                    <Link href={`/hours/${l.sourceT}`} className="hover:text-brand">
+                      hour {utcDateHour(l.sourceT)}
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <h2 className="mt-10 mb-3 text-xl font-bold tracking-tight">Recent calls</h2>
+      {view.recentCalls.length > 0 ? (
+        <CallsTable calls={view.recentCalls} tokens={[]} showVariant={false} />
+      ) : (
+        <Empty title="No revealed calls yet">Calls appear here after their hour settles.</Empty>
+      )}
+    </section>
+  );
+}
