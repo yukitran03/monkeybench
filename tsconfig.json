@@ -1,7 +1,9 @@
 {
   "compilerOptions": {
     "target": "ES2023",
-    "lib": ["ES2023"],
+    "lib": [
+      "ES2023"
+    ],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "strict": true,
@@ -12,14 +14,16 @@
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
   "include": [
     "packages/*/src",
     "packages/*/test",
-    "apps/*/src",
-    "apps/*/test",
-    "apps/*/scripts",
+    "apps/worker/src",
+    "apps/worker/test",
+    "apps/worker/scripts",
     "*.ts"
   ]
 }

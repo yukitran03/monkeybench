@@ -11,7 +11,7 @@
   ],
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && npm run typecheck -w @monkeybench/web",
     "lint": "eslint .",
     "format": "prettier --check ."
   },

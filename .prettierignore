@@ -2,3 +2,5 @@
 .superpowers/
 node_modules/
 packages/db/drizzle/
+.next/
+apps/web/next-env.d.ts

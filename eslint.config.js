@@ -3,7 +3,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["**/node_modules/**", "**/dist/**", ".local/**", ".superpowers/**", "**/drizzle/**"],
+    ignores: ["**/node_modules/**", "**/dist/**", ".local/**", ".superpowers/**", "**/drizzle/**", "**/.next/**", "**/next-env.d.ts"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
