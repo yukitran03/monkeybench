@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
+    "@monkeybench/chain": "^0.0.0",
     "@monkeybench/core": "*",
     "@monkeybench/db": "*",
     "@solana-program/memo": "^0.16.0",
