@@ -5,7 +5,6 @@ import { Attribution } from "@/components/attribution";
 import { CallsTable } from "@/components/calls-table";
 import { Countdown } from "@/components/countdown";
 import { Empty } from "@/components/empty";
-import { HashText } from "@/components/landing-bits";
 import { StatusChip } from "@/components/status-chip";
 import { TokensTable } from "@/components/tokens-table";
 import { loadHour, type HourView } from "@/lib/data";
@@ -44,7 +43,7 @@ function Field({ label, value, href }: { label: string; value: string | null; hr
           <ExternalLink className="size-3 shrink-0" aria-hidden />
         </a>
       ) : (
-        <div className="truncate font-mono text-xs">{value ? <HashText value={value} /> : "—"}</div>
+        <div className="truncate font-mono text-xs">{value ?? "—"}</div>
       )}
     </div>
   );

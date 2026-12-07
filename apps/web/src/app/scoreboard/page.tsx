@@ -29,6 +29,7 @@ function emptyHome(nowSec: number): HomeView {
     },
     scoreboard: null,
     series: {},
+    ledger: [],
     latestHour: null,
     nextSealed: null,
   };

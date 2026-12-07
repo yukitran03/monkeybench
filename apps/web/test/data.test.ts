@@ -142,6 +142,28 @@ describe("loadHome", () => {
     expect(home.series["flow+mem"]?.[0]).toBeCloseTo((0.16 + 0.09) / 2, 9);
   });
 
+  it("lists the newest hours' transactions on Solana, house and arena", async () => {
+    const period = await repo.createPeriod({ configHash: "h", official: true, startT: T });
+    await hour(T, "settled", period.id);
+    await hour(T + 3600, "committed", period.id);
+    await repo.upsertArenaRound(T, {
+      tokens: [],
+      universeHash: "u",
+      status: "posted",
+      roundSig: "sig-round",
+      outcomesSig: "sig-outcomes",
+    });
+    const home = await loadHome(repo, T + 3600 - 300, 50);
+    expect(home.ledger.map((h) => h.t)).toEqual([T + 3600, T]);
+    expect(home.ledger[1]).toMatchObject({
+      status: "settled",
+      sealSig: `sig-${T}`,
+      roundSig: "sig-round",
+      outcomesSig: "sig-outcomes",
+    });
+    expect(home.ledger[0]).toMatchObject({ roundSig: null, outcomesSig: null });
+  });
+
   it("says whether the scores are official, a shakedown or sample data", async () => {
     const kinds = [];
     for (const [configHash, official] of [

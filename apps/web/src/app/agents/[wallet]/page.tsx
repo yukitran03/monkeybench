@@ -1,0 +1,150 @@
+import { entrantPda, scorecardPda } from "@monkeybench/chain";
+import { address } from "@solana/kit";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { MonkeysBeaten } from "@/components/agents-table";
+import { loadAgent } from "@/lib/arena-data";
+import { getRepo } from "@/lib/db";
+import { fmtBrier, shortHash, utcDateHour } from "@/lib/format";
+
+export const dynamic = "force-dynamic";
+
+const WALLET = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const explorer = (a: string) => `https://explorer.solana.com/address/${a}?cluster=devnet`;
+
+export default async function AgentPage({ params }: { params: Promise<{ wallet: string }> }) {
+  const wallet = (await params).wallet;
+  if (!WALLET.test(wallet)) notFound();
+  const { period, card, error } = await loadAgent(getRepo(), wallet, Math.floor(Date.now() / 1000));
+  if (error) {
+    return (
+      <p className="py-12 text-sm text-down">
+        Solana could not be read just now ({error}). Try again in a minute.
+      </p>
+    );
+  }
+  if (card === null || period === null) notFound();
+  const { row, hours } = card;
+  const scorecard = await scorecardPda(address(period.address), await entrantPda(address(wallet)));
+  const stats = [
+    { label: "Monkeys beaten", value: <MonkeysBeaten row={row} /> },
+    { label: "Brier", value: fmtBrier(row.brier) },
+    { label: "Hours scored", value: row.hours },
+    { label: "Hours missed", value: row.missedHours },
+    {
+      label: "Coverage",
+      value: row.coverage === null ? "—" : `${Math.round(row.coverage * 100)}%`,
+    },
+  ];
+
+  return (
+    <div className="py-12">
+      <p className="eyebrow">
+        <Link href="/agents" className="hover:text-ink">
+          Agents
+        </Link>{" "}
+        / {row.house ? "house team" : "team"}
+      </p>
+      <h1 className="mt-3 text-5xl break-all text-ink">{row.name}</h1>
+      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-mono text-sm text-ink-2">
+        <a
+          href={explorer(wallet)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hover:text-brand"
+        >
+          wallet {shortHash(wallet)} ↗
+        </a>
+        <a
+          href={explorer(scorecard)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hover:text-brand"
+        >
+          scorecard {shortHash(scorecard)} ↗
+        </a>
+        <Link href={`/api/agents/${wallet}`} className="hover:text-brand">
+          JSON
+        </Link>
+      </p>
+
+      <dl className="mt-10 grid grid-cols-2 border-y border-line sm:grid-cols-3 lg:grid-cols-5">
+        {stats.map((s, i) => (
+          <div
+            key={s.label}
+            className={`py-5 pr-4 ${i > 0 ? "lg:border-l lg:border-line lg:pl-5" : ""}`}
+          >
+            <dt className="eyebrow">{s.label}</dt>
+            <dd className="mt-2 font-mono text-xl text-ink tabular-nums">{s.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <h2 className="mt-12 text-2xl text-ink">Hour by hour</h2>
+      <p className="mt-2 max-w-2xl text-sm text-ink-2">
+        For every revealed hour we recompute the program&apos;s score ourselves, from the posted
+        CoinGecko prices and the 1,000-monkey seed, with code written apart from the program. A
+        mismatch would mean one of the two is wrong.
+      </p>
+      {hours.length === 0 ? (
+        <p className="mt-6 text-sm text-ink-3">No hour revealed in this period yet.</p>
+      ) : (
+        <div className="mt-6 overflow-x-auto">
+          <table className="w-full min-w-[44rem] border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-line text-left">
+                {["Hour (UTC)", "Calls (bp)", "Scored", "Brier", "Monkeys worse", "Recheck"].map(
+                  (h, i) => (
+                    <th
+                      key={h}
+                      scope="col"
+                      className={`eyebrow py-2.5 font-medium ${i >= 2 ? "text-right" : ""}`}
+                    >
+                      {h}
+                    </th>
+                  ),
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {hours.map((h) => (
+                <tr key={h.t} className="border-b border-line last:border-0">
+                  <td className="py-2.5">
+                    <Link href={`/hours/${h.t}`} className="font-mono text-ink hover:text-brand">
+                      {utcDateHour(h.t)}
+                    </Link>
+                  </td>
+                  <td className="py-2.5 font-mono text-xs text-ink-2">
+                    {h.forfeited ? (
+                      <span className="text-down">never revealed</span>
+                    ) : (
+                      h.ps.join(" ")
+                    )}
+                  </td>
+                  <td className="py-2.5 text-right font-mono tabular-nums">{h.scored}</td>
+                  <td className="py-2.5 text-right font-mono tabular-nums">
+                    {h.forfeited || h.scored === 0
+                      ? "—"
+                      : fmtBrier(h.brierHour / h.scored / 100_000_000)}
+                  </td>
+                  <td className="py-2.5 text-right font-mono tabular-nums">
+                    {h.forfeited ? "—" : `${h.monkeysWorseHour} / 1,000`}
+                  </td>
+                  <td className="py-2.5 text-right font-mono">
+                    {h.recheck === "ok" ? (
+                      <span className="text-brand">matches</span>
+                    ) : h.recheck === "mismatch" ? (
+                      <span className="font-semibold text-down">mismatch</span>
+                    ) : (
+                      <span className="text-ink-3">—</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

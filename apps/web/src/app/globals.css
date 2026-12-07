@@ -34,7 +34,7 @@
   --warning: #f2b705;
   --warning-foreground: #1a1200;
   --focus: #0f8a52;
-  --radius: 0.75rem;
+  --radius: 0.375rem;
 
   --mb-brand: #0f8a52;
   --mb-brand-dark: #0b6e41;
@@ -144,4 +144,25 @@ h3 {
   font-family: var(--font-eczar), var(--font-display);
   font-weight: 700;
   letter-spacing: -0.01em;
+}
+
+/* A small technical label above a heading or a value: mono, spaced capitals. */
+.eyebrow {
+  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mb-ink-3);
+}
+
+/* Code and transaction panels stay dark in both themes, like a terminal. */
+.terminal {
+  --term-bg: #0b130f;
+  --term-ink: #d3e2d8;
+  --term-dim: #6f8a7b;
+  --term-accent: #3fd18b;
+  background: var(--term-bg);
+  color: var(--term-ink);
+  border: 1px solid #1c2b23;
 }

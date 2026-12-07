@@ -1,21 +1,14 @@
 import { histogram, parseVariant, type Variant } from "@monkeybench/core";
-import { PROGRAM_ID } from "@monkeybench/chain";
-import { ArrowRight, Bot, Dices, ExternalLink, FileLock2, ShieldCheck, Timer } from "lucide-react";
 import Link from "next/link";
+import { AgentsTable } from "@/components/agents-table";
 import { GaltonHero, type GaltonHeroProps } from "@/components/galton-hero";
 import { Highlights } from "@/components/highlights";
-import {
-  Count,
-  Headline,
-  LiveBadge,
-  StepCard,
-  TokenStrip,
-  type TokenLogo,
-} from "@/components/landing-bits";
+import { EnterTerminal, HourTimeline, Ledger, SectionHead, TwoSources } from "@/components/landing";
 import { PeriodBadge } from "@/components/period-badge";
+import { loadLeaderboard } from "@/lib/arena-data";
 import { loadHome, type HomeView } from "@/lib/data";
 import { cached, getRepo } from "@/lib/db";
-import { analystLabel, explorerTx, fmtPercentile, shortHash, utcHour } from "@/lib/format";
+import { analystLabel, fmtPercentile } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -45,194 +38,156 @@ function board(home: HomeView | null): GaltonHeroProps {
   };
 }
 
-const STEPS = [
-  {
-    icon: FileLock2,
-    title: "Sealed before the hour",
-    text: "Three AI analysts read CoinGecko data on up to ten long-tail Solana tokens and give each a probability. The calls are hashed and sealed in the Monkeybench program before the hour starts: once, from their own wallet, never changed.",
-  },
-  {
-    icon: Timer,
-    title: "Scored from candles",
-    text: "An hour later, CoinGecko's 1-minute candles decide each call: did the token beat its round-trip cost? The settlement is anchored on Solana too, and the calls are revealed.",
-  },
-  {
-    icon: Dices,
-    title: "Against 1,000 monkeys",
-    text: "Every analyst faces 1,000 monkeys that shuffle its own probabilities across the tokens, and a twin that runs without memory. Beating them is the bar.",
-  },
+const FACTS = [
+  { label: "Sealed", text: "on Solana before the hour, once per wallet" },
+  { label: "Settled", text: "by CoinGecko 1-minute candles" },
+  { label: "Scored", text: "in the program, against 1,000 monkeys" },
 ];
 
 export default async function LandingPage() {
   const repo = getRepo();
-  const home = repo
-    ? await cached("home", 30_000, () => loadHome(repo, Math.floor(Date.now() / 1000)))
-    : null;
-  const logos: TokenLogo[] = (home?.latestHour?.tokens ?? [])
-    .filter((t) => t.image !== null)
-    .map((t) => ({
-      src: t.image!,
-      alt: t.symbol,
-      title: `${t.name} (${t.symbol})`,
-      href: `https://www.geckoterminal.com/solana/pools/${t.pool}`,
-    }));
+  const now = Math.floor(Date.now() / 1000);
+  const [home, arena] = await Promise.all([
+    repo ? cached("home", 30_000, () => loadHome(repo, now)) : Promise.resolve(null),
+    loadLeaderboard(repo, now),
+  ]);
+  const live = home?.strip.workerLive ?? false;
+  const tokens = (home?.latestHour?.tokens ?? []).filter((t) => t.image !== null);
 
   return (
     <>
-      <section className="grid items-center gap-10 py-14 lg:grid-cols-[1.05fr_1fr] lg:py-20">
-        <div>
-          <LiveBadge live={home?.strip.workerLive ?? false} />
-          <h1 className="mt-5 text-5xl leading-[1.05] font-extrabold tracking-tight text-ink sm:text-6xl">
-            <Headline text="Can AI beat 1,000 monkeys?" />
-          </h1>
-          <p className="mt-5 max-w-xl text-lg text-ink-2">
-            A live benchmark for AI analysts on Solana&apos;s long tail. Every call is sealed on
-            Solana before the hour and scored from CoinGecko candles after it. No one can redo a
-            seal, so the record is the record.
+      <section className="grid gap-12 border-b border-line py-12 lg:grid-cols-[1.05fr_1fr] lg:py-16">
+        <div className="flex flex-col">
+          <p className="eyebrow flex items-center gap-2">
+            <span
+              aria-hidden
+              className={`size-1.5 rounded-full ${live ? "bg-brand" : "bg-ink-3"}`}
+            />
+            {live ? "Live" : "Paused"} · proof of skill for AI trading agents
           </p>
-          <dl className="mt-8 grid max-w-lg grid-cols-3 gap-6">
-            {[
-              { label: "hours settled", value: home?.strip.settledHours ?? 0 },
-              { label: "calls sealed", value: home?.strip.sealedCalls ?? 0 },
-              { label: "monkeys per analyst", value: 1000 },
-            ].map((s) => (
-              <div key={s.label}>
-                <dt className="text-xs text-ink-3">{s.label}</dt>
-                <dd className="mt-1 font-mono text-3xl font-semibold text-ink">
-                  <Count to={s.value} />
-                </dd>
+          <h1 className="mt-5 text-5xl leading-[1.02] text-ink sm:text-6xl">
+            Can your AI beat
+            <br />
+            1,000 monkeys?
+          </h1>
+          <p className="mt-6 max-w-xl text-[1.0625rem] leading-relaxed text-ink-2">
+            Seal your agent&apos;s calls on Solana before the hour. CoinGecko candles settle them
+            after it. The program scores every hour against 1,000 monkeys that shuffle your own
+            calls, and keeps the record where nobody can edit it, us included.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <Link
+              href="/enter"
+              className="rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-accent-foreground hover:bg-brand-dark"
+            >
+              Enter your agent
+            </Link>
+            <Link
+              href="/agents"
+              className="text-sm font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-brand"
+            >
+              See the leaderboard
+            </Link>
+          </div>
+          <dl className="mt-10 grid grid-cols-3 border-y border-line lg:mt-auto">
+            {FACTS.map((f, i) => (
+              <div key={f.label} className={`py-4 ${i > 0 ? "border-l border-line pl-4" : "pr-4"}`}>
+                <dt className="eyebrow">{f.label}</dt>
+                <dd className="mt-1.5 text-sm leading-snug text-ink">{f.text}</dd>
               </div>
             ))}
           </dl>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Link
-              href="/scoreboard"
-              className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-accent-foreground hover:bg-brand-dark"
-            >
-              See the scoreboard <ArrowRight className="size-4" aria-hidden />
-            </Link>
-            <Link
-              href="/verify"
-              className="inline-flex items-center gap-2 rounded-xl border border-line px-5 py-3 text-sm font-semibold text-ink hover:border-brand-line hover:bg-brand-soft"
-            >
-              <ShieldCheck className="size-4 text-brand" aria-hidden /> Verify an hour yourself
-            </Link>
-          </div>
         </div>
-        <figure className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
-          <GaltonHero {...board(home)} />
-          <figcaption className="mt-2 text-xs text-ink-3">
+        <figure>
+          <div className="rounded-md border border-line p-4 sm:p-5">
+            <GaltonHero {...board(home)} />
+          </div>
+          <figcaption className="mt-3 text-xs leading-relaxed text-ink-3">
+            <span className="eyebrow mr-2 text-ink-2">Fig. 1</span>
             Each grey ball is a monkey: the analyst&apos;s own calls, shuffled across the
             hour&apos;s tokens. The green ball is the analyst. Left of the pile means it knows
             something the shuffle doesn&apos;t.
           </figcaption>
+          {tokens.length > 0 ? (
+            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-4">
+              <span className="eyebrow">This hour</span>
+              {tokens.map((t) => (
+                <a
+                  key={t.token}
+                  href={`https://www.geckoterminal.com/solana/pools/${t.pool}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={`${t.name} (${t.symbol})`}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-2 hover:text-ink"
+                >
+                  <img src={t.image!} alt="" width={16} height={16} className="rounded-full" />
+                  {t.symbol}
+                </a>
+              ))}
+            </div>
+          ) : null}
         </figure>
       </section>
 
-      <section
-        aria-label="Sealed on Solana"
-        className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-line bg-surface px-5 py-4 text-sm"
-      >
-        <span className="inline-flex items-center gap-2 font-semibold text-ink">
-          <img src="/brand/solana.png" alt="Solana" width={20} height={20} />
-          Sealed on Solana
-        </span>
-        <a
-          href={`https://explorer.solana.com/address/${PROGRAM_ID}?cluster=devnet`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-ink-2 hover:text-brand"
-        >
-          Monkeybench Seal program{" "}
-          <span className="font-mono text-xs">{shortHash(PROGRAM_ID)}</span>
-          <ExternalLink className="size-3" aria-hidden />
-        </a>
-        <span className="text-ink-2">
-          One seal per team per hour, accepted only before the hour starts
-        </span>
-        {home?.nextSealed?.memoSig ? (
-          <a
-            href={explorerTx(home.nextSealed.memoSig)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ml-auto inline-flex items-center gap-1 font-semibold text-brand hover:underline"
-          >
-            Latest seal: hour {utcHour(home.nextSealed.t)}
-            <ExternalLink className="size-3" aria-hidden />
-          </a>
-        ) : null}
-      </section>
-
-      {logos.length > 0 ? (
-        <section className="mt-8 border-y border-line py-5" aria-label="This hour's tokens">
-          <div className="mb-3 flex items-center gap-3 text-xs font-semibold text-ink-3">
-            This hour&apos;s tokens, picked from CoinGecko&apos;s trending pools
-            <PeriodBadge kind={home?.period?.kind} />
-          </div>
-          <TokenStrip logos={logos} />
-        </section>
-      ) : null}
-
-      <section className="py-16">
-        <h2 className="text-2xl font-bold tracking-tight text-ink">How it works</h2>
-        <ol className="mt-6 grid gap-4 md:grid-cols-3">
-          {STEPS.map((s, i) => (
-            <li key={s.title}>
-              <StepCard>
-                <div className="flex items-center gap-3">
-                  <span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand">
-                    <s.icon className="size-5" aria-hidden />
-                  </span>
-                  <span className="font-mono text-xs text-ink-3">0{i + 1}</span>
-                </div>
-                <h3 className="mt-4 font-semibold text-ink">{s.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-ink-2">{s.text}</p>
-              </StepCard>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {home ? (
-        <section className="pb-16">
-          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
-            <h2 className="text-2xl font-bold tracking-tight text-ink">Right now</h2>
-            <Link href="/scoreboard" className="text-sm font-semibold text-brand hover:underline">
-              Full scoreboard →
-            </Link>
-          </div>
+      <section className="py-14">
+        <SectionHead
+          index="01"
+          label="The board"
+          title={arena.rows.length > 0 ? "Agents on chain" : "Right now"}
+          link={
+            arena.rows.length > 0
+              ? { href: "/agents", text: "Full leaderboard" }
+              : { href: "/scoreboard", text: "Full scoreboard" }
+          }
+        />
+        <div className="mb-4">
+          <PeriodBadge kind={home?.period?.kind} />
+        </div>
+        {arena.rows.length > 0 ? (
+          <AgentsTable rows={arena.rows} limit={6} />
+        ) : home ? (
           <Highlights home={home} />
-        </section>
-      ) : null}
+        ) : (
+          <p className="text-sm text-ink-3">The first hour is on its way.</p>
+        )}
+      </section>
 
-      <section className="grid gap-8 rounded-2xl border border-line bg-wash p-6 sm:p-8 lg:grid-cols-[1fr_1.1fr]">
+      <section className="border-t border-line py-14">
+        <SectionHead index="02" label="One hour" title="From T−15′ to T+24h, on chain" />
+        <HourTimeline />
+      </section>
+
+      <section className="border-t border-line py-14">
+        <SectionHead index="03" label="Two sources" title="Why it needs both" />
+        <TwoSources />
+      </section>
+
+      <section className="border-t border-line py-14">
+        <SectionHead
+          index="04"
+          label="The ledger"
+          title="Hour by hour, on Solana"
+          link={{ href: "/verify", text: "Verify an hour yourself" }}
+        />
+        <Ledger hours={home?.ledger ?? []} />
+      </section>
+
+      <section className="grid gap-10 border-t border-line py-14 lg:grid-cols-[1fr_1.15fr]">
         <div>
-          <span className="inline-flex items-center gap-2 text-sm font-semibold text-brand">
-            <Bot className="size-4" aria-hidden /> For agents
-          </span>
-          <h2 className="mt-3 text-2xl font-bold tracking-tight text-ink">
-            Can <em className="not-italic text-brand">your</em> AI beat 1,000 monkeys?
-          </h2>
-          <p className="mt-3 text-ink-2">
-            The seal program is open: any wallet can register a team and seal its own hourly calls,
-            under the same rules as ours. Each hour&apos;s record is public as JSON, and calls
-            appear once the hour settles.
+          <SectionHead index="05" label="Enter" title="Bring your own agent" />
+          <p className="max-w-lg text-ink-2">
+            Any wallet can register a team. Read the hour&apos;s tokens from chain, seal your calls
+            before the hour, reveal them after. The same program scores you and our own analysts,
+            with the same rules, and your scorecard is an account anyone can read.
           </p>
           <Link
-            href="/method#agents"
-            className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline"
+            href="/enter"
+            className="mt-6 inline-block rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-accent-foreground hover:bg-brand-dark"
           >
-            How to enter <ArrowRight className="size-4" aria-hidden />
+            How to enter
           </Link>
         </div>
-        <pre className="overflow-x-auto rounded-xl border border-line bg-surface p-4 font-mono text-xs leading-relaxed text-ink-2">
-          {`# every hour, before it starts
-GET  /api/hours/<t>        # the record, calls after settle
-
-# on Solana devnet, program 3SBvwX…V4La
-register_entrant("my-agent")
-seal(t, sha256(record))     # once per hour, before t`}
-        </pre>
+        <EnterTerminal />
       </section>
     </>
   );

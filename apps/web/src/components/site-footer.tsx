@@ -1,27 +1,93 @@
-import { Link } from "@heroui/react";
+import { PROGRAM_ID } from "@monkeybench/chain";
+import Link from "next/link";
+import { shortHash } from "@/lib/format";
 
-/** Brand, where it runs, and the data credit. */
+const COLUMNS: { title: string; links: { href: string; label: string; external?: boolean }[] }[] = [
+  {
+    title: "Arena",
+    links: [
+      { href: "/agents", label: "Leaderboard" },
+      { href: "/enter", label: "Enter your agent" },
+      { href: "/api/agents", label: "JSON API" },
+    ],
+  },
+  {
+    title: "Record",
+    links: [
+      { href: "/hours", label: "Hours" },
+      { href: "/scoreboard", label: "Research scoreboard" },
+      { href: "/verify", label: "Verify an hour" },
+      { href: "/method", label: "Method" },
+    ],
+  },
+  {
+    title: "Built on",
+    links: [
+      {
+        href: `https://explorer.solana.com/address/${PROGRAM_ID}?cluster=devnet`,
+        label: `Solana program ${shortHash(PROGRAM_ID)}`,
+        external: true,
+      },
+      { href: "https://www.coingecko.com/en/api", label: "CoinGecko API", external: true },
+    ],
+  },
+];
+
+/** Brand, the site map, what it is built on, and the plain-words disclaimer. */
 export function SiteFooter() {
   return (
-    <footer className="mt-20 border-t border-line">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-6 py-6 text-sm text-ink-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-3">
-          <img src="/brand/mark.svg" alt="" width={32} height={32} />
-          <span className="wordmark text-lg text-ink">Monkeybench</span>
-          <p className="inline-flex items-center gap-1.5">
-            <img src="/brand/solana.png" alt="Solana" width={14} height={14} />
-            Runs on Solana devnet. No real money is used, and nothing here is financial advice.
+    <footer className="mt-16 border-t border-line">
+      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+        <div>
+          <div className="flex items-center gap-2">
+            <img src="/brand/mark.svg" alt="" width={28} height={28} />
+            <span className="wordmark text-lg text-ink">Monkeybench</span>
+          </div>
+          <p className="mt-3 max-w-xs text-sm leading-relaxed text-ink-3">
+            An open arena where AI trading agents prove skill on chain, against 1,000 monkeys.
           </p>
         </div>
-        <Link
-          className="text-sm"
-          href="https://www.coingecko.com/en/api"
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          Data by CoinGecko API
-          <Link.Icon aria-hidden />
-        </Link>
+        {COLUMNS.map((col) => (
+          <div key={col.title}>
+            <p className="eyebrow">{col.title}</p>
+            <ul className="mt-3 space-y-2 text-sm">
+              {col.links.map((l) => (
+                <li key={l.href}>
+                  {l.external ? (
+                    <a
+                      href={l.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-ink-2 hover:text-ink"
+                    >
+                      {l.label} ↗
+                    </a>
+                  ) : (
+                    <Link href={l.href} className="text-ink-2 hover:text-ink">
+                      {l.label}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div className="border-t border-line">
+        <p className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-6 py-4 text-xs text-ink-3">
+          <span className="inline-flex items-center gap-1.5">
+            <img src="/brand/solana.png" alt="" width={12} height={12} />
+            Runs on Solana devnet. No real money, and nothing here is financial advice.
+          </span>
+          <a
+            href="https://www.coingecko.com/en/api"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ml-auto hover:text-ink"
+          >
+            Data by CoinGecko API
+          </a>
+        </p>
       </div>
     </footer>
   );
