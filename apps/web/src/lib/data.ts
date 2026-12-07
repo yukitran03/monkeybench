@@ -174,6 +174,8 @@ export interface HomeView {
     missedHours: number;
     baseRate: number | null;
     nextT: number;
+    /** The worker beat within the last 10 minutes. */
+    workerLive: boolean;
   };
   scoreboard: Scoreboard | null;
   /** Per variant, the mean Brier of each settled hour, oldest first (for sparklines). */
@@ -187,6 +189,8 @@ export interface HomeView {
   } | null;
 }
 
+const WORKER_LIVE_SEC = 10 * 60;
+
 /** Everything the scoreboard page shows, read from the database. */
 export async function loadHome(repo: Repo, nowSec: number, M = 1000): Promise<HomeView> {
   const { period, board, series } = await currentBoard(repo, M);
@@ -196,6 +200,7 @@ export async function loadHome(repo: Repo, nowSec: number, M = 1000): Promise<Ho
     (b) => Array.isArray(b.universe) && (b.universe as unknown[]).length > 0,
   );
   const sealed = recent.find((b) => b.status === "committed");
+  const beat = await repo.lastBeat();
 
   return {
     period: period
@@ -218,6 +223,7 @@ export async function loadHome(repo: Repo, nowSec: number, M = 1000): Promise<Ho
       missedHours: inPeriod.filter((b) => b.status === "missed").length,
       baseRate: board?.climatology ?? null,
       nextT: Math.floor(nowSec / 3600) * 3600 + 3600,
+      workerLive: beat !== undefined && nowSec - beat.at.getTime() / 1000 < WORKER_LIVE_SEC,
     },
     scoreboard: board,
     series,

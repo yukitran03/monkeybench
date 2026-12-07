@@ -27,10 +27,17 @@ export function StatsStrip({
   return (
     <div className="border-b border-line text-xs text-ink-2">
       <div className="mx-auto flex h-9 max-w-7xl items-center gap-6 overflow-x-auto whitespace-nowrap px-6">
-        <span className="inline-flex items-center gap-1.5 font-semibold text-brand">
-          <span className="size-2 rounded-full bg-brand ring-4 ring-brand-soft" />
-          Live on Solana devnet
-        </span>
+        {strip.workerLive ? (
+          <span className="inline-flex items-center gap-1.5 font-semibold text-brand">
+            <span className="size-2 rounded-full bg-brand ring-4 ring-brand-soft" />
+            Live on Solana devnet
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 font-semibold text-ink-3">
+            <span className="size-2 rounded-full bg-ink-3" />
+            Worker not running
+          </span>
+        )}
         {items.map(([label, value]) => (
           <span key={label}>
             {label} <b className="font-semibold text-ink">{value}</b>
