@@ -90,10 +90,10 @@ export async function sealArenaEntries(ctx: Ctx, T: number, period: PeriodRef): 
     if (ctx.clock.nowSec() >= T - SEAL_BEFORE_T_SEC) return;
     const existing = (await ctx.repo.arenaEntriesFor(T)).find((e) => e.team === team);
     if (existing !== undefined && existing.status !== "pending") continue;
-    const ps =
-      team === EXAMPLE_TEAM ? await examplePs(ctx, tokens) : variantPs(calls, team, tokens);
-    if (ps === null) continue;
     try {
+      const ps =
+        team === EXAMPLE_TEAM ? await examplePs(ctx, tokens) : variantPs(calls, team, tokens);
+      if (ps === null) continue;
       const wallet = await ctx.solana.ensureTeam(team);
       const entrant = await ctx.solana.teamEntrant(team);
       const saltHex = randomBytes(32).toString("hex");
@@ -183,7 +183,9 @@ export async function revealArenaEntries(ctx: Ctx, T: number): Promise<void> {
   const round = await ctx.repo.getArenaRound(T);
   if (round?.status !== "posted") return;
   for (const entry of await ctx.repo.arenaEntriesFor(T)) {
-    if (entry.status !== "sealed") continue;
+    // A pending entry may have been sealed with its status lost (a dropped confirmation, a
+    // restart): try it too. Without a seal on chain the reveal just fails.
+    if (entry.status !== "sealed" && entry.status !== "pending") continue;
     try {
       const revealSig = await ctx.solana.revealEntry({
         team: entry.team,

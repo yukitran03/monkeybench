@@ -109,8 +109,8 @@ function reader(over: Partial<ArenaReader> = {}): ArenaReader {
         monkeysWorseHour: 0,
       },
     ],
-    outcomes: async () => outcomes,
-    roundsBetween: async (a, b) => Math.floor((b - a) / 3600) + 1,
+    outcomesMany: async (ts) => new Map(ts.map((t) => [t, outcomes])),
+    roundTimes: async () => Array.from({ length: 10 }, (_, i) => T + 3600 * i),
     ...over,
   };
 }
@@ -149,12 +149,39 @@ describe("agentCard", () => {
 
   it("flags an hour whose outcomes no longer give the recorded score", async () => {
     const tampered = { ...outcomes, upMask: outcomes.upMask ^ 0b10 };
-    const view = await agentCard(reader({ outcomes: async () => tampered }), "WalletA", PERIOD, T);
+    const view = await agentCard(
+      reader({ outcomesMany: async (ts) => new Map(ts.map((t) => [t, tampered])) }),
+      "WalletA",
+      PERIOD,
+      T,
+    );
     expect(view?.hours[0]?.recheck).toBe("mismatch");
   });
 
   it("is null for a wallet with no team", async () => {
     expect(await agentCard(reader(), "Nobody", PERIOD, T)).toBeNull();
+  });
+});
+
+describe("reads", () => {
+  it("fetch the round list once per board and all of a team's outcomes in one go", async () => {
+    let rounds = 0;
+    let outcomeCalls = 0;
+    const counting = reader({
+      roundTimes: async () => {
+        rounds++;
+        return [T, T + 3600];
+      },
+      outcomesMany: async (ts) => {
+        outcomeCalls++;
+        return new Map(ts.map((t) => [t, outcomes]));
+      },
+      entries: async () => [entry, { ...entry, t: T + 3600 }],
+    });
+    await leaderboard(counting, PERIOD, T + 4 * 3600 + 3900);
+    expect(rounds).toBe(1);
+    await agentCard(counting, "WalletA", PERIOD, T + 2 * 3600);
+    expect(outcomeCalls).toBe(1);
   });
 });
 

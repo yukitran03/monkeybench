@@ -139,6 +139,18 @@ describe("sealArenaEntries", () => {
     expect(solana.entrySeals.map((e) => e.team)).toEqual(["example-momentum"]);
   });
 
+  it("still seals the other teams when CoinGecko throws for the example team", async () => {
+    const repo = await withRound();
+    await addCalls(repo, "flow+mem");
+    const cg = fakeCoinGecko({});
+    cg.get = async () => {
+      throw new Error("fetch failed");
+    };
+    const solana = fakeSolana();
+    await sealArenaEntries(testCtx({ repo, cg, solana, nowSec: T - 300 }), T, PERIOD);
+    expect(solana.entrySeals.map((e) => e.team)).toEqual(["flow+mem"]);
+  });
+
   it("skips a variant that lacks a call for a round token", async () => {
     const repo = await withRound();
     await addCalls(repo, "flow+mem", ["tokA", "tokB"]);
@@ -309,6 +321,27 @@ describe("reveals and forfeits", () => {
       { team: "flow+mem", t: T, ps: [2500, 3500, 4500], saltHex: entry!.saltHex },
     ]);
     expect(entry).toMatchObject({ status: "revealed", revealSig: `sig-reveal-flow+mem-${T}` });
+  });
+
+  it("also reveals an entry whose seal landed but whose status was never saved", async () => {
+    const { repo, solana } = await sealedAndPosted();
+    await repo.updateArenaEntry(T, "flow+mem", { status: "pending", sealSig: null });
+    await revealArenaEntries(testCtx({ repo, solana, nowSec: T + 66 * 60 }), T);
+    expect(solana.reveals.map((r) => r.team)).toEqual(["flow+mem"]);
+    expect((await repo.arenaEntriesFor(T))[0]?.status).toBe("revealed");
+  });
+
+  it("keeps the round open when a forfeit fails, to try again", async () => {
+    const { repo, solana } = await sealedAndPosted();
+    solana.unrevealed.set(T, [
+      { seal: fakeAddress("s"), entrant: fakeAddress("e"), period: fakeAddress("p") },
+    ]);
+    solana.forfeit = async () => {
+      throw new Error("below the committer's reserve");
+    };
+    const later = (await repo.getArenaRound(T))!.updatedAt.getTime() / 1000 + 86_400 + 301;
+    await forfeitDue(testCtx({ repo, solana, nowSec: later }), later);
+    expect((await repo.getArenaRound(T))?.status).toBe("posted");
   });
 
   it("forfeits unrevealed outside seals after the window and closes the round", async () => {

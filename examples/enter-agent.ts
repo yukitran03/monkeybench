@@ -179,67 +179,79 @@ async function main(): Promise<void> {
     const now = Math.floor(Date.now() / 1000);
     const T = Math.floor(now / HOUR) * HOUR + HOUR;
 
-    // Seal the coming hour once its round is on chain, until a minute before it starts.
-    const round = await account(await roundPda(T));
-    const sealed = saved.some((s) => s.t === T);
-    if (round !== null && !sealed && now < T - 60) {
-      const r = decodeRound(round)!;
-      const bodies = await Promise.all(
-        r.pools.map(async (pool) => {
-          const res = await fetch(`${cgBase}${candlesPath(pool)}`, {
-            headers: { [cgHeader]: env.COINGECKO_API_KEY! },
-          });
-          return res.ok ? res.json() : null;
-        }),
-      );
-      const ps = momentumPs(bodies);
-      const saltHex = randomBytes(32).toString("hex");
-      const period = await periodFor(T);
-      if (period?.period) {
-        saved.push({ t: T, ps, saltHex });
-        keep(); // the salt is on disk before the seal goes out
-        const commitmentHex = entryCommitment({ t: T, entrant, ps, saltHex });
-        const sig = await send([
-          await sealIx({
-            authority: wallet,
-            periodConfigHashHex: period.period.configHash,
-            periodStartT: period.period.startT,
-            t: T,
-            commitmentHex,
+    // A failed hour (an RPC error, a CoinGecko timeout) is logged and tried again next loop.
+    try {
+      // Seal the coming hour once its round is on chain, until a minute before it starts.
+      const round = await account(await roundPda(T));
+      const sealed = saved.some((s) => s.t === T);
+      if (round !== null && !sealed && now < T - 60) {
+        const r = decodeRound(round)!;
+        const bodies = await Promise.all(
+          r.pools.map(async (pool) => {
+            const res = await fetch(`${cgBase}${candlesPath(pool)}`, {
+              headers: { [cgHeader]: env.COINGECKO_API_KEY! },
+            });
+            return res.ok ? res.json() : null;
           }),
-        ]);
-        console.log(`sealed ${T}: ${ps.join(" ")} (${sig})`);
+        );
+        // Like the team the worker runs: no answer for some token means no honest call this hour.
+        if (bodies.some((b) => b === null))
+          throw new Error("CoinGecko did not answer for every token");
+        const ps = momentumPs(bodies);
+        const saltHex = randomBytes(32).toString("hex");
+        const period = await periodFor(T);
+        if (period?.period) {
+          saved.push({ t: T, ps, saltHex });
+          keep(); // the salt is on disk before the seal goes out
+          const commitmentHex = entryCommitment({ t: T, entrant, ps, saltHex });
+          const sig = await send([
+            await sealIx({
+              authority: wallet,
+              periodConfigHashHex: period.period.configHash,
+              periodStartT: period.period.startT,
+              t: T,
+              commitmentHex,
+            }),
+          ]);
+          console.log(`sealed ${T}: ${ps.join(" ")} (${sig})`);
+        }
       }
+    } catch (error) {
+      console.error(`seal ${T}: ${error instanceof Error ? error.message : String(error)}`);
     }
 
     // Reveal every sealed hour whose outcomes are posted.
     for (const s of saved) {
-      if (now > s.t + 26 * HOUR) continue; // past the reveal window: nothing left to do
-      const seal = await sealPda(entrant, s.t);
-      if ((await account(await entryPda(seal))) !== null) continue;
-      const outcomes = await account(await outcomesPda(s.t));
-      if (outcomes === null || decodeOutcomes(outcomes) === null) continue;
-      const sealData = await account(seal);
-      if (sealData === null) continue;
-      const period = decodeSeal(sealData)!.period;
-      if ((await account(await scorecardPda(period, entrant))) === null)
-        await send([await openScorecardIx({ payer: wallet, period, entrant })]);
-      const sig = await send([
-        computeUnitLimitIx(1_400_000),
-        await revealIx({
-          payer: wallet,
-          seal,
-          entrant,
-          period,
-          t: s.t,
-          ps: s.ps,
-          saltHex: s.saltHex,
-        }),
-      ]);
-      const entry = decodeEntry((await account(await entryPda(seal)))!);
-      console.log(
-        `revealed ${s.t}: beats ${entry?.monkeysWorseHour ?? "?"} of 1,000 monkeys this hour (${sig})`,
-      );
+      try {
+        if (now > s.t + 26 * HOUR) continue; // past the reveal window: nothing left to do
+        const seal = await sealPda(entrant, s.t);
+        if ((await account(await entryPda(seal))) !== null) continue;
+        const outcomes = await account(await outcomesPda(s.t));
+        if (outcomes === null || decodeOutcomes(outcomes) === null) continue;
+        const sealData = await account(seal);
+        if (sealData === null) continue;
+        const period = decodeSeal(sealData)!.period;
+        if ((await account(await scorecardPda(period, entrant))) === null)
+          await send([await openScorecardIx({ payer: wallet, period, entrant })]);
+        const sig = await send([
+          computeUnitLimitIx(1_400_000),
+          await revealIx({
+            payer: wallet,
+            seal,
+            entrant,
+            period,
+            t: s.t,
+            ps: s.ps,
+            saltHex: s.saltHex,
+          }),
+        ]);
+        const entry = decodeEntry((await account(await entryPda(seal)))!);
+        console.log(
+          `revealed ${s.t}: beats ${entry?.monkeysWorseHour ?? "?"} of 1,000 monkeys this hour (${sig})`,
+        );
+      } catch (error) {
+        console.error(`reveal ${s.t}: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
     await sleep(30_000);
   }

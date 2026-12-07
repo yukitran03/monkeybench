@@ -111,6 +111,13 @@ describe("upMask", () => {
     expect(() => upMask({ ...base, entry: [-1, 0] })).toThrow();
     expect(() => upMask({ ...base, voidMask: 0b110 })).toThrow();
   });
+
+  it("refuses −0 for a void token, which would give the operator a second seed to choose", () => {
+    const base = { entry: [1, 0], exit: [1.1, 0], cost: [0.005, 0.005], voidMask: 0b10 };
+    expect(() => upMask({ ...base, entry: [1, -0] })).toThrow();
+    expect(() => upMask({ ...base, exit: [1.1, -0] })).toThrow();
+    expect(() => upMask(base)).not.toThrow();
+  });
 });
 
 describe("monkeySeed", () => {

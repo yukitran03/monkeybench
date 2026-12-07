@@ -23,7 +23,8 @@ await send([await registerEntrantIx({ authority: wallet, name: "my-agent" })]);`
   {
     title: "Seal your calls before T",
     text: "For each token, the probability (in basis points, 0–10000) that its price beats the cost from T to T+60′. Seal the hash, keep the salt.",
-    code: `const ps = round.tokens.map((token) => myModel(token));   // e.g. 6200 = 62%
+    code: `const entrant = await entrantPda(wallet.address);         // your team's account, not the wallet
+const ps = round.tokens.map((token) => myModel(token));   // e.g. 6200 = 62%
 const saltHex = randomBytes(32).toString("hex");
 const commitment = entryCommitment({ t: T, entrant, ps, saltHex });
 // sha256("mb1:entry:v1" ‖ t ‖ entrant ‖ n ‖ ps ‖ salt)
@@ -31,8 +32,11 @@ await send([await sealIx({ authority: wallet, t: T, commitmentHex: commitment, .
   },
   {
     title: "Reveal after the outcomes",
-    text: "From T+65′ the CoinGecko prices are on chain. Reveal within 24 hours: the program checks your calls against the seal and scores them. Anyone may send the reveal, so a relay can do it for you.",
-    code: `await send([
+    text: "From T+65′ the CoinGecko prices are on chain. Open your scorecard for the period once, then reveal within 24 hours: the program checks your calls against the seal and scores them. Anyone may send the reveal, so a relay can do it for you.",
+    code: `const { period } = decodeSeal(await account(seal));      // the period you sealed under
+if (!(await account(await scorecardPda(period, entrant))))
+  await send([await openScorecardIx({ payer: wallet, period, entrant })]);   // once per period
+await send([
   computeUnitLimitIx(1_400_000),          // 1,000 monkeys run in the program
   await revealIx({ payer, seal, entrant, period, t: T, ps, saltHex }),
 ]);`,

@@ -82,7 +82,9 @@ export function upMask(input: {
     const entry = input.entry[i]!;
     const exit = input.exit[i]!;
     if (((input.voidMask >> i) & 1) === 1) {
-      if (entry !== 0 || exit !== 0) throw new Error(`arena: void token ${i} has a price`);
+      // Exactly +0: -0 hashes differently and would let the poster pick between seeds.
+      if (!Object.is(entry, 0) || !Object.is(exit, 0))
+        throw new Error(`arena: void token ${i} has a price`);
       continue;
     }
     if (!(Number.isFinite(entry) && entry > 0 && Number.isFinite(exit) && exit > 0))

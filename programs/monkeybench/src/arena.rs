@@ -38,7 +38,12 @@ pub fn up_mask(n: usize, entry: &[f64], exit: &[f64], cost: &[f64], void_mask: u
     let mut mask = 0u16;
     for i in 0..n {
         if (void_mask >> i) & 1 == 1 {
-            require!(entry[i] == 0.0 && exit[i] == 0.0, MonkeybenchError::BadPrice);
+            // Exactly +0.0: -0.0 compares equal but hashes differently, which would let the
+            // poster choose between monkey seeds.
+            require!(
+                entry[i].to_bits() == 0 && exit[i].to_bits() == 0,
+                MonkeybenchError::BadPrice
+            );
             continue;
         }
         require!(

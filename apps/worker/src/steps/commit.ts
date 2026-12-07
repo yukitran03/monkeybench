@@ -65,6 +65,7 @@ export async function stepCommit(
     callsRoot: built.callsRoot,
   });
 
+  const arenaPeriod = { configHash: period.configHash, startT: period.startT };
   let lastError = "no attempt";
   while (ctx.clock.nowSec() < deadline) {
     try {
@@ -75,14 +76,16 @@ export async function stepCommit(
         memo: batchMemo(T, built.hash),
       });
       await ctx.repo.upsertBatch(T, { status: "committed", memoSig, committedAt: new Date() });
-      await sealArenaEntries(ctx, T, { configHash: period.configHash, startT: period.startT });
-      return;
+      lastError = "";
+      break;
     } catch (error) {
       lastError = error instanceof Error ? error.message : String(error);
       await new Promise((resolve) => setTimeout(resolve, options.retryDelayMs ?? 5_000));
     }
   }
-  await ctx.repo.upsertBatch(T, { status: "missed", error: `commit: ${lastError}` });
-  // The arena does not depend on the house batch: its entries may still go out before T.
-  await sealArenaEntries(ctx, T, { configHash: period.configHash, startT: period.startT });
+  if (lastError !== "")
+    await ctx.repo.upsertBatch(T, { status: "missed", error: `commit: ${lastError}` });
+  // The arena does not depend on the house batch: its entries may still go out before T. It sits
+  // outside the retry loop, so nothing it does can make the house seal be retried.
+  await sealArenaEntries(ctx, T, arenaPeriod);
 }

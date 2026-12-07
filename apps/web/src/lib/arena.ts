@@ -27,9 +27,10 @@ export interface ArenaReader {
   entries(entrant: string): Promise<EntryAccount[]>;
   /** Every revealed and forfeited hour of a period, all teams. */
   periodEntries(period: string): Promise<EntryAccount[]>;
-  outcomes(t: number): Promise<OutcomesAccount | null>;
-  /** How many hours from `a` to `b` (inclusive) had a Round. */
-  roundsBetween(a: number, b: number): Promise<number>;
+  /** The posted outcomes of several hours at once; an hour without any is left out. */
+  outcomesMany(ts: readonly number[]): Promise<Map<number, OutcomesAccount>>;
+  /** Every hour that had a Round. */
+  roundTimes(): Promise<number[]>;
 }
 
 export interface AgentRow {
@@ -71,16 +72,17 @@ function lastSettledHour(nowSec: number): number {
   return Math.floor((nowSec - SETTLED_AFTER) / HOUR) * HOUR;
 }
 
-async function rowFor(
-  reader: ArenaReader,
+function rowFor(
   team: { address: string; authority: string; name: string },
   card: ScorecardAccount,
+  roundTimes: readonly number[],
   nowSec: number,
-): Promise<AgentRow> {
+): AgentRow {
   const { brier, percentile } = cardView(card);
   const entered = card.hours + card.missedHours;
+  const until = lastSettledHour(nowSec);
   const rounds =
-    card.firstT > 0 ? await reader.roundsBetween(card.firstT, lastSettledHour(nowSec)) : 0;
+    card.firstT > 0 ? roundTimes.filter((t) => t >= card.firstT && t <= until).length : 0;
   return {
     name: team.name,
     wallet: team.authority,
@@ -104,12 +106,16 @@ export async function leaderboard(
   period: string,
   nowSec: number,
 ): Promise<AgentRow[]> {
-  const [cards, teams] = await Promise.all([reader.scorecards(period), reader.entrants()]);
+  const [cards, teams, roundTimes] = await Promise.all([
+    reader.scorecards(period),
+    reader.entrants(),
+    reader.roundTimes(),
+  ]);
   const byAddress = new Map(teams.map((t) => [t.address, t]));
   const rows: AgentRow[] = [];
   for (const card of cards) {
     const team = byAddress.get(card.entrant);
-    if (team !== undefined) rows.push(await rowFor(reader, team, card, nowSec));
+    if (team !== undefined) rows.push(rowFor(team, card, roundTimes, nowSec));
   }
   return rows.sort((a, b) => (b.percentile ?? -1) - (a.percentile ?? -1) || b.hours - a.hours);
 }
@@ -148,19 +154,20 @@ export async function agentCard(
   const entries = (await reader.entries(team.address))
     .filter((e) => e.period === period)
     .sort((a, b) => b.t - a.t);
-  const hours: AgentHour[] = [];
-  for (const entry of entries) {
-    hours.push({
-      t: entry.t,
-      ps: entry.ps,
-      scored: entry.scored,
-      brierHour: entry.brierHour,
-      monkeysWorseHour: entry.monkeysWorseHour,
-      forfeited: entry.forfeited,
-      recheck: recheck(entry, await reader.outcomes(entry.t)),
-    });
-  }
-  return { row: await rowFor(reader, team, card, nowSec), hours };
+  const [outcomes, roundTimes] = await Promise.all([
+    reader.outcomesMany(entries.map((e) => e.t)),
+    reader.roundTimes(),
+  ]);
+  const hours: AgentHour[] = entries.map((entry) => ({
+    t: entry.t,
+    ps: entry.ps,
+    scored: entry.scored,
+    brierHour: entry.brierHour,
+    monkeysWorseHour: entry.monkeysWorseHour,
+    forfeited: entry.forfeited,
+    recheck: recheck(entry, outcomes.get(entry.t) ?? null),
+  }));
+  return { row: rowFor(team, card, roundTimes, nowSec), hours };
 }
 
 export interface LastHour {
@@ -240,6 +247,9 @@ async function programAccounts(
   return result.map((a) => ({ pubkey: a.pubkey, data: fromBase64(a.account.data[0]) }));
 }
 
+/** Posted outcomes never change, so they are kept for the life of the server. */
+const OUTCOMES = new Map<number, OutcomesAccount>();
+
 /** Reads the arena straight from a Solana RPC. */
 export function arenaReader(rpcUrl: string): ArenaReader {
   return {
@@ -268,22 +278,28 @@ export function arenaReader(rpcUrl: string): ArenaReader {
       ]);
       return found.map((a) => decodeEntry(a.data)).filter((e) => e !== null);
     },
-    async outcomes(t) {
-      const result = await rpc<{ value: { owner: string; data: [string, string] } | null }>(
-        rpcUrl,
-        "getAccountInfo",
-        [await outcomesPda(t), { encoding: "base64", commitment: "confirmed" }],
-      );
-      if (result.value === null || result.value.owner !== PROGRAM_ID) return null;
-      return decodeOutcomes(fromBase64(result.value.data[0]));
+    async outcomesMany(ts) {
+      const wanted = [...new Set(ts)].filter((t) => !OUTCOMES.has(t));
+      for (let i = 0; i < wanted.length; i += 100) {
+        const chunk = wanted.slice(i, i + 100);
+        const addresses = await Promise.all(chunk.map((t) => outcomesPda(t)));
+        const result = await rpc<{ value: ({ owner: string; data: [string, string] } | null)[] }>(
+          rpcUrl,
+          "getMultipleAccounts",
+          [addresses, { encoding: "base64", commitment: "confirmed" }],
+        );
+        result.value.forEach((account, k) => {
+          if (account === null || account.owner !== PROGRAM_ID) return;
+          const decoded = decodeOutcomes(fromBase64(account.data[0]));
+          if (decoded !== null) OUTCOMES.set(chunk[k]!, decoded);
+        });
+      }
+      return new Map(ts.flatMap((t) => (OUTCOMES.has(t) ? [[t, OUTCOMES.get(t)!]] : [])));
     },
-    async roundsBetween(a, b) {
+    async roundTimes() {
       // Only each Round's hour: 8 bytes after the discriminator.
       const found = await programAccounts(rpcUrl, 778, ACCOUNT.Round, [], { offset: 8, length: 8 });
-      return found.filter((r) => {
-        const t = Number(new DataView(r.data.buffer).getBigInt64(0, true));
-        return t >= a && t <= b;
-      }).length;
+      return found.map((r) => Number(new DataView(r.data.buffer).getBigInt64(0, true)));
     },
   };
 }

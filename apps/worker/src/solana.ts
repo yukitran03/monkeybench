@@ -60,6 +60,12 @@ import { sendOnce } from "./send-once";
 /** A team wallet is topped up from the committer when it falls under 0.03 SOL, by 0.1 SOL. */
 const TEAM_MIN_LAMPORTS = 30_000_000n;
 const TEAM_TOP_UP_LAMPORTS = 100_000_000n;
+/**
+ * The committer never pays an outside team's scorecard rent (about 0.057 SOL) below this balance,
+ * so a crowd of throwaway wallets that seal and never reveal cannot drain the wallet that runs
+ * the hours. Their forfeits wait until the balance is back up.
+ */
+const FORFEIT_RESERVE_LAMPORTS = 2_000_000_000n;
 /** A reveal runs 1,000 monkeys. */
 const REVEAL_COMPUTE_UNITS = 1_400_000;
 
@@ -155,8 +161,12 @@ export async function createSolana(options: SolanaOptions): Promise<Solana> {
   }
 
   /** Opens the scorecard of (period, entrant) unless it is there; the committer pays. */
-  async function ensureScorecard(period: Address, entrant: Address): Promise<void> {
+  async function ensureScorecard(period: Address, entrant: Address, reserve = 0n): Promise<void> {
     const at = await scorecardPda(period, entrant);
+    if (reserve > 0n && (await programData(at)) === null) {
+      const { value } = await rpc.getBalance(signer.address, { commitment: "confirmed" }).send();
+      if (value < reserve) throw new Error("the committer is at its reserve: forfeit later");
+    }
     await sendOnce({
       what: `the scorecard of ${entrant} in ${period}`,
       existing: async () => ((await programData(at)) === null ? null : true),
@@ -419,7 +429,7 @@ export async function createSolana(options: SolanaOptions): Promise<Solana> {
 
     async forfeit({ seal, entrant, period, t }) {
       const sealAddress = address(seal);
-      await ensureScorecard(address(period), address(entrant));
+      await ensureScorecard(address(period), address(entrant), FORFEIT_RESERVE_LAMPORTS);
       const at = await entryPda(sealAddress);
       return sendOnce({
         what: `the forfeit of ${seal}`,
