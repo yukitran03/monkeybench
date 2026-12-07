@@ -127,11 +127,37 @@ async function tokenViews(repo: Repo, b: Batch): Promise<TokenView[]> {
   );
 }
 
+/** Mean Brier of each variant's made, non-void calls, one value per settled hour, oldest first. */
+function hourlySeries(rows: Awaited<ReturnType<typeof scoreRows>>): Record<string, number[]> {
+  const byVariant = new Map<string, Map<number, number[]>>();
+  for (const r of rows) {
+    if (r.void || r.missed || r.p === null || r.y === null) continue;
+    const hours = byVariant.get(r.variant) ?? new Map<number, number[]>();
+    const list = hours.get(r.t) ?? [];
+    list.push(brier(r.p, r.y));
+    hours.set(r.t, list);
+    byVariant.set(r.variant, hours);
+  }
+  return Object.fromEntries(
+    [...byVariant].map(([variant, hours]) => [
+      variant,
+      [...hours.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .map(([, xs]) => xs.reduce((a, b) => a + b, 0) / xs.length),
+    ]),
+  );
+}
+
 async function currentBoard(repo: Repo, M: number) {
   const period = (await repo.currentPeriod()) ?? null;
-  if (period === null) return { period, board: null as Scoreboard | null };
+  if (period === null)
+    return { period, board: null as Scoreboard | null, series: {} as Record<string, number[]> };
   const rows = await scoreRows(repo, period.id);
-  return { period, board: rows.length > 0 ? computeScoreboard(rows, M) : null };
+  return {
+    period,
+    board: rows.length > 0 ? computeScoreboard(rows, M) : null,
+    series: hourlySeries(rows),
+  };
 }
 
 export interface HomeView {
@@ -144,6 +170,8 @@ export interface HomeView {
     nextT: number;
   };
   scoreboard: Scoreboard | null;
+  /** Per variant, the mean Brier of each settled hour, oldest first (for sparklines). */
+  series: Record<string, number[]>;
   latestHour: { t: number; status: string; tokens: TokenView[] } | null;
   nextSealed: {
     t: number;
@@ -155,7 +183,7 @@ export interface HomeView {
 
 /** Everything the scoreboard page shows, read from the database. */
 export async function loadHome(repo: Repo, nowSec: number, M = 1000): Promise<HomeView> {
-  const { period, board } = await currentBoard(repo, M);
+  const { period, board, series } = await currentBoard(repo, M);
   const recent = await repo.recentBatches(500);
   const inPeriod = period ? recent.filter((b) => b.periodId === period.id) : [];
   const withTokens = recent.find(
@@ -175,6 +203,7 @@ export async function loadHome(repo: Repo, nowSec: number, M = 1000): Promise<Ho
       nextT: Math.floor(nowSec / 3600) * 3600 + 3600,
     },
     scoreboard: board,
+    series,
     latestHour: withTokens
       ? { t: withTokens.t, status: withTokens.status, tokens: await tokenViews(repo, withTokens) }
       : null,

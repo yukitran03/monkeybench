@@ -129,6 +129,8 @@ describe("loadHome", () => {
       callCount: 12,
     });
     expect(home.latestHour?.t).toBe(T + 3600);
+    expect(home.series["flow+mem"]).toHaveLength(1);
+    expect(home.series["flow+mem"]?.[0]).toBeCloseTo((0.16 + 0.09) / 2, 9);
   });
 
   it("takes token names and images from the newest token info", async () => {
