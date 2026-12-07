@@ -5,3 +5,9 @@
 .superpowers/
 node_modules/
 .claude/
+# The Rust program is built in GitHub Actions; without these, Railway builds the worker as Node.
+Cargo.toml
+Cargo.lock
+Anchor.toml
+programs/
+target/
