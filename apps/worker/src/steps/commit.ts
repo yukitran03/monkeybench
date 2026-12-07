@@ -1,0 +1,69 @@
+import { batchMemo, buildBatch, type CallRow, type UniverseEntry } from "@monkeybench/core";
+import type { Ctx } from "../ctx";
+
+const DEADLINE_BEFORE_T_SEC = 2 * 60;
+
+/**
+ * Seals the hour's calls and writes `mb1:batch:<T>:<hash>` to Solana before T−2′. Retries a failed
+ * send until then; past it the hour is marked missed and nothing is sent. A batch that is not in
+ * `analyzed` (already committed, missed or skipped) is left alone, so a second run sends nothing.
+ */
+export async function stepCommit(
+  ctx: Ctx,
+  T: number,
+  options: { retryDelayMs?: number } = {},
+): Promise<void> {
+  const batch = await ctx.repo.getBatch(T);
+  if (batch?.status !== "analyzed") return;
+  const deadline = T - DEADLINE_BEFORE_T_SEC;
+  if (ctx.clock.nowSec() >= deadline) {
+    await ctx.repo.upsertBatch(T, {
+      status: "missed",
+      error: "commit: deadline passed before sending",
+    });
+    return;
+  }
+  if (batch.snapshotRoot == null || batch.configHash == null || batch.periodId == null) {
+    await ctx.repo.upsertBatch(T, {
+      status: "missed",
+      error: "commit: batch is missing its roots or period",
+    });
+    return;
+  }
+
+  const calls: CallRow[] = (await ctx.repo.callsFor(T)).map((c) => ({
+    variant: c.variant,
+    analyst: c.analyst as CallRow["analyst"],
+    memory: c.memory,
+    token: c.token,
+    p: c.p,
+    reason: c.reason,
+  }));
+  const built = buildBatch({
+    t: T,
+    universe: (batch.universe ?? []) as UniverseEntry[],
+    snapshotRoot: batch.snapshotRoot,
+    calls,
+    lessonSetHashes: (batch.lessonSetHashes ?? {}) as Record<string, string>,
+    configHash: batch.configHash,
+    periodId: batch.periodId,
+  });
+  await ctx.repo.upsertBatch(T, {
+    batchJson: built.json,
+    batchHash: built.hash,
+    callsRoot: built.callsRoot,
+  });
+
+  let lastError = "no attempt";
+  while (ctx.clock.nowSec() < deadline) {
+    try {
+      const memoSig = await ctx.solana.memo(batchMemo(T, built.hash));
+      await ctx.repo.upsertBatch(T, { status: "committed", memoSig, committedAt: new Date() });
+      return;
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+      await new Promise((resolve) => setTimeout(resolve, options.retryDelayMs ?? 5_000));
+    }
+  }
+  await ctx.repo.upsertBatch(T, { status: "missed", error: `commit: ${lastError}` });
+}

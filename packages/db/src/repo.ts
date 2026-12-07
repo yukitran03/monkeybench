@@ -1,0 +1,200 @@
+import { and, asc, desc, eq, gte, inArray, lt, ne } from "drizzle-orm";
+import type { Db } from "./client";
+import { batches, calls, heartbeat, lessons, outcomes, periods, snapshots } from "./schema";
+
+/** Batch lifecycle. Every state before `committed` may end in `missed` or `skipped`. */
+export const BATCH_STATUSES = [
+  "pending",
+  "universe",
+  "snapshot",
+  "analyzed",
+  "committed",
+  "missed",
+  "skipped",
+  "settled",
+  "lessoned",
+] as const;
+export type BatchStatus = (typeof BATCH_STATUSES)[number];
+
+const NEXT: Record<BatchStatus, readonly BatchStatus[]> = {
+  pending: ["universe", "missed", "skipped"],
+  universe: ["snapshot", "missed", "skipped"],
+  snapshot: ["analyzed", "missed", "skipped"],
+  analyzed: ["committed", "missed"],
+  committed: ["settled"],
+  settled: ["lessoned"],
+  missed: [],
+  skipped: [],
+  lessoned: [],
+};
+
+/** Statuses a batch may be in right before it moves to `status` (including `status` itself). */
+function predecessors(status: BatchStatus): BatchStatus[] {
+  return [status, ...BATCH_STATUSES.filter((from) => NEXT[from].includes(status))];
+}
+
+export type Batch = typeof batches.$inferSelect;
+export type Period = typeof periods.$inferSelect;
+export type PeriodInsert = Omit<typeof periods.$inferInsert, "id" | "createdAt">;
+export type BatchPatch = Partial<Omit<typeof batches.$inferInsert, "t" | "status">> & {
+  status?: BatchStatus;
+};
+export type SnapshotRow = typeof snapshots.$inferInsert;
+export type Snapshot = typeof snapshots.$inferSelect;
+export type CallInsert = typeof calls.$inferInsert;
+export type Call = typeof calls.$inferSelect;
+export type OutcomeInsert = typeof outcomes.$inferInsert;
+export type Outcome = typeof outcomes.$inferSelect;
+export type Lesson = typeof lessons.$inferSelect;
+export type LessonInsert = Omit<typeof lessons.$inferInsert, "id">;
+
+/** Data access for the worker. Status changes are compare-and-set, so concurrent ticks are safe. */
+export function createRepo(db: Db) {
+  return {
+    async getBatch(t: number): Promise<Batch | undefined> {
+      const [row] = await db.select().from(batches).where(eq(batches.t, t));
+      return row;
+    },
+
+    /**
+     * Creates the batch as `pending` if needed, then applies the patch. A status change only
+     * succeeds from an allowed predecessor.
+     * @throws "invalid status transition" when the batch is in a state that may not move there.
+     */
+    async upsertBatch(t: number, patch: BatchPatch): Promise<Batch> {
+      await db.insert(batches).values({ t, status: "pending" }).onConflictDoNothing();
+      const where =
+        patch.status === undefined
+          ? eq(batches.t, t)
+          : and(eq(batches.t, t), inArray(batches.status, predecessors(patch.status)));
+      const [row] = await db
+        .update(batches)
+        .set({ ...patch, updatedAt: new Date() })
+        .where(where)
+        .returning();
+      if (row === undefined)
+        throw new Error(`invalid status transition for batch ${t} to ${patch.status}`);
+      return row;
+    },
+
+    /** The newest scoring period, if any. */
+    async currentPeriod(): Promise<Period | undefined> {
+      const [row] = await db.select().from(periods).orderBy(desc(periods.id)).limit(1);
+      return row;
+    },
+
+    async createPeriod(row: PeriodInsert): Promise<Period> {
+      const [inserted] = await db.insert(periods).values(row).returning();
+      return inserted!;
+    },
+
+    /** The newest hours first. */
+    async recentBatches(limit: number): Promise<Batch[]> {
+      return db.select().from(batches).orderBy(desc(batches.t)).limit(limit);
+    },
+
+    /** Batches in any of the given states, oldest first. */
+    async batchesWithStatus(statuses: readonly BatchStatus[]): Promise<Batch[]> {
+      return db
+        .select()
+        .from(batches)
+        .where(inArray(batches.status, [...statuses]))
+        .orderBy(asc(batches.t));
+    },
+
+    /** Empties stored response bodies of hours before `beforeT`; their hashes stay. */
+    async pruneSnapshotBodies(beforeT: number): Promise<void> {
+      await db.update(snapshots).set({ body: "" }).where(lt(snapshots.t, beforeT));
+    },
+
+    async insertSnapshots(rows: SnapshotRow[]): Promise<void> {
+      if (rows.length > 0) await db.insert(snapshots).values(rows);
+    },
+
+    /** Newest successful token info body fetched at or after `sinceSec`, parsed. */
+    async latestInfo(token: string, sinceSec: number): Promise<unknown> {
+      const [row] = await db
+        .select({ body: snapshots.body })
+        .from(snapshots)
+        .where(
+          and(
+            eq(snapshots.token, token),
+            eq(snapshots.kind, "info"),
+            eq(snapshots.status, 200),
+            ne(snapshots.body, ""),
+            gte(snapshots.fetchedAt, sinceSec),
+          ),
+        )
+        .orderBy(desc(snapshots.fetchedAt))
+        .limit(1);
+      return row === undefined ? undefined : (JSON.parse(row.body) as unknown);
+    },
+
+    /** Every stored response of an hour, in insertion order. */
+    async snapshotsFor(t: number): Promise<Snapshot[]> {
+      return db.select().from(snapshots).where(eq(snapshots.t, t)).orderBy(asc(snapshots.id));
+    },
+
+    async insertCalls(rows: CallInsert[]): Promise<void> {
+      if (rows.length > 0) await db.insert(calls).values(rows);
+    },
+
+    /** An hour's calls, ordered by variant then token. */
+    async callsFor(t: number): Promise<Call[]> {
+      return db
+        .select()
+        .from(calls)
+        .where(eq(calls.t, t))
+        .orderBy(asc(calls.variant), asc(calls.token));
+    },
+
+    async insertOutcomes(rows: OutcomeInsert[]): Promise<void> {
+      if (rows.length > 0) await db.insert(outcomes).values(rows);
+    },
+
+    /** An hour's outcomes, by token. */
+    async outcomesFor(t: number): Promise<Outcome[]> {
+      return db.select().from(outcomes).where(eq(outcomes.t, t)).orderBy(asc(outcomes.token));
+    },
+
+    /** An analyst's lessons created strictly before `at`, oldest first. */
+    async lessonsBefore(analyst: string, at: Date): Promise<Lesson[]> {
+      return db
+        .select()
+        .from(lessons)
+        .where(and(eq(lessons.analyst, analyst), lt(lessons.createdAt, at)))
+        .orderBy(asc(lessons.id));
+    },
+
+    async insertLesson(row: LessonInsert): Promise<Lesson> {
+      const [inserted] = await db.insert(lessons).values(row).returning();
+      return inserted!;
+    },
+
+    /** Settled batches of a period, oldest first. */
+    async settledBatches(periodId: number): Promise<Batch[]> {
+      return db
+        .select()
+        .from(batches)
+        .where(
+          and(eq(batches.periodId, periodId), inArray(batches.status, ["settled", "lessoned"])),
+        )
+        .orderBy(asc(batches.t));
+    },
+
+    async beat(note: string): Promise<void> {
+      const at = new Date();
+      await db
+        .insert(heartbeat)
+        .values({ id: 1, at, note })
+        .onConflictDoUpdate({ target: heartbeat.id, set: { at, note } });
+    },
+
+    async lastBeat(): Promise<{ at: Date; note: string } | undefined> {
+      const [row] = await db.select().from(heartbeat).where(eq(heartbeat.id, 1));
+      return row;
+    },
+  };
+}
+
+export type Repo = ReturnType<typeof createRepo>;

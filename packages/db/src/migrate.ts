@@ -1,0 +1,28 @@
+import { fileURLToPath } from "node:url";
+import { PGlite } from "@electric-sql/pglite";
+import { drizzle as drizzlePg } from "drizzle-orm/node-postgres";
+import { migrate as migratePg } from "drizzle-orm/node-postgres/migrator";
+import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
+import { migrate as migratePglite } from "drizzle-orm/pglite/migrator";
+import pg from "pg";
+import type { Db } from "./client";
+import * as schema from "./schema";
+
+const migrationsFolder = fileURLToPath(new URL("../drizzle", import.meta.url));
+
+/** Connects to Postgres and applies pending migrations. Only the worker owns the schema. */
+export async function createDb(
+  databaseUrl: string,
+): Promise<{ db: Db; close: () => Promise<void> }> {
+  const pool = new pg.Pool({ connectionString: databaseUrl, max: 5 });
+  const db = drizzlePg(pool, { schema });
+  await migratePg(db, { migrationsFolder });
+  return { db, close: () => pool.end() };
+}
+
+/** In-memory Postgres (PGlite) with migrations applied, for tests. */
+export async function createTestDb(): Promise<Db> {
+  const db = drizzlePglite(new PGlite(), { schema });
+  await migratePglite(db, { migrationsFolder });
+  return db;
+}

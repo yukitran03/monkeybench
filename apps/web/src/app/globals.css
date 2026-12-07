@@ -1,0 +1,51 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+/* Monkeybench light theme: white with jungle green. HeroUI reads these variables. */
+:root {
+  --accent: #0f8a52;
+  --accent-foreground: #ffffff;
+  --background: #ffffff;
+  --foreground: #0f1a14;
+  --surface: #ffffff;
+  --surface-foreground: #0f1a14;
+  --surface-secondary: #f7faf8;
+  --surface-secondary-foreground: #0f1a14;
+  --surface-tertiary: #eef3f0;
+  --surface-tertiary-foreground: #0f1a14;
+  --default: #f1f4f2;
+  --default-foreground: #0f1a14;
+  --border: #e6ece8;
+  --separator: #e6ece8;
+  --muted: #5b6b62;
+  --success: #0f8a52;
+  --success-foreground: #ffffff;
+  --danger: #d63a3a;
+  --danger-foreground: #ffffff;
+  --warning: #f2b705;
+  --warning-foreground: #1a1200;
+  --focus: #0f8a52;
+  --radius: 0.75rem;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
+  --color-brand: #0f8a52;
+  --color-brand-dark: #0b6e41;
+  --color-brand-soft: #e8f6ee;
+  --color-brand-line: #bfe6cf;
+  --color-ink: #0f1a14;
+  --color-ink-2: #4a5a51;
+  --color-ink-3: #7b8a82;
+  --color-line: #e6ece8;
+  --color-wash: #f7faf8;
+  --color-up: #0f8a52;
+  --color-down: #d63a3a;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-feature-settings: "tnum" 1;
+}
