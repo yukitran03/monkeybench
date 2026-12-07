@@ -1,0 +1,4 @@
+.local/
+.superpowers/
+node_modules/
+packages/db/drizzle/
