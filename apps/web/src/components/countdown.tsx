@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { countdownText } from "@/lib/format";
 
-/** mm:ss until `targetSec`, ticking every second. */
+/** mm:ss until `targetSec`, ticking every second; "settling…" once it has passed. */
 export function Countdown({
   targetSec,
   className = "",
@@ -17,7 +18,5 @@ export function Countdown({
     return () => clearInterval(id);
   }, []);
   if (now === null) return <span className={className}>--:--</span>;
-  const left = Math.max(0, Math.floor(targetSec - now));
-  const text = `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
-  return <span className={className}>{text}</span>;
+  return <span className={className}>{countdownText(targetSec, now)}</span>;
 }

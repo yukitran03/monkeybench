@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  countdownText,
   fmtBrier,
   fmtPct,
   fmtPercentile,
@@ -46,5 +47,19 @@ describe("format", () => {
   it("makes initials for tokens without a logo", () => {
     expect(initials("jellyjelly")).toBe("JE");
     expect(initials("$WIF")).toBe("WI");
+  });
+});
+
+describe("tiny prices and countdowns", () => {
+  it("writes prices below $0.0001 with a subscript count of zeros, like CoinGecko", () => {
+    expect(fmtPrice(0.00000012)).toBe("$0.0₆120");
+    expect(fmtPrice(0.0000456)).toBe("$0.0₄456");
+    expect(fmtPrice(0.00042)).toBe("$0.000420");
+  });
+
+  it("counts down in mm:ss and says settling once the time has passed", () => {
+    expect(countdownText(1000, 1000 - 125)).toBe("02:05");
+    expect(countdownText(1000, 1000)).toBe("00:00");
+    expect(countdownText(1000, 1001)).toBe("settling…");
   });
 });

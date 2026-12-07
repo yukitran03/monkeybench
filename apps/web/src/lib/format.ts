@@ -9,9 +9,24 @@ export function fmtUsd(n: number | null): string {
 }
 
 /** Long-tail prices keep three significant digits: $0.000420. */
+const SUBSCRIPT = "₀₁₂₃₄₅₆₇₈₉";
+
+/** $1.234, $0.000420, and below $0.0001 CoinGecko's $0.0₆120 (six zeros after the point). */
 export function fmtPrice(n: number | null): string {
   if (n === null || !Number.isFinite(n)) return DASH;
-  return n >= 1 ? `$${n.toFixed(3)}` : `$${n.toPrecision(3)}`;
+  if (n >= 1) return `$${n.toFixed(3)}`;
+  if (n <= 0 || n >= 1e-4) return `$${n.toPrecision(3)}`;
+  const zeros = -Math.floor(Math.log10(n)) - 1;
+  const digits = (n * 10 ** (zeros + 3)).toFixed(0).slice(0, 3);
+  const count = [...String(zeros)].map((d) => SUBSCRIPT[Number(d)]).join("");
+  return `$0.0${count}${digits}`;
+}
+
+/** mm:ss until `targetSec`; "settling…" once it has passed. */
+export function countdownText(targetSec: number, nowSec: number): string {
+  if (nowSec > targetSec) return "settling…";
+  const left = Math.floor(targetSec - nowSec);
+  return `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
 }
 
 /** +3.5%, -12.3%. */
