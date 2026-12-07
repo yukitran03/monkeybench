@@ -1,4 +1,4 @@
-export { createDb, createTestDb, type Db } from "./client";
+export { connectDb, createDb, createTestDb, type Db } from "./client";
 export {
   BATCH_STATUSES,
   createRepo,

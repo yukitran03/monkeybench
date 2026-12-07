@@ -23,6 +23,12 @@ export async function createDb(
   return { db, close: () => pool.end() };
 }
 
+/** Connects to Postgres without touching the schema: for readers such as the website. */
+export function connectDb(databaseUrl: string, max = 5): { db: Db; close: () => Promise<void> } {
+  const pool = new pg.Pool({ connectionString: databaseUrl, max });
+  return { db: drizzlePg(pool, { schema }), close: () => pool.end() };
+}
+
 /** In-memory Postgres (PGlite) with migrations applied, for tests. */
 export async function createTestDb(): Promise<Db> {
   const db = drizzlePglite(new PGlite(), { schema });
