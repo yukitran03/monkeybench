@@ -63,7 +63,7 @@ fn hash(label: &str) -> [u8; 32] {
     Sha256::digest(label.as_bytes()).into()
 }
 
-fn pda(seeds: &[&[u8]]) -> Address {
+fn pda<const N: usize>(seeds: &[&[u8]; N]) -> Address {
     Address::derive_program_address(seeds, &PROGRAM_ID).expect("valid PDA").0
 }
 
