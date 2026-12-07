@@ -38,6 +38,7 @@ export type BatchPatch = Partial<Omit<typeof batches.$inferInsert, "t" | "status
   status?: BatchStatus;
 };
 export type SnapshotRow = typeof snapshots.$inferInsert;
+export type Snapshot = typeof snapshots.$inferSelect;
 export type CallInsert = typeof calls.$inferInsert;
 export type OutcomeInsert = typeof outcomes.$inferInsert;
 export type Lesson = typeof lessons.$inferSelect;
@@ -92,6 +93,11 @@ export function createRepo(db: Db) {
         .orderBy(desc(snapshots.fetchedAt))
         .limit(1);
       return row === undefined ? undefined : (JSON.parse(row.body) as unknown);
+    },
+
+    /** Every stored response of an hour, in insertion order. */
+    async snapshotsFor(t: number): Promise<Snapshot[]> {
+      return db.select().from(snapshots).where(eq(snapshots.t, t)).orderBy(asc(snapshots.id));
     },
 
     async insertCalls(rows: CallInsert[]): Promise<void> {
