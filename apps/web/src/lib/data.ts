@@ -265,6 +265,8 @@ async function callViews(repo: Repo, b: Batch, variant?: string): Promise<CallVi
 
 export interface HourView {
   batch: BatchView;
+  /** The exact committed record, so anyone can hash it and compare with the memo. */
+  batchJson: string | null;
   revealed: boolean;
   tokens: TokenView[];
   calls: CallView[];
@@ -277,6 +279,7 @@ export async function loadHour(repo: Repo, t: number): Promise<HourView | null> 
   const revealed = REVEALED.has(b.status);
   return {
     batch: batchView(b),
+    batchJson: b.batchJson,
     revealed,
     tokens: await tokenViews(repo, b),
     calls: revealed ? await callViews(repo, b) : [],

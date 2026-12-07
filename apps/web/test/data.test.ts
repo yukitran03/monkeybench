@@ -163,6 +163,7 @@ describe("loadHour", () => {
     expect(view?.calls).toEqual([]);
     expect(JSON.stringify(view)).not.toContain("why ");
     expect(view?.batch).toMatchObject({ memoSig: `sig-${T}`, callCount: 12 });
+    expect(view?.batchJson).toBe(JSON.stringify({ callCount: 12 }));
   });
 
   it("reveals calls with outcomes and Brier scores once settled", async () => {
