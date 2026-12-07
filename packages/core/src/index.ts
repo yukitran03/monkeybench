@@ -39,3 +39,11 @@ export {
 } from "./digest";
 export { snapshotLeaf, snapshotPaths, type InputKind, type SnapshotLeafInput } from "./snapshot";
 export { configHash, type CallRow, type FrozenConfig } from "./config-hash";
+export {
+  batchMemo,
+  buildBatch,
+  callLeaf,
+  sortCalls,
+  type BatchInput,
+  type BuiltBatch,
+} from "./batch";
