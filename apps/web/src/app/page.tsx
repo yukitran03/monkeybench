@@ -1,5 +1,6 @@
 import { histogram, parseVariant, type Variant } from "@monkeybench/core";
-import { ArrowRight, Bot, Dices, FileLock2, ShieldCheck, Timer } from "lucide-react";
+import { PROGRAM_ID } from "@monkeybench/chain";
+import { ArrowRight, Bot, Dices, ExternalLink, FileLock2, ShieldCheck, Timer } from "lucide-react";
 import Link from "next/link";
 import { GaltonHero, type GaltonHeroProps } from "@/components/galton-hero";
 import { Highlights } from "@/components/highlights";
@@ -14,7 +15,7 @@ import {
 import { PeriodBadge } from "@/components/period-badge";
 import { loadHome, type HomeView } from "@/lib/data";
 import { cached, getRepo } from "@/lib/db";
-import { analystLabel, fmtPercentile } from "@/lib/format";
+import { analystLabel, explorerTx, fmtPercentile, shortHash, utcHour } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -128,8 +129,42 @@ export default async function LandingPage() {
         </figure>
       </section>
 
+      <section
+        aria-label="Sealed on Solana"
+        className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border border-line bg-surface px-5 py-4 text-sm"
+      >
+        <span className="inline-flex items-center gap-2 font-semibold text-ink">
+          <img src="/brand/solana.png" alt="Solana" width={20} height={20} />
+          Sealed on Solana
+        </span>
+        <a
+          href={`https://explorer.solana.com/address/${PROGRAM_ID}?cluster=devnet`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-ink-2 hover:text-brand"
+        >
+          Monkeybench Seal program{" "}
+          <span className="font-mono text-xs">{shortHash(PROGRAM_ID)}</span>
+          <ExternalLink className="size-3" aria-hidden />
+        </a>
+        <span className="text-ink-2">
+          One seal per team per hour, accepted only before the hour starts
+        </span>
+        {home?.nextSealed?.memoSig ? (
+          <a
+            href={explorerTx(home.nextSealed.memoSig)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ml-auto inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+          >
+            Latest seal: hour {utcHour(home.nextSealed.t)}
+            <ExternalLink className="size-3" aria-hidden />
+          </a>
+        ) : null}
+      </section>
+
       {logos.length > 0 ? (
-        <section className="border-y border-line py-5" aria-label="This hour's tokens">
+        <section className="mt-8 border-y border-line py-5" aria-label="This hour's tokens">
           <div className="mb-3 flex items-center gap-3 text-xs font-semibold text-ink-3">
             This hour&apos;s tokens, picked from CoinGecko&apos;s trending pools
             <PeriodBadge kind={home?.period?.kind} />

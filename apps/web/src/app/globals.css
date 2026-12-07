@@ -97,8 +97,8 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-mono: var(--font-mono), ui-monospace, monospace;
+  --font-sans: var(--font-plex-sans), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
   --color-brand: var(--mb-brand);
   --color-brand-dark: var(--mb-brand-dark);
   --color-brand-soft: var(--mb-brand-soft);

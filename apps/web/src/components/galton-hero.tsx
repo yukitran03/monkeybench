@@ -54,6 +54,8 @@ export function GaltonHero({ counts, pin, illustration = false }: GaltonHeroProp
       };
     };
     readPalette();
+    // Canvas can't read CSS variables in `font`, so take the page's resolved family.
+    const face = getComputedStyle(document.body).fontFamily || "sans-serif";
 
     let geo = layout();
     function layout() {
@@ -181,20 +183,20 @@ export function GaltonHero({ counts, pin, illustration = false }: GaltonHeroProp
           ctx!.arc(x, y, Math.max(5, r * 2.2), 0, Math.PI * 2);
           ctx!.fill();
           if (p >= 1) {
-            ctx!.font = "600 12px var(--font-inter), system-ui, sans-serif";
+            ctx!.font = `600 12px ${face}`;
             const toRight = x < width * 0.6;
             ctx!.textAlign = toRight ? "left" : "right";
             ctx!.fillStyle = palette.pin;
             ctx!.fillText(pin.label, x + (toRight ? 10 : -10), geo.top + 4);
             ctx!.fillStyle = palette.ink;
-            ctx!.font = "500 11px var(--font-inter), system-ui, sans-serif";
+            ctx!.font = `500 11px ${face}`;
             ctx!.fillText(pin.note, x + (toRight ? 10 : -10), geo.top + 20);
           }
         }
       }
 
       ctx!.fillStyle = palette.ink;
-      ctx!.font = "500 11px var(--font-inter), system-ui, sans-serif";
+      ctx!.font = `500 11px ${face}`;
       ctx!.textAlign = "left";
       ctx!.fillText("← lower Brier, better calls", geo.left, height - 10);
       ctx!.textAlign = "right";

@@ -30,20 +30,30 @@ export function Count({ to }: { to: number }) {
 export function LiveBadge({ live }: { live: boolean }) {
   return (
     <span className="inline-flex items-center gap-2 rounded-full border border-brand-line bg-brand-soft px-3 py-1 text-xs font-semibold">
-      <span
-        className={`size-2 rounded-full ${live ? "bg-brand ring-4 ring-brand/20" : "bg-ink-3"}`}
+      <img src="/brand/solana.png" alt="" width={14} height={14} />
+      <ShinyText
+        text={live ? "Live on Solana devnet" : "Sealed on Solana devnet"}
+        color="var(--mb-brand-dark)"
+        shineColor="var(--mb-brand)"
+        speed={3}
       />
-      {live ? (
-        <ShinyText
-          text="Live on Solana devnet"
-          color="var(--mb-brand-dark)"
-          shineColor="var(--mb-brand)"
-          speed={3}
-        />
-      ) : (
-        <span className="text-ink-2">Benchmark on Solana devnet</span>
-      )}
+      {live ? <span className="size-1.5 rounded-full bg-brand ring-4 ring-brand/20" /> : null}
     </span>
+  );
+}
+
+/** A hash that decodes into place once it scrolls into view, as a sealed value being revealed. */
+export function HashText({ value }: { value: string }) {
+  return (
+    <DecryptedText
+      text={value}
+      animateOn="view"
+      sequential
+      revealDirection="start"
+      speed={14}
+      characters="0123456789abcdef"
+      encryptedClassName="text-ink-3"
+    />
   );
 }
 

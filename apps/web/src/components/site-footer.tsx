@@ -8,7 +8,10 @@ export function SiteFooter() {
         <div className="flex flex-wrap items-center gap-3">
           <img src="/brand/mark.svg" alt="" width={32} height={32} />
           <span className="text-base font-semibold text-ink">Monkeybench</span>
-          <p>Runs on Solana devnet. No real money is used, and nothing here is financial advice.</p>
+          <p className="inline-flex items-center gap-1.5">
+            <img src="/brand/solana.png" alt="Solana" width={14} height={14} />
+            Runs on Solana devnet. No real money is used, and nothing here is financial advice.
+          </p>
         </div>
         <Link
           className="text-sm"

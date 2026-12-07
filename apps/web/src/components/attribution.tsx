@@ -8,10 +8,12 @@ export function Attribution({ className = "" }: { className?: string }) {
       className={`inline-flex items-center gap-2 text-xs text-ink-2 ${className}`}
     >
       Data powered by
+      <img src="/brand/coingecko-api.svg" alt="CoinGecko API" className="h-5 w-auto dark:hidden" />
+      {/* The same lockup with white letters (the gecko keeps its colours) for dark mode. */}
       <img
-        src="/brand/coingecko-api.svg"
+        src="/brand/coingecko-api-dark.svg"
         alt="CoinGecko API"
-        className="h-5 w-auto dark:brightness-0 dark:invert"
+        className="hidden h-5 w-auto dark:inline"
       />
     </a>
   );
