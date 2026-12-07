@@ -84,7 +84,7 @@ export function Highlights({ home }: { home: HomeView }) {
                 style={{ left: at(ci.lo), width: `calc(${at(ci.hi)} - ${at(ci.lo)})` }}
               />
               <div
-                className="absolute top-2 size-4 -translate-x-2 rounded-full border-[3px] border-white bg-brand ring-1 ring-brand"
+                className="absolute top-2 size-4 -translate-x-2 rounded-full border-[3px] border-background bg-brand ring-1 ring-brand"
                 style={{ left: at(pooled.deltaBrier) }}
               />
               <span

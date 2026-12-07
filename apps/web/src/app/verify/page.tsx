@@ -6,7 +6,6 @@ import { utcDateHour } from "@/lib/format";
 import { initialHour } from "@/lib/verify";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Verify" };
 
 const SEALED = new Set(["committed", "settled", "lessoned"]);
 

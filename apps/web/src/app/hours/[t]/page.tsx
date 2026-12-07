@@ -5,6 +5,7 @@ import { Attribution } from "@/components/attribution";
 import { CallsTable } from "@/components/calls-table";
 import { Countdown } from "@/components/countdown";
 import { Empty } from "@/components/empty";
+import { HashText } from "@/components/landing-bits";
 import { StatusChip } from "@/components/status-chip";
 import { TokensTable } from "@/components/tokens-table";
 import { loadHour, type HourView } from "@/lib/data";
@@ -43,7 +44,7 @@ function Field({ label, value, href }: { label: string; value: string | null; hr
           <ExternalLink className="size-3 shrink-0" aria-hidden />
         </a>
       ) : (
-        <div className="truncate font-mono text-xs">{value ?? "—"}</div>
+        <div className="truncate font-mono text-xs">{value ? <HashText value={value} /> : "—"}</div>
       )}
     </div>
   );
@@ -110,7 +111,7 @@ export default async function HourPage({ params }: { params: Promise<{ t: string
           <div className="flex items-end">
             <Link
               href={`/verify?t=${t}`}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2 text-xs font-semibold text-white hover:bg-brand-dark"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2 text-xs font-semibold text-accent-foreground hover:bg-brand-dark"
             >
               <ShieldCheck className="size-4" aria-hidden /> Verify this hour
             </Link>
