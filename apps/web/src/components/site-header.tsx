@@ -17,7 +17,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-8 px-6">
         <Link href="/" className="flex items-center gap-2.5" aria-label="Monkeybench home">
           <img src="/brand/mark.svg" alt="" width={34} height={34} />
-          <span className="text-xl font-extrabold tracking-tight text-ink">Monkeybench</span>
+          <span className="wordmark text-2xl text-ink">Monkeybench</span>
         </Link>
         <nav className="hidden gap-6 text-sm font-semibold text-ink-2 md:flex">
           {NAV.map((item) => (
