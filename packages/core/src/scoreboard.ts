@@ -45,6 +45,8 @@ export interface Scoreboard {
     batches: number;
   };
   climatology: number;
+  /** Each variant's monkeys: their cumulative Brier scores. */
+  monkeys: Record<string, number[]>;
 }
 
 const BOOTSTRAP_B = 2000;
@@ -131,5 +133,6 @@ export function computeScoreboard(rows: readonly ScoreRow[], M = 1000): Scoreboa
       batches: new Set(pairs.map((p) => p.batch)).size,
     },
     climatology: climatologyP([...outcomeByHourToken.values()]),
+    monkeys,
   };
 }

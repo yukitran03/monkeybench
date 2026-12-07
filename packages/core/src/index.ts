@@ -57,3 +57,4 @@ export {
   type AnalystName,
   type Variant,
 } from "./variants";
+export { histogram } from "./histogram";

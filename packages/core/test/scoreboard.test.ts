@@ -86,6 +86,12 @@ describe("computeScoreboard", () => {
     });
   });
 
+  it("returns each variant's monkey Briers", () => {
+    const board = computeScoreboard(synthetic(5, 4), 120);
+    expect(board.monkeys["flow+mem"]).toHaveLength(120);
+    expect(Object.keys(board.monkeys).sort()).toEqual(board.variants.map((v) => v.variant).sort());
+  });
+
   it("is deterministic", () => {
     const rows = synthetic(6, 4);
     expect(computeScoreboard(rows, 100)).toEqual(computeScoreboard(rows, 100));
