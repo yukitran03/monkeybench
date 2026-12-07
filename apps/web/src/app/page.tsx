@@ -49,7 +49,11 @@ export default async function ScoreboardPage() {
 
   const leader = rows.find((r) => r.percentile !== null);
   const monkeys = leader ? (home.scoreboard?.monkeys[leader.variant] ?? []) : [];
-  const values = leader?.brier != null ? [...monkeys, leader.brier] : monkeys;
+  // The pin is the Brier of the calls made: the number the percentile compares with the monkeys.
+  const leaderBrier = leader
+    ? (home.scoreboard?.variants.find((v) => v.variant === leader.variant)?.madeBrier ?? null)
+    : null;
+  const values = leaderBrier !== null ? [...monkeys, leaderBrier] : monkeys;
   const range = { min: Math.min(...values), max: Math.max(...values) };
 
   return (
@@ -125,7 +129,7 @@ export default async function ScoreboardPage() {
               pins={[
                 {
                   label: `${analystLabel(leader.analyst)}${leader.memory ? " · memory" : ""}`,
-                  value: leader.brier ?? range.min,
+                  value: leaderBrier ?? range.min,
                   strong: true,
                 },
               ]}

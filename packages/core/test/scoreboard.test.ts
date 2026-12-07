@@ -74,6 +74,17 @@ describe("computeScoreboard", () => {
     expect(board.pooled.pairs).toBe(4 * 3 * 3 - 3);
   });
 
+  it("gives the Brier of the calls made, the number its monkeys are compared with", () => {
+    const rows = synthetic(4, 3).map((r) =>
+      r.t === 1_796_623_200 && r.variant === "flow+mem" ? { ...r, p: null, missed: true } : r,
+    );
+    const board = computeScoreboard(rows, 50);
+    const flowMem = board.variants.find((v) => v.variant === "flow+mem")!;
+    expect(flowMem.madeBrier).toBeCloseTo(0.01, 9);
+    const worse = board.monkeys["flow+mem"]!.filter((m) => m > flowMem.madeBrier!).length;
+    expect(flowMem.monkeyPercentile).toBeCloseTo(worse / 50, 1);
+  });
+
   it("leaves void tokens out everywhere", () => {
     const rows = synthetic(3, 4).map((r) =>
       r.token === "tok0" ? { ...r, y: null, void: true } : r,

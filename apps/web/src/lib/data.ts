@@ -307,7 +307,7 @@ export async function loadAnalyst(repo: Repo, variant: Variant, M = 1000): Promi
   const { period, board } = await currentBoard(repo, M);
   const monkeys = board?.monkeys[variant] ?? [];
   const score = board?.variants.find((v) => v.variant === variant) ?? null;
-  const values = score?.brier != null ? [...monkeys, score.brier] : monkeys;
+  const values = score?.madeBrier != null ? [...monkeys, score.madeBrier] : monkeys;
   const min = values.length > 0 ? Math.min(...values) : 0;
   const max = values.length > 0 ? Math.max(...values) : 1;
 

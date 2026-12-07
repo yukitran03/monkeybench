@@ -32,6 +32,8 @@ export interface VariantScore {
   voided: number;
   /** Mean Brier with missed calls counted as 1. */
   brier: number | null;
+  /** Mean Brier of the calls actually made: the number its monkeys are compared with. */
+  madeBrier: number | null;
   bss: number | null;
   monkeyPercentile: number | null;
 }
@@ -107,6 +109,7 @@ export function computeScoreboard(rows: readonly ScoreRow[], M = 1000): Scoreboa
       missed: live.length - made.length,
       voided: own.length - live.length,
       brier: brierAll,
+      madeBrier,
       bss: brierAll !== null && ref > 0 ? brierSkill(brierAll, ref / live.length) : null,
       monkeyPercentile:
         madeBrier !== null && monkeys[variant] !== undefined

@@ -39,20 +39,20 @@ export default async function AnalystPage({ params }: { params: Promise<{ varian
   const s = view.score;
 
   const pins = [
-    ...(s?.brier != null
+    ...(s?.madeBrier != null
       ? [
           {
             label: `${analystLabel(view.analyst)}${view.memory ? " · memory" : " · no memory"}`,
-            value: s.brier,
+            value: s.madeBrier,
             strong: true,
           },
         ]
       : []),
-    ...(twinView.score?.brier != null
+    ...(twinView.score?.madeBrier != null
       ? [
           {
             label: `twin${twinView.memory ? " · memory" : " · no memory"}`,
-            value: twinView.score.brier,
+            value: twinView.score.madeBrier,
           },
         ]
       : []),
