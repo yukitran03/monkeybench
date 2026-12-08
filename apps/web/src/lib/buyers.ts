@@ -77,10 +77,11 @@ export async function loadBuyers(repo: Repo | null): Promise<BuyersView> {
   // Empty until the worker has migrated the table, rather than an error page.
   const decisions = await repo.buyerDecisions({ limit: 2000 }).catch(() => []);
   const period = await arenaPeriod(repo);
+  if (period === null) return { summary: buyerSummary(decisions, [], []), decisions, error: null };
   try {
     const reader = arenaReader(RPC_URL);
-    const [entries, teams] = await cached(`buyers:${period?.address}`, 60_000, () =>
-      Promise.all([period ? reader.periodEntries(period.address) : [], reader.entrants()]),
+    const [entries, teams] = await cached(`buyers:${period.address}`, 60_000, () =>
+      Promise.all([reader.periodEntries(period.address), reader.entrants()]),
     );
     return { summary: buyerSummary(decisions, entries, teams), decisions, error: null };
   } catch (error) {
