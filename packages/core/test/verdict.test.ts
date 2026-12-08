@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MIN_HOURS, verdict } from "../src/lib/verdict";
+import { MIN_HOURS, verdict } from "../src/verdict";
 
 const row = (hours: number, percentile: number | null, missedHours = 0) => ({
   hours,
