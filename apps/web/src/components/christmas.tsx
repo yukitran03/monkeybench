@@ -167,14 +167,15 @@ export function Snowman({ className }: { className: string }) {
 }
 
 /**
- * The footer's winter scene: a pine and a snowman on the left; on the right our monkey in its
- * Santa hat with a banana and presents round a Christmas tree; a bank of snow in front of them all.
+ * The footer's winter scene: a pine and a snowman on the left (from tablet width up, so the two
+ * groups never meet on a phone); on the right our monkey in its Santa hat with a banana and
+ * presents round a Christmas tree; a bank of snow in front of them all.
  */
 export function WinterScene() {
   return (
     <div aria-hidden className="xmas-only pointer-events-none relative h-28 overflow-hidden">
       <div className="relative mx-auto h-full max-w-7xl px-6">
-        <div className="absolute bottom-2 left-6 flex items-end gap-4">
+        <div className="absolute bottom-2 left-6 hidden items-end gap-4 sm:flex">
           <Tree plain className="h-16 w-[51px]" />
           <Snowman className="mb-1 h-[60px] w-[43px]" />
         </div>
