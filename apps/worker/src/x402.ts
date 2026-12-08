@@ -10,16 +10,36 @@ import type { PayFn } from "./ctx";
 const MAX_AMOUNT = 10_000n;
 /** Each request gets this long, so a hung seller or facilitator cannot hold up the worker. */
 const TIMEOUT_MS = 20_000;
+/**
+ * The facilitator refused the 5th–7th payment a buyer made within a minute, twice in a row, and an
+ * immediate retry fared no better: payments from one wallet are spaced out, and a refused one is
+ * retried after a pause.
+ */
+const SPACING_MS = 12_000;
+const RETRY_AFTER_MS = 15_000;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** What the seller said when it refused a payment: the facilitator's reason, when it gives one. */
-async function refusalReason(client: x402HTTPClient, res: Response): Promise<string> {
-  try {
-    const body: unknown = await res.json().catch(() => undefined);
-    const required = client.getPaymentRequiredResponse((name) => res.headers.get(name), body);
-    return required.error ?? "no reason given";
-  } catch {
-    return "no reason given";
+/** What the seller said when it refused a payment: the facilitator's reason, wherever it is. */
+async function refusalReason(res: Response): Promise<string> {
+  const header = res.headers.get("payment-required");
+  if (header) {
+    try {
+      const decoded = JSON.parse(Buffer.from(header, "base64").toString("utf8")) as {
+        error?: unknown;
+      };
+      if (typeof decoded.error === "string" && decoded.error !== "") return decoded.error;
+    } catch {
+      // not base64 JSON: fall through to the body
+    }
   }
+  const text = await res.text().catch(() => "");
+  try {
+    const body = JSON.parse(text) as { error?: unknown };
+    if (typeof body.error === "string" && body.error !== "") return body.error;
+  } catch {
+    // not JSON
+  }
+  return text.trim().slice(0, 160) || "no reason given";
 }
 
 /** x402 payments from the buyers' wallets: request, pay the 402, return the body and settlement. */
@@ -44,8 +64,12 @@ export function x402Pay(
     }),
   ) as Record<"skeptic" | "naive", x402HTTPClient>;
 
+  const lastPaid = new Map<string, number>();
   return async (buyer, url) => {
     const client = clients[buyer];
+    const wait = (lastPaid.get(buyer) ?? 0) + SPACING_MS - Date.now();
+    if (wait > 0) await sleep(wait);
+    lastPaid.set(buyer, Date.now());
     const first = await fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (first.status !== 402) throw new Error(`the sale answered ${first.status}, not 402`);
     const required = client.getPaymentRequiredResponse(
@@ -57,13 +81,14 @@ export function x402Pay(
     let paid: Response | undefined;
     let refusal = "";
     for (let attempt = 0; attempt < 2; attempt++) {
+      if (attempt > 0) await sleep(RETRY_AFTER_MS);
       const payload = await client.createPaymentPayload(required);
       paid = await fetchFn(url, {
         headers: client.encodePaymentSignatureHeader(payload),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (paid.status !== 402) break;
-      refusal = await refusalReason(client, paid);
+      refusal = await refusalReason(paid);
     }
     if (paid === undefined || paid.status === 402)
       throw new Error(`payment refused twice: ${refusal}`);
