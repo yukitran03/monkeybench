@@ -1,16 +1,23 @@
 import Link from "next/link";
 import type { AgentRow, LastHour } from "@/lib/arena";
-import { fmtBrier, shortHash, utcHour } from "@/lib/format";
+import { fmtBrier, utcHour } from "@/lib/format";
 import { Roll } from "./roll";
+import { TONE, VerdictBadge } from "./verdict-badge";
 
 /** "Beats 873 / 1000": the share of the team's 1,000 monkeys it beats, in a tinted pill. */
-export function BeatsPill({ beats, size = "lg" }: { beats: number | null; size?: "lg" | "sm" }) {
-  const good = beats !== null && beats >= 500;
+export function BeatsPill({
+  beats,
+  tone,
+  size = "lg",
+}: {
+  beats: number | null;
+  /** Classes from the verdict: green only for a skilled team, red only for a team worse than luck. */
+  tone: string;
+  size?: "lg" | "sm";
+}) {
   return (
     <span
-      className={`inline-flex flex-col items-center rounded-[10px] ${
-        good ? "bg-brand-soft text-brand" : "bg-down/10 text-down"
-      } ${size === "lg" ? "min-w-[5.5rem] px-3 py-2" : "min-w-[3.75rem] px-2 py-1"}`}
+      className={`inline-flex flex-col items-center rounded-[10px] ${tone} ${size === "lg" ? "min-w-[5.5rem] px-3 py-2" : "min-w-[3.75rem] px-2 py-1"}`}
     >
       <span className="font-mono text-[10px] font-semibold tracking-[0.12em] uppercase">beats</span>
       <span
@@ -35,15 +42,19 @@ export function Podium({ rows }: { rows: AgentRow[] }) {
             href={`/agents/${row.wallet}`}
             className="lift flex items-center gap-4 rounded-xl bg-background p-4"
           >
-            <BeatsPill beats={row.percentile === null ? null : Math.round(row.percentile * 1000)} />
+            <BeatsPill
+              beats={row.percentile === null ? null : Math.round(row.percentile * 1000)}
+              tone={TONE[row.verdict.kind].pill}
+            />
             <span className="min-w-0 flex-1">
               <span className="eyebrow">
                 {PLACES[i]}
                 {row.house ? " · house" : ""}
               </span>
               <span className="mt-1 block truncate text-lg font-semibold text-ink">{row.name}</span>
-              <span className="mt-1 block font-mono text-xs text-ink-3">
-                Brier {fmtBrier(row.brier)} · {row.hours}h · {shortHash(row.wallet)}
+              <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <VerdictBadge verdict={row.verdict} hours={row.hours} />
+                <span className="font-mono text-xs text-ink-3">Brier {fmtBrier(row.brier)}</span>
               </span>
             </span>
           </Link>

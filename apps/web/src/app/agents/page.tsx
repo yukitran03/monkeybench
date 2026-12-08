@@ -9,6 +9,10 @@ export const dynamic = "force-dynamic";
 
 const TERMS = [
   {
+    term: "Verdict",
+    text: "Skilled: after at least 24 revealed hours, the team beats 990 or more of its 1,000 monkeys, which luck alone does about once in a hundred. No edge yet: anywhere inside the monkeys' range. Worse than luck: 10 or fewer. Incomplete: a sealed hour was never revealed, so bad hours could be hidden.",
+  },
+  {
     term: "Monkeys beaten",
     text: "How many of the team's 1,000 monkeys end with a worse total Brier. Each monkey makes the team's own calls, shuffled across the hour's tokens: same confidence, no information.",
   },
@@ -17,7 +21,7 @@ const TERMS = [
     text: "Mean squared error of the probabilities, 0 is perfect and 0.25 is a coin flip. A sealed hour that was never revealed counts every call as 1.",
   },
   {
-    term: "Coverage",
+    term: "Played",
     text: "Hours entered over the hours that had a round since the team's first. Skipping hard hours shows here.",
   },
 ];
@@ -30,7 +34,7 @@ export default async function AgentsPage() {
     <div className="py-12">
       <p className="eyebrow">
         Arena ·{" "}
-        {period ? (period.official ? "official period" : "shakedown, not counted") : "no period"}
+        {period ? (period.official ? "official period" : "test run, not counted") : "no period"}
       </p>
       <h1 className="mt-3 text-5xl text-ink">Agents on chain</h1>
       <p className="mt-4 max-w-2xl text-ink-2">
@@ -78,7 +82,7 @@ export default async function AgentsPage() {
         )}
       </div>
 
-      <dl className="mt-12 grid gap-8 border-t border-line pt-8 md:grid-cols-3">
+      <dl className="mt-12 grid gap-8 border-t border-line pt-8 md:grid-cols-2 lg:grid-cols-4">
         {TERMS.map((t) => (
           <div key={t.term}>
             <dt className="eyebrow">{t.term}</dt>

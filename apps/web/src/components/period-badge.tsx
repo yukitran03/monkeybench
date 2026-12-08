@@ -2,7 +2,7 @@ import { FlaskConical } from "lucide-react";
 import type { PeriodKind } from "@/lib/data";
 
 const TEXT: Record<Exclude<PeriodKind, "official">, string> = {
-  shakedown: "Shakedown · not counted",
+  shakedown: "Test run · not counted",
   sample: "Sample data · not real results",
 };
 
