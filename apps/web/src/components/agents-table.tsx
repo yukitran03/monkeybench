@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { AgentRow } from "@/lib/arena";
 import { fmtBrier, shortHash } from "@/lib/format";
+import { TONE, VerdictBadge } from "./verdict-badge";
 
 /** "873 / 1,000" with a thin bar: how many of the team's 1,000 monkeys it beats. */
 export function MonkeysBeaten({ row }: { row: AgentRow }) {
@@ -10,7 +11,7 @@ export function MonkeysBeaten({ row }: { row: AgentRow }) {
     <span className="inline-flex items-center gap-2.5">
       <span className="relative h-1.5 w-20 overflow-hidden rounded-sm bg-line" aria-hidden>
         <span
-          className={`absolute inset-y-0 left-0 ${share >= 0.5 ? "bg-brand" : "bg-down"}`}
+          className={`absolute inset-y-0 left-0 ${TONE[row.verdict.kind].bar}`}
           style={{ width: `${share * 100}%` }}
         />
       </span>
@@ -22,7 +23,21 @@ export function MonkeysBeaten({ row }: { row: AgentRow }) {
   );
 }
 
-/** The on-chain leaderboard: rank, team, monkeys beaten, Brier, hours, missed, coverage. */
+const HEADS: [string, string | undefined][] = [
+  ["#", undefined],
+  ["Team", undefined],
+  ["Verdict", "Skilled from 990 of 1,000 monkeys beaten, after at least 24 revealed hours"],
+  [
+    "Monkeys beaten",
+    "Of the team's 1,000 monkeys: its own calls, shuffled across the hour's tokens",
+  ],
+  ["Brier", "Mean squared error of the probabilities: 0 is perfect, 0.25 a coin flip"],
+  ["Hours", "Hours revealed and scored"],
+  ["Unrevealed", "Sealed hours never revealed; each call counts as Brier 1"],
+  ["Played", "Hours entered over the hours that had a round since the team's first"],
+];
+
+/** The on-chain leaderboard: rank, team, verdict, monkeys beaten, Brier, hours, unrevealed, played. */
 export function AgentsTable({
   rows,
   limit,
@@ -36,14 +51,15 @@ export function AgentsTable({
   const shown = rows.slice(from, limit ? from + limit : undefined);
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[44rem] border-collapse text-sm">
+      <table className="w-full min-w-[52rem] border-collapse text-sm">
         <thead>
           <tr className="border-b border-line text-left">
-            {["#", "Team", "Monkeys beaten", "Brier", "Hours", "Missed", "Coverage"].map((h, i) => (
+            {HEADS.map(([h, tip], i) => (
               <th
                 key={h}
                 scope="col"
-                className={`eyebrow py-2.5 font-medium ${i >= 3 ? "text-right" : ""} ${i === 0 ? "w-10" : ""}`}
+                title={tip}
+                className={`eyebrow py-2.5 font-medium ${i >= 4 ? "text-right" : ""} ${i === 0 ? "w-10" : ""}`}
               >
                 {h}
               </th>
@@ -67,6 +83,9 @@ export function AgentsTable({
                     house
                   </span>
                 ) : null}
+              </td>
+              <td className="py-3">
+                <VerdictBadge verdict={row.verdict} hours={row.hours} />
               </td>
               <td className="py-3">
                 <MonkeysBeaten row={row} />

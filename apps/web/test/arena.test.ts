@@ -128,6 +128,35 @@ describe("leaderboard", () => {
     expect(rows[2]!.brier).toBeCloseTo((3.6 + 3) / 15, 12);
   });
 
+  it("puts teams with a verdict first, then teams too early to judge, then incomplete ones", async () => {
+    const cards = await reader().scorecards(PERIOD);
+    const rated = card("EntD", {
+      hours: 30,
+      calls: 90,
+      brierSum: 1_800_000_000n,
+      monkeysWorse: 600,
+      firstT: T,
+      lastT: T + 3600,
+    });
+    const rows = await leaderboard(
+      reader({
+        scorecards: async () => [...cards, rated],
+        entrants: async () => [
+          ...(await reader().entrants()),
+          { address: "EntD", authority: "WalletD", name: "steady" },
+        ],
+      }),
+      PERIOD,
+      T + 4 * 3600 + 3900,
+    );
+    expect(rows.map((r) => [r.name, r.verdict.kind])).toEqual([
+      ["steady", "luck"],
+      ["mb-flow+mem", "early"],
+      ["example-momentum", "early"],
+      ["outside-bot", "incomplete"],
+    ]);
+  });
+
   it("measures coverage as hours entered over the rounds since the team's first hour", async () => {
     const rows = await leaderboard(reader(), PERIOD, T + 4 * 3600 + 3900);
     const bot = rows.find((r) => r.name === "outside-bot")!;

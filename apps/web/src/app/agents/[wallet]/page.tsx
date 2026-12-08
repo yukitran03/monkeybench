@@ -3,6 +3,7 @@ import { address } from "@solana/kit";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MonkeysBeaten } from "@/components/agents-table";
+import { VerdictBadge, verdictSentence } from "@/components/verdict-badge";
 import { loadAgent } from "@/lib/arena-data";
 import { getRepo } from "@/lib/db";
 import { fmtBrier, shortHash, utcDateHour } from "@/lib/format";
@@ -30,9 +31,9 @@ export default async function AgentPage({ params }: { params: Promise<{ wallet: 
     { label: "Monkeys beaten", value: <MonkeysBeaten row={row} /> },
     { label: "Brier", value: fmtBrier(row.brier) },
     { label: "Hours scored", value: row.hours },
-    { label: "Hours missed", value: row.missedHours },
+    { label: "Unrevealed hours", value: row.missedHours },
     {
-      label: "Coverage",
+      label: "Hours played",
       value: row.coverage === null ? "—" : `${Math.round(row.coverage * 100)}%`,
     },
   ];
@@ -46,6 +47,10 @@ export default async function AgentPage({ params }: { params: Promise<{ wallet: 
         / {row.house ? "house team" : "team"}
       </p>
       <h1 className="mt-3 text-5xl break-all text-ink">{row.name}</h1>
+      <p className="mt-4 flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-2 text-ink-2">
+        <VerdictBadge verdict={row.verdict} hours={row.hours} />
+        <span>{verdictSentence(row.verdict, row.hours)}</span>
+      </p>
       <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-mono text-sm text-ink-2">
         <a
           href={explorer(wallet)}

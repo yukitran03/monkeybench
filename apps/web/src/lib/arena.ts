@@ -15,6 +15,7 @@ import {
   type ScorecardAccount,
 } from "@monkeybench/chain";
 import { getBase58Decoder, type Address } from "@solana/kit";
+import { TIER, verdict, type Verdict } from "./verdict";
 import { rpc } from "./verify";
 
 /** What the arena pages read from chain. Tests swap in a fake. */
@@ -51,6 +52,8 @@ export interface AgentRow {
   coverage: number | null;
   firstT: number;
   lastT: number;
+  /** What the record says in words: skilled, no edge yet, worse than luck, too early, incomplete. */
+  verdict: Verdict;
 }
 
 export interface AgentHour {
@@ -97,10 +100,14 @@ function rowFor(
     coverage: rounds > 0 ? Math.min(1, entered / rounds) : null,
     firstT: card.firstT,
     lastT: card.lastT,
+    verdict: verdict({ hours: card.hours, percentile, missedHours: card.missedHours }),
   };
 }
 
-/** The period's teams, best first: by share of monkeys beaten, then by hours played. */
+/**
+ * The period's teams, best first: teams with a verdict, then those too early to judge, then
+ * incomplete ones; inside each, by share of monkeys beaten, then by hours played.
+ */
 export async function leaderboard(
   reader: ArenaReader,
   period: string,
@@ -117,7 +124,12 @@ export async function leaderboard(
     const team = byAddress.get(card.entrant);
     if (team !== undefined) rows.push(rowFor(team, card, roundTimes, nowSec));
   }
-  return rows.sort((a, b) => (b.percentile ?? -1) - (a.percentile ?? -1) || b.hours - a.hours);
+  return rows.sort(
+    (a, b) =>
+      TIER[a.verdict.kind] - TIER[b.verdict.kind] ||
+      (b.percentile ?? -1) - (a.percentile ?? -1) ||
+      b.hours - a.hours,
+  );
 }
 
 /** Recomputes an hour's score from the posted outcomes and compares it with the record. */
