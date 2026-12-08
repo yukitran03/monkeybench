@@ -7,9 +7,10 @@ import { loadConfig } from "./config";
 import type { Ctx, Solana } from "./ctx";
 import { createTicker } from "./cycle";
 import { healthReport } from "./health";
-import { ARENA_TEAMS } from "./house-agents";
+import { ARENA_TEAMS, deriveBuyer } from "./house-agents";
 import { anthropicProvider, fakeProvider } from "./llm";
 import { createSolana } from "./solana";
+import { x402Pay } from "./x402";
 
 const TICK_MS = 30_000;
 
@@ -31,6 +32,8 @@ const solana: Solana = cfg.COMMITTER_SECRET
       ensureHouse: noCommitter,
       openRound: noCommitter,
       roundUniverseHash: noCommitter,
+      teamCard: noCommitter,
+      sealOf: noCommitter,
       postOutcomes: noCommitter,
       ensureTeam: noCommitter,
       teamEntrant: noCommitter,
@@ -56,6 +59,15 @@ const ctx: Ctx = {
   provider,
   solana,
   clock: systemClock,
+  pay: cfg.COMMITTER_SECRET
+    ? x402Pay(
+        {
+          skeptic: await deriveBuyer(cfg.COMMITTER_SECRET, "skeptic"),
+          naive: await deriveBuyer(cfg.COMMITTER_SECRET, "naive"),
+        },
+        cfg.SOLANA_RPC_URL,
+      )
+    : null,
 };
 const tick = createTicker(ctx);
 

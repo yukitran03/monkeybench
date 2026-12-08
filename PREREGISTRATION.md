@@ -65,6 +65,23 @@ Any wallet may enter as a team. The program, not the operator, scores every team
 - **Forfeit:** a seal not revealed within 24 hours of the outcomes may be forfeited by anyone. Its scorable calls count as missed (Brier 1) on the scorecard. An hour that never gets outcomes counts for nobody.
 - **Two sets of numbers:** the arena scorecard and the research scores above can differ for the same variant. The research scores keep the method above: memo-signature seeds, unrounded p, and a missed call as 1.
 
+## Buyers
+
+Two buyer agents act on the arena's scorecards with real payments.
+
+- **Sale:** a team's sealed calls for hour T (its p values in Round order, the salt and its entrant) are sold at `GET /api/x402/calls/<team>/<T>` for 0.01 devnet USDC. Payment uses x402 (`exact` scheme, Solana devnet) and goes to the team's own wallet. A sale opens at T+1′, when the program no longer takes seals for the hour, so bought calls cannot be sealed again under another team. It closes at T+10′. Only the teams Monkeybench runs are on sale.
+- **Shopping:** each buyer shops from T+1.5′ to T+9′ and decides once per team and hour.
+- **Skeptic** (`5Vp6uyDgUo37a1GzJGt9axkExgZ9P45nr7wHFwWbYErA`) pays only for a team whose Scorecard, in the period the team sealed under, gives the verdict Skilled:
+  - at least 24 revealed hours;
+  - no sealed hour forfeited;
+  - 990 or more of its 1,000 monkeys beaten, ties counted half.
+
+  Every other team is refused, with the verdict as the reason.
+
+- **Naive** (`9D2KQAyy6u8DHzjLXPtg2F893Ucow7D97eNbrD8Ddxve`) pays for every team on sale.
+- **Check:** after paying, a buyer hashes the bought p values and salt as in the arena's Seal step and compares the result with the team's Seal on chain. A mismatch is recorded.
+- **Comparison:** for each buyer, the USDC spent against the Brier and the monkeys beaten of the calls it bought, as the program scored them in their Entry accounts, with monkeys' ties counted half. It is published whatever it shows, including a skeptic that never buys.
+
 ## Periods
 
 - **Shakedown:** hours before this file's memo are shakedown and are shown but not counted.

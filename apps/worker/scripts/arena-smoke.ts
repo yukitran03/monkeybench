@@ -52,12 +52,14 @@ const ctx: Ctx = {
     DATABASE_URL: "pglite",
     SOLANA_RPC_URL: rpcUrl,
     PORT: 0,
+    X402_SELLER_URL: "https://monkeybenchweb-production.up.railway.app",
   },
   cg: createCoinGecko({ apiKey: env.COINGECKO_API_KEY }),
   repo,
   provider: { name: "fake", callJson: async () => ({}) },
   solana,
   clock: systemClock,
+  pay: null,
 };
 const rpc = createSolanaRpc(rpcUrl);
 const load = (): State => JSON.parse(readFileSync(STATE, "utf8")) as State;

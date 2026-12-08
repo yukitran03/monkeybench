@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { Repo } from "@monkeybench/db";
 import { getBase58Decoder } from "@solana/kit";
 import type { CgResponse, CoinGecko } from "../src/coingecko";
-import type { Ctx, OpenPeriodInput, PeriodRef, Provider, Solana } from "../src/ctx";
+import type { Ctx, OpenPeriodInput, PayFn, PeriodRef, Provider, Solana } from "../src/ctx";
 
 /** CoinGecko stand-in: answers from a path → JSON map, 404 otherwise, and records every path. */
 export function fakeCoinGecko(routes: Record<string, unknown>, failing: Set<string> = new Set()) {
@@ -46,6 +46,8 @@ const unusedSolana: Solana = {
   ensureHouse: unused,
   openRound: unused,
   roundUniverseHash: unused,
+  teamCard: unused,
+  sealOf: unused,
   postOutcomes: unused,
   ensureTeam: unused,
   teamEntrant: unused,
@@ -89,6 +91,10 @@ export function fakeSolana(
     failOpenRound?: boolean;
     /** The universe hash a Round account on chain holds for every hour; none when unset. */
     chainRoundHash?: string;
+    /** Each team's scorecard as teamCard returns it; none when unset. */
+    cards?: Record<string, { hours: number; missedHours: number; percentile: number | null }>;
+    /** Seals on chain by "team:t": the commitment, entrant and period sealOf returns. */
+    chainSeals?: Record<string, { commitmentHex: string; entrant: string; period: string }>;
     /** Runs before each entry seal is recorded, e.g. to check what the DB holds then. */
     beforeSealEntry?: (input: Parameters<Solana["sealEntry"]>[0]) => Promise<void>;
   } = {},
@@ -132,6 +138,12 @@ export function fakeSolana(
       solana.rounds.push(input);
       return `sig-round-${input.t}`;
     },
+    async teamCard(team) {
+      return opts.cards?.[team] ?? null;
+    },
+    async sealOf(team, t) {
+      return opts.chainSeals?.[`${team}:${t}`] ?? null;
+    },
     async roundUniverseHash() {
       return opts.chainRoundHash ?? null;
     },
@@ -173,6 +185,7 @@ export function testCtx(opts: {
   provider?: Provider;
   solana?: Solana;
   nowSec: number | (() => number);
+  pay?: PayFn;
 }): Ctx {
   const now = opts.nowSec;
   return {
@@ -181,11 +194,13 @@ export function testCtx(opts: {
       DATABASE_URL: "test",
       SOLANA_RPC_URL: "https://api.devnet.solana.com",
       PORT: 0,
+      X402_SELLER_URL: "https://seller.test",
     },
     cg: opts.cg ?? fakeCoinGecko({}),
     repo: opts.repo,
     provider: opts.provider ?? unusedProvider,
     solana: opts.solana ?? unusedSolana,
     clock: { nowSec: typeof now === "function" ? now : () => now },
+    pay: opts.pay ?? null,
   };
 }

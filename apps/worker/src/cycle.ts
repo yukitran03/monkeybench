@@ -4,6 +4,7 @@ import type { Ctx } from "./ctx";
 import { frozenConfig } from "./frozen-config";
 import { forfeitDue, postArenaOutcomes, revealArenaEntries } from "./steps/arena";
 import { stepAnalysts } from "./steps/analysts";
+import { buyArenaCalls } from "./steps/buyers";
 import { stepCommit } from "./steps/commit";
 import { stepLessons } from "./steps/lessons";
 import { stepSettle } from "./steps/settle";
@@ -138,6 +139,9 @@ async function runArena(ctx: Ctx, now: number): Promise<void> {
   for (const round of await ctx.repo.arenaRoundsWithStatus(["posted"]))
     await attempt(`reveals ${round.t}`, () => revealArenaEntries(ctx, round.t));
   await attempt("forfeits", () => forfeitDue(ctx, now));
+  // The buyers shop for the hour that has just started, once its seals are closed.
+  const hour = Math.floor(now / 3600) * 3600;
+  await attempt(`buyers ${hour}`, () => buyArenaCalls(ctx, hour));
 }
 
 /**

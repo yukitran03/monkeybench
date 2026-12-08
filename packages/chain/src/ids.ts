@@ -6,6 +6,10 @@ export const PROGRAM_ID = address("3SBvwXxrG5HFr8rP5MavKcEjxtsMLXZJTiSvybmwV4La"
 export const ADMIN = address("2CLmCLbpvFqGYTxd9Dkv3CAEjwSJNu2qzWGzed2uHvRr");
 export const SYSTEM_PROGRAM = address("11111111111111111111111111111111");
 export const COMPUTE_BUDGET_PROGRAM = address("ComputeBudget111111111111111111111111111111");
+/** Circle's USDC on devnet: what the buyers pay the teams in, over x402. */
+export const USDC_DEVNET = address("4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU");
+/** Solana devnet as x402 names it (CAIP-2). */
+export const X402_DEVNET = "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1";
 
 /** Anchor instruction discriminators, as in programs/idl/monkeybench.json. */
 export const IX = {

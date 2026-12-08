@@ -19,6 +19,7 @@ import {
   arenaEntries,
   arenaRounds,
   batches,
+  buyerDecisions,
   calls,
   heartbeat,
   lessons,
@@ -80,6 +81,13 @@ export type ArenaRoundPatch = Partial<Omit<typeof arenaRounds.$inferInsert, "t" 
 };
 export type ArenaEntryStatus = "pending" | "sealed" | "revealed" | "failed";
 export type ArenaEntry = typeof arenaEntries.$inferSelect;
+export type BuyerDecision = typeof buyerDecisions.$inferSelect;
+export type BuyerDecisionInsert = Omit<
+  typeof buyerDecisions.$inferInsert,
+  "decision" | "createdAt"
+> & {
+  decision: "paid" | "refused" | "failed";
+};
 export type ArenaEntryInsert = Omit<typeof arenaEntries.$inferInsert, "status"> & {
   status: ArenaEntryStatus;
 };
@@ -303,6 +311,42 @@ export function createRepo(db: Db) {
     /** Stores an entry; a second row for the same hour and team is ignored, keeping the salt. */
     async insertArenaEntry(row: ArenaEntryInsert): Promise<void> {
       await db.insert(arenaEntries).values(row).onConflictDoNothing();
+    },
+
+    /** Records a buyer's decision; false when one for that buyer, team and hour exists. */
+    async insertBuyerDecision(row: BuyerDecisionInsert): Promise<boolean> {
+      const inserted = await db
+        .insert(buyerDecisions)
+        .values(row)
+        .onConflictDoNothing()
+        .returning({ t: buyerDecisions.t });
+      return inserted.length > 0;
+    },
+
+    async buyerDecisionsFor(t: number): Promise<BuyerDecision[]> {
+      return db
+        .select()
+        .from(buyerDecisions)
+        .where(eq(buyerDecisions.t, t))
+        .orderBy(asc(buyerDecisions.buyer), asc(buyerDecisions.team));
+    },
+
+    /** Every decision from hour t on (a period's first hour), for the buyers' totals. */
+    async buyerDecisionsSince(t: number): Promise<BuyerDecision[]> {
+      return db
+        .select()
+        .from(buyerDecisions)
+        .where(gte(buyerDecisions.t, t))
+        .orderBy(desc(buyerDecisions.t), asc(buyerDecisions.buyer), asc(buyerDecisions.team));
+    },
+
+    /** The newest decisions, newest hour first. */
+    async buyerDecisions(opts: { limit: number }): Promise<BuyerDecision[]> {
+      return db
+        .select()
+        .from(buyerDecisions)
+        .orderBy(desc(buyerDecisions.t), asc(buyerDecisions.buyer), asc(buyerDecisions.team))
+        .limit(opts.limit);
     },
 
     async arenaEntriesFor(t: number): Promise<ArenaEntry[]> {

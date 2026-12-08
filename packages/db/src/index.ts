@@ -2,6 +2,8 @@ export { connectDb, type Db } from "./client";
 export {
   BATCH_STATUSES,
   type ArenaEntry,
+  type BuyerDecision,
+  type BuyerDecisionInsert,
   type ArenaEntryInsert,
   type ArenaEntryPatch,
   type ArenaEntryStatus,

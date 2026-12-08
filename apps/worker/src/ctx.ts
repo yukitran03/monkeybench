@@ -54,6 +54,16 @@ export interface Solana {
     cost: number[];
     universeHashHex: string;
   }): Promise<string>;
+  /** What the team's Scorecard in the period says, for its verdict; null before its first hour. */
+  teamCard(
+    team: string,
+    period: PeriodRef,
+  ): Promise<{ hours: number; missedHours: number; percentile: number | null } | null>;
+  /** The team's Seal of hour `t` on chain, or null when it has not landed. */
+  sealOf(
+    team: string,
+    t: number,
+  ): Promise<{ commitmentHex: string; entrant: string; period: string } | null>;
   /** The universe hash of hour `t`'s Round account on chain, or null when there is none. */
   roundUniverseHash(t: number): Promise<string | null>;
   /** Posts hour `t`'s CoinGecko prices (0 and 0 for a void token). */
@@ -83,6 +93,15 @@ export interface Solana {
   forfeit(input: { seal: string; entrant: string; period: string; t: number }): Promise<string>;
 }
 
+/**
+ * Pays for a URL over x402 from a buyer's wallet. Returns the body and the settlement
+ * transaction; throws when the payment or the paid request fails.
+ */
+export type PayFn = (
+  buyer: "skeptic" | "naive",
+  url: string,
+) => Promise<{ body: unknown; txSig: string }>;
+
 /** Everything a worker step needs. */
 export interface Ctx {
   cfg: Config;
@@ -91,4 +110,6 @@ export interface Ctx {
   provider: Provider;
   solana: Solana;
   clock: Clock;
+  /** The buyers' x402 payments; null when there is no committer key to derive their wallets. */
+  pay: PayFn | null;
 }
