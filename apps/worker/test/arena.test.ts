@@ -272,6 +272,37 @@ describe("postArenaOutcomes", () => {
     });
   });
 
+  const failedRound = async () => {
+    const repo = await withRound();
+    await repo.upsertArenaRound(T, {
+      tokens: roundTokens,
+      universeHash: universeHash(universe),
+      status: "failed",
+      roundSig: null,
+      error: "confirmation lost",
+    });
+    await settled(repo);
+    return repo;
+  };
+
+  it("posts the outcomes of a round that landed after its open was recorded as failed", async () => {
+    const repo = await failedRound();
+    const solana = fakeSolana({ chainRoundHash: universeHash(universe) });
+    await postArenaOutcomes(testCtx({ repo, solana, nowSec: T + 65 * 60 }), T);
+    expect(solana.outcomesPosted).toHaveLength(1);
+    expect(await repo.getArenaRound(T)).toMatchObject({ status: "posted", error: null });
+  });
+
+  it("leaves a failed round alone when the chain has no round, or another universe, for it", async () => {
+    for (const chainRoundHash of [undefined, "ff".repeat(32)]) {
+      const repo = await failedRound();
+      const solana = fakeSolana({ chainRoundHash });
+      await postArenaOutcomes(testCtx({ repo, solana, nowSec: T + 65 * 60 }), T);
+      expect(solana.outcomesPosted).toEqual([]);
+      expect(await repo.getArenaRound(T)).toMatchObject({ status: "failed" });
+    }
+  });
+
   it("waits for T+65′, and for stepSettle when the batch is committed", async () => {
     const repo = await withRound();
     const solana = fakeSolana();

@@ -45,6 +45,7 @@ const unusedSolana: Solana = {
   openPeriod: unused,
   ensureHouse: unused,
   openRound: unused,
+  roundUniverseHash: unused,
   postOutcomes: unused,
   ensureTeam: unused,
   teamEntrant: unused,
@@ -86,6 +87,8 @@ export function fakeSolana(
     failSettles?: number;
     periodExists?: boolean;
     failOpenRound?: boolean;
+    /** The universe hash a Round account on chain holds for every hour; none when unset. */
+    chainRoundHash?: string;
     /** Runs before each entry seal is recorded, e.g. to check what the DB holds then. */
     beforeSealEntry?: (input: Parameters<Solana["sealEntry"]>[0]) => Promise<void>;
   } = {},
@@ -128,6 +131,9 @@ export function fakeSolana(
       if (opts.failOpenRound) throw new Error("program has no open_round");
       solana.rounds.push(input);
       return `sig-round-${input.t}`;
+    },
+    async roundUniverseHash() {
+      return opts.chainRoundHash ?? null;
     },
     async postOutcomes(input) {
       solana.outcomesPosted.push(input);

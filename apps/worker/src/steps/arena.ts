@@ -134,7 +134,13 @@ const priced = (x: number | null): x is number => x !== null && Number.isFinite(
  */
 export async function postArenaOutcomes(ctx: Ctx, T: number): Promise<void> {
   const round = await ctx.repo.getArenaRound(T);
-  if (round?.status !== "opened" || ctx.clock.nowSec() < T + OUTCOMES_AFTER_T_SEC) return;
+  if (round === undefined || ctx.clock.nowSec() < T + OUTCOMES_AFTER_T_SEC) return;
+  if (round.status === "failed") {
+    // open_round can land after the worker gave up on its confirmation. By T+65′ it has landed
+    // or expired: the Round account settles which, and only our own universe counts.
+    if ((await ctx.solana.roundUniverseHash(T)) !== round.universeHash) return;
+    await ctx.repo.upsertArenaRound(T, { status: "opened", error: null });
+  } else if (round.status !== "opened") return;
   const tokens = round.tokens as SettleToken[];
   let rows = await ctx.repo.outcomesFor(T);
   if (rows.length === 0) {

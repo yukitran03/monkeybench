@@ -54,6 +54,8 @@ export interface Solana {
     cost: number[];
     universeHashHex: string;
   }): Promise<string>;
+  /** The universe hash of hour `t`'s Round account on chain, or null when there is none. */
+  roundUniverseHash(t: number): Promise<string | null>;
   /** Posts hour `t`'s CoinGecko prices (0 and 0 for a void token). */
   postOutcomes(input: {
     t: number;

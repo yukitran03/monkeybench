@@ -118,6 +118,8 @@ async function runTick(ctx: Ctx, steps: Steps): Promise<void> {
 }
 
 /** The arena's after-the-hour work. One failing round never stops the others or the tick. */
+const FAILED_ROUND_RECHECK_SEC = 6 * 3600;
+
 async function runArena(ctx: Ctx, now: number): Promise<void> {
   const attempt = async (what: string, work: () => Promise<void>) => {
     try {
@@ -126,8 +128,12 @@ async function runArena(ctx: Ctx, now: number): Promise<void> {
       console.error(`${what}: ${error instanceof Error ? error.message : String(error)}`);
     }
   };
-  for (const round of await ctx.repo.arenaRoundsWithStatus(["opened"]))
-    if (now >= round.t + SETTLE_AFTER_T_SEC)
+  // A failed round is rechecked on chain for a few hours, in case its open_round landed late.
+  for (const round of await ctx.repo.arenaRoundsWithStatus(["opened", "failed"]))
+    if (
+      now >= round.t + SETTLE_AFTER_T_SEC &&
+      (round.status === "opened" || now <= round.t + FAILED_ROUND_RECHECK_SEC)
+    )
       await attempt(`outcomes ${round.t}`, () => postArenaOutcomes(ctx, round.t));
   for (const round of await ctx.repo.arenaRoundsWithStatus(["posted"]))
     await attempt(`reveals ${round.t}`, () => revealArenaEntries(ctx, round.t));
