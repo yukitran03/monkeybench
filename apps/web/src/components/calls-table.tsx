@@ -1,7 +1,7 @@
 "use client";
 
 import { Table } from "@heroui/react";
-import { Check, X } from "lucide-react";
+import { IconCheck, IconX } from "@/components/icons";
 import Link from "next/link";
 import type { CallView, TokenView } from "@/lib/data";
 import { analystLabel, fmtBrier } from "@/lib/format";
@@ -60,11 +60,11 @@ export function CallsTable({
                     <span className="text-xs text-ink-3">void</span>
                   ) : c.y === 1 ? (
                     <span className="inline-flex items-center gap-1 text-xs font-semibold text-up">
-                      <Check className="size-3.5" aria-hidden /> beat its cost
+                      <IconCheck className="size-3.5" aria-hidden /> beat its cost
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink-2">
-                      <X className="size-3.5" aria-hidden /> did not
+                      <IconX className="size-3.5" aria-hidden /> did not
                     </span>
                   )}
                 </Table.Cell>

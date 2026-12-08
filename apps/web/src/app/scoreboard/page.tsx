@@ -1,5 +1,5 @@
 import { histogram, parseVariant, type Variant } from "@monkeybench/core";
-import { ChevronRight, FlaskConical } from "lucide-react";
+import { IconChevron, IconFlask } from "@/components/icons";
 import { AnalystsTable, type AnalystRow } from "@/components/analysts-table";
 import { Attribution } from "@/components/attribution";
 import { PeriodBadge } from "@/components/period-badge";
@@ -70,7 +70,7 @@ export default async function ScoreboardPage() {
       <StatsStrip strip={home.strip} period={home.period} />
       <section className="pt-6">
         <div className="flex items-center gap-1.5 text-xs text-ink-3">
-          Benchmarks <ChevronRight className="size-3" aria-hidden /> Solana long tail
+          Benchmarks <IconChevron className="size-3" aria-hidden /> Solana long tail
         </div>
         <h1 className="mt-2 text-3xl font-bold tracking-tight">Can AI beat 1,000 monkeys?</h1>
         <p className="mt-2 max-w-3xl text-ink-2">
@@ -123,7 +123,7 @@ export default async function ScoreboardPage() {
         </div>
         <div className="self-start rounded-2xl border border-line p-4">
           <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
-            <FlaskConical className="size-4 text-brand" aria-hidden />
+            <IconFlask className="size-4 text-brand" aria-hidden />
             Where the leader lands
             {leader ? (
               <span className="ml-auto text-xs font-normal text-ink-3">

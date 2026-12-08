@@ -1,4 +1,10 @@
-import { CheckCircle2, Circle, ExternalLink, Lock, ShieldCheck } from "lucide-react";
+import {
+  IconCheckCircle,
+  IconExternal,
+  IconLock,
+  IconPending,
+  IconShieldCheck,
+} from "@/components/icons";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Attribution } from "@/components/attribution";
@@ -40,7 +46,7 @@ function Field({ label, value, href }: { label: string; value: string | null; hr
           className="inline-flex max-w-full items-center gap-1 truncate font-mono text-xs hover:text-brand"
         >
           <span className="truncate">{value}</span>{" "}
-          <ExternalLink className="size-3 shrink-0" aria-hidden />
+          <IconExternal className="size-3 shrink-0" aria-hidden />
         </a>
       ) : (
         <div className="truncate font-mono text-xs">{value ?? "—"}</div>
@@ -82,9 +88,9 @@ export default async function HourPage({ params }: { params: Promise<{ t: string
               className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm ${done ? "border-brand-line bg-brand-soft font-semibold text-brand-dark" : "border-line text-ink-3"}`}
             >
               {done ? (
-                <CheckCircle2 className="size-4" aria-hidden />
+                <IconCheckCircle className="size-4" aria-hidden />
               ) : (
-                <Circle className="size-4" aria-hidden />
+                <IconPending className="size-4" aria-hidden />
               )}
               {step.label}
             </li>
@@ -112,7 +118,7 @@ export default async function HourPage({ params }: { params: Promise<{ t: string
               href={`/verify?t=${t}`}
               className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2 text-xs font-semibold text-accent-foreground hover:bg-brand-dark"
             >
-              <ShieldCheck className="size-4" aria-hidden /> Verify this hour
+              <IconShieldCheck className="size-4" aria-hidden /> Verify this hour
             </Link>
           </div>
         ) : null}
@@ -131,7 +137,7 @@ export default async function HourPage({ params }: { params: Promise<{ t: string
         <CallsTable calls={view.calls} tokens={view.tokens} />
       ) : batch.status === "committed" ? (
         <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line bg-wash px-6 py-10 text-center">
-          <Lock className="size-6 text-brand" aria-hidden />
+          <IconLock className="size-6 text-brand" aria-hidden />
           <p className="font-semibold">{batch.callCount} calls are sealed</p>
           <p className="max-w-md text-sm text-ink-2">
             Only their hash is public until the hour settles at {utcHour(t + 3900)}. Then the calls

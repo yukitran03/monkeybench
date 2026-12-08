@@ -1,5 +1,5 @@
 import { twinOf } from "@monkeybench/core";
-import { BookOpen, FlaskConical } from "lucide-react";
+import { IconFlask, IconNotes } from "@/components/icons";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AnalystIcon, MemoryChip } from "@/components/analysts-table";
@@ -100,7 +100,7 @@ export default async function AnalystPage({ params }: { params: Promise<{ varian
       <div className="mt-8 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <div className="rounded-2xl border border-line p-4">
           <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
-            <FlaskConical className="size-4 text-brand" aria-hidden /> Against its own 1,000 monkeys
+            <IconFlask className="size-4 text-brand" aria-hidden /> Against its own 1,000 monkeys
           </div>
           {view.histogram.some((c) => c > 0) ? (
             <Galton counts={view.histogram} range={view.range} pins={pins} />
@@ -114,7 +114,7 @@ export default async function AnalystPage({ params }: { params: Promise<{ varian
         </div>
         <div className="rounded-2xl border border-line p-4">
           <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
-            <BookOpen className="size-4 text-brand" aria-hidden />{" "}
+            <IconNotes className="size-4 text-brand" aria-hidden />{" "}
             {view.memory ? "Lessons it keeps" : "Lessons"}
           </div>
           {!view.memory ? (

@@ -1,7 +1,14 @@
 "use client";
 
 import { Button } from "@heroui/react";
-import { CheckCircle2, CloudOff, SearchX, ShieldCheck, Swords, XCircle } from "lucide-react";
+import {
+  IconCheckCircle,
+  IconNotFound,
+  IconOffline,
+  IconShieldCheck,
+  IconTamper,
+  IconXCircle,
+} from "@/components/icons";
 // The ids entry point only: the package index pulls in node:crypto, which has no browser build.
 import { PROGRAM_ID } from "@monkeybench/chain/ids";
 import { useState } from "react";
@@ -85,14 +92,14 @@ export function VerifyPanel({
           onPress={() => run(false)}
           isDisabled={t === null || outcome.state === "running"}
         >
-          <ShieldCheck className="size-4" aria-hidden /> Run checks
+          <IconShieldCheck className="size-4" aria-hidden /> Run checks
         </Button>
         <Button
           variant="outline"
           onPress={() => run(true)}
           isDisabled={t === null || outcome.state === "running"}
         >
-          <Swords className="size-4" aria-hidden /> Tamper with it, then check
+          <IconTamper className="size-4" aria-hidden /> Tamper with it, then check
         </Button>
       </div>
 
@@ -105,13 +112,13 @@ export function VerifyPanel({
         ) : null}
         {outcome.state === "unreachable" ? (
           <p className="flex items-center gap-2 text-sm text-ink-2">
-            <CloudOff className="size-4 shrink-0 text-warning" aria-hidden /> Could not reach Solana
-            ({outcome.message}). Nothing was checked; try again.
+            <IconOffline className="size-4 shrink-0 text-warning" aria-hidden /> Could not reach
+            Solana ({outcome.message}). Nothing was checked; try again.
           </p>
         ) : null}
         {outcome.state === "memo-missing" ? (
           <p className="flex items-start gap-2 text-sm text-ink-2">
-            <SearchX className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+            <IconNotFound className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
             <span>
               Solana did not return the memo transaction{" "}
               <span className="font-mono text-xs">{outcome.memoSig}</span>. The RPC may be behind,
@@ -152,9 +159,12 @@ export function VerifyPanel({
               {outcome.checks.map((c) => (
                 <li key={c.id} className="flex items-start gap-2">
                   {c.ok ? (
-                    <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-up" aria-label="passed" />
+                    <IconCheckCircle
+                      className="mt-0.5 size-5 shrink-0 text-up"
+                      aria-label="passed"
+                    />
                   ) : (
-                    <XCircle className="mt-0.5 size-5 shrink-0 text-down" aria-label="failed" />
+                    <IconXCircle className="mt-0.5 size-5 shrink-0 text-down" aria-label="failed" />
                   )}
                   <div className="min-w-0">
                     <div className="text-sm font-semibold">{c.label}</div>

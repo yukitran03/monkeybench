@@ -1,5 +1,5 @@
 import { Card } from "@heroui/react";
-import { Brain, ChevronRight, ExternalLink, Stamp, Target } from "lucide-react";
+import { IconChevron, IconExternal, IconMemory, IconStamp, IconTarget } from "@/components/icons";
 import Link from "next/link";
 import type { HomeView } from "@/lib/data";
 import { analystLabel, explorerTx, fmtPercentile, shortHash, utcHour } from "@/lib/format";
@@ -29,7 +29,7 @@ function CardTitle({
         className="ml-auto inline-flex items-center gap-0.5 text-xs font-semibold text-brand"
       >
         {more}
-        <ChevronRight className="size-3" aria-hidden />
+        <IconChevron className="size-3" aria-hidden />
       </Link>
     </div>
   );
@@ -54,7 +54,7 @@ export function Highlights({ home }: { home: HomeView }) {
     <div className="grid gap-4 md:grid-cols-[1.15fr_1fr_1fr]">
       <Card className="lift enter p-4 shadow-none" style={{ ["--wait" as string]: "0ms" }}>
         <CardTitle
-          icon={<Brain className="size-4" />}
+          icon={<IconMemory className="size-4" />}
           title="Does memory help?"
           href="/method#headline"
           more="Method"
@@ -119,7 +119,7 @@ export function Highlights({ home }: { home: HomeView }) {
 
       <Card className="lift enter p-4 shadow-none" style={{ ["--wait" as string]: "70ms" }}>
         <CardTitle
-          icon={<Target className="size-4" />}
+          icon={<IconTarget className="size-4" />}
           title="Beating the monkeys"
           href="/analysts"
           more="All"
@@ -151,7 +151,7 @@ export function Highlights({ home }: { home: HomeView }) {
 
       <Card className="lift enter p-4 shadow-none" style={{ ["--wait" as string]: "140ms" }}>
         <CardTitle
-          icon={<Stamp className="size-4" />}
+          icon={<IconStamp className="size-4" />}
           title="Sealed right now"
           href="/verify"
           more="Verify"
@@ -186,7 +186,7 @@ export function Highlights({ home }: { home: HomeView }) {
               >
                 <SolanaMark className="h-3.5" />
                 Memo {shortHash(home.nextSealed.memoSig)} on Solana
-                <ExternalLink className="size-3" aria-hidden />
+                <IconExternal className="size-3" aria-hidden />
               </a>
             ) : null}
           </>

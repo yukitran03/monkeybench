@@ -1,6 +1,6 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
+import { IconReplay } from "@/components/icons";
 import { useEffect, useRef, useState } from "react";
 import { dropPlan, pathTo } from "@/lib/galton";
 
@@ -262,7 +262,7 @@ export function GaltonHero({ counts, pin, illustration = false }: GaltonHeroProp
         onClick={() => setRun((r) => r + 1)}
         className="absolute top-0 right-0 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-ink-3 hover:text-ink"
       >
-        <RotateCcw className="size-3" aria-hidden /> Replay
+        <IconReplay className="size-3" aria-hidden /> Replay
       </button>
     </div>
   );

@@ -1,5 +1,5 @@
 import { PROGRAM_ID } from "@monkeybench/chain";
-import { ArrowUpRight, Bot } from "lucide-react";
+import { IconAgent, IconArrowOut } from "@/components/icons";
 import Link from "next/link";
 import type { LedgerHour } from "@/lib/data";
 import { explorerTx, shortHash, utcHour } from "@/lib/format";
@@ -105,7 +105,7 @@ export function TwoSources() {
                 className="inline-flex items-center gap-0.5 normal-case hover:text-brand"
               >
                 {shortHash(PROGRAM_ID)}
-                <ArrowUpRight className="size-3" aria-hidden />
+                <IconArrowOut className="size-3" aria-hidden />
               </a>
             </p>
             <h3 className="mt-1 text-xl text-ink">Solana decides who scored what</h3>
@@ -187,7 +187,7 @@ export function HourTimeline() {
             ) : step.by === "Solana" ? (
               <SolanaMark className="h-3" />
             ) : (
-              <Bot className="size-3.5" aria-hidden />
+              <IconAgent className="size-3.5" aria-hidden />
             )}
             {step.by}
           </p>

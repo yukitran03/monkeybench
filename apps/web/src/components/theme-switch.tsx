@@ -1,7 +1,7 @@
 "use client";
 
 import { Switch, useIsHydrated } from "@heroui/react";
-import { Moon, Sun } from "lucide-react";
+import { IconMoon, IconSun } from "@/components/icons";
 import { useTheme } from "next-themes";
 import { flushSync } from "react-dom";
 
@@ -31,9 +31,9 @@ export function ThemeSwitch() {
           <Switch.Thumb>
             <Switch.Icon>
               {isDark ? (
-                <Moon aria-hidden className="size-3" />
+                <IconMoon aria-hidden className="size-3" />
               ) : (
-                <Sun aria-hidden className="size-3" />
+                <IconSun aria-hidden className="size-3" />
               )}
             </Switch.Icon>
           </Switch.Thumb>

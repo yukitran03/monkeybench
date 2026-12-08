@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { IconExternal } from "@/components/icons";
 import Link from "next/link";
 import { Empty } from "@/components/empty";
 import { StatusChip } from "@/components/status-chip";
@@ -56,7 +56,7 @@ export default async function HoursPage() {
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 hover:text-brand"
                       >
-                        {shortHash(h.memoSig)} <ExternalLink className="size-3" aria-hidden />
+                        {shortHash(h.memoSig)} <IconExternal className="size-3" aria-hidden />
                       </a>
                     ) : (
                       "—"

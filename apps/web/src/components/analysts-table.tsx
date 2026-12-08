@@ -1,7 +1,7 @@
 "use client";
 
 import { Chip, Table } from "@heroui/react";
-import { Activity, ShieldCheck, TrendingUp } from "lucide-react";
+import { IconPulse, IconShieldCheck, IconTrendUp } from "@/components/icons";
 import Link from "next/link";
 import { analystLabel, fmtBrier, fmtPercentile } from "@/lib/format";
 import { Sparkline } from "./sparkline";
@@ -18,10 +18,10 @@ export interface AnalystRow {
   series: number[];
 }
 
-const ICON = { flow: Activity, safety: ShieldCheck, momentum: TrendingUp } as const;
+const ICON = { flow: IconPulse, safety: IconShieldCheck, momentum: IconTrendUp } as const;
 
 export function AnalystIcon({ analyst }: { analyst: string }) {
-  const Icon = ICON[analyst as keyof typeof ICON] ?? Activity;
+  const Icon = ICON[analyst as keyof typeof ICON] ?? IconPulse;
   return (
     <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
       <Icon className="size-4" aria-hidden />
