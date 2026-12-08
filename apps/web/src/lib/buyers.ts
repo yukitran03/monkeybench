@@ -74,7 +74,8 @@ export interface BuyersView {
 /** The buyers' records joined with the current period's entries on chain. */
 export async function loadBuyers(repo: Repo | null): Promise<BuyersView> {
   if (repo === null) return { summary: buyerSummary([], [], []), decisions: [], error: null };
-  const decisions = await repo.buyerDecisions({ limit: 2000 });
+  // Empty until the worker has migrated the table, rather than an error page.
+  const decisions = await repo.buyerDecisions({ limit: 2000 }).catch(() => []);
   const period = await arenaPeriod(repo);
   try {
     const reader = arenaReader(RPC_URL);

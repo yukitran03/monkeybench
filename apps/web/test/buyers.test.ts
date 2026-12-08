@@ -103,3 +103,18 @@ describe("buyerSummary", () => {
     });
   });
 });
+
+describe("loadBuyers", () => {
+  it("shows an empty record, not an error, while the decisions table is not there yet", async () => {
+    const { loadBuyers } = await import("../src/lib/buyers");
+    const repo = {
+      buyerDecisions: async () => {
+        throw new Error('relation "buyer_decisions" does not exist');
+      },
+      currentPeriod: async () => undefined,
+    } as unknown as Parameters<typeof loadBuyers>[0];
+    const view = await loadBuyers(repo);
+    expect(view.decisions).toEqual([]);
+    expect(view.summary.map((s) => s.paid)).toEqual([0, 0]);
+  });
+});
