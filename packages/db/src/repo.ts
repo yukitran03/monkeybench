@@ -82,7 +82,10 @@ export type ArenaRoundPatch = Partial<Omit<typeof arenaRounds.$inferInsert, "t" 
 export type ArenaEntryStatus = "pending" | "sealed" | "revealed" | "failed";
 export type ArenaEntry = typeof arenaEntries.$inferSelect;
 export type BuyerDecision = typeof buyerDecisions.$inferSelect;
-export type BuyerDecisionInsert = Omit<typeof buyerDecisions.$inferInsert, "decision" | "createdAt"> & {
+export type BuyerDecisionInsert = Omit<
+  typeof buyerDecisions.$inferInsert,
+  "decision" | "createdAt"
+> & {
   decision: "paid" | "refused" | "failed";
 };
 export type ArenaEntryInsert = Omit<typeof arenaEntries.$inferInsert, "status"> & {
