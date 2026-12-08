@@ -264,12 +264,17 @@ h3 {
 @keyframes mb-light {
   from {
     fill: color-mix(in oklab, var(--color-ink-3) 28%, transparent);
-    transform: scale(0.6);
+    opacity: 0.4;
   }
   to {
     fill: var(--color-brand);
-    transform: scale(1);
+    opacity: 1;
   }
+}
+/* Each head scales and moves around its own centre when the pointer pushes it. */
+.mb-head {
+  transform-box: fill-box;
+  transform-origin: center;
 }
 .mb-walker {
   offset-rotate: 0deg;

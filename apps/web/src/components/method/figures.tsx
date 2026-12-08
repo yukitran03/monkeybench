@@ -68,10 +68,115 @@ function useCount(to: number, ms: number, start: boolean): number {
 const COLS = 40;
 const CELL = 14;
 const GRID_MS = 2600;
+/** How far the pointer reaches, in grid units (a cell is 14), and how hard it pushes. */
+const REACH = 64;
+const PUSH = 11;
+const GROW = 0.7;
+const WAKE = "#8a5a2b";
+
+/**
+ * Moves each head toward where the pointer pushes it, on a spring: near the pointer the heads
+ * grow and step aside, and the grey ones (monkeys the team did not beat) wake up brown. It writes
+ * to the DOM directly, frame by frame, so 1,000 heads stay smooth without React redrawing them.
+ */
+function usePointerField(
+  svgRef: React.RefObject<SVGSVGElement | null>,
+  heads: React.RefObject<(SVGUseElement | null)[]>,
+  lit: (i: number) => boolean,
+  total: number,
+) {
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (svg === null || reducedMotion()) return;
+    const n = total;
+    const x = new Float32Array(n),
+      y = new Float32Array(n),
+      sc = new Float32Array(n).fill(1);
+    const vx = new Float32Array(n),
+      vy = new Float32Array(n),
+      vs = new Float32Array(n);
+    const woke = new Uint8Array(n);
+    let px = -1e4,
+      py = -1e4,
+      raf = 0,
+      running = false;
+
+    const frame = () => {
+      let moving = false;
+      for (let i = 0; i < n; i++) {
+        const cx = (i % COLS) * CELL + CELL / 2;
+        const cy = Math.floor(i / COLS) * CELL + CELL / 2;
+        const dx = cx - px,
+          dy = cy - py;
+        const d = Math.hypot(dx, dy);
+        let tx = 0,
+          ty = 0,
+          ts = 1;
+        if (d < REACH) {
+          const k = (1 - d / REACH) ** 2;
+          tx = d > 0 ? (dx / d) * PUSH * k : 0;
+          ty = d > 0 ? (dy / d) * PUSH * k : 0;
+          ts = 1 + GROW * k;
+        }
+        vx[i] = (vx[i]! + (tx - x[i]!) * 0.18) * 0.72;
+        vy[i] = (vy[i]! + (ty - y[i]!) * 0.18) * 0.72;
+        vs[i] = (vs[i]! + (ts - sc[i]!) * 0.18) * 0.72;
+        const still =
+          Math.abs(vx[i]!) < 0.01 &&
+          Math.abs(vy[i]!) < 0.01 &&
+          Math.abs(vs[i]!) < 0.001 &&
+          Math.abs(tx - x[i]!) < 0.02 &&
+          Math.abs(ty - y[i]!) < 0.02 &&
+          Math.abs(ts - sc[i]!) < 0.002;
+        const el = heads.current[i];
+        if (!still) {
+          moving = true;
+          x[i] = x[i]! + vx[i]!;
+          y[i] = y[i]! + vy[i]!;
+          sc[i] = sc[i]! + vs[i]!;
+          if (el)
+            el.style.transform = `translate(${x[i]!.toFixed(2)}px, ${y[i]!.toFixed(2)}px) scale(${sc[i]!.toFixed(3)})`;
+        }
+        const wake = d < REACH * 0.8 && !lit(i);
+        if (el && wake !== (woke[i] === 1)) {
+          woke[i] = wake ? 1 : 0;
+          el.style.fill = wake ? WAKE : "";
+        }
+      }
+      if (moving) raf = requestAnimationFrame(frame);
+      else running = false;
+    };
+    const kick = () => {
+      if (!running) {
+        running = true;
+        raf = requestAnimationFrame(frame);
+      }
+    };
+    const move = (e: PointerEvent) => {
+      const r = svg.getBoundingClientRect();
+      const vb = svg.viewBox.baseVal;
+      px = ((e.clientX - r.left) / r.width) * vb.width;
+      py = ((e.clientY - r.top) / r.height) * vb.height;
+      kick();
+    };
+    const leave = () => {
+      px = -1e4;
+      py = -1e4;
+      kick();
+    };
+    svg.addEventListener("pointermove", move);
+    svg.addEventListener("pointerleave", leave);
+    return () => {
+      svg.removeEventListener("pointermove", move);
+      svg.removeEventListener("pointerleave", leave);
+      cancelAnimationFrame(raf);
+    };
+  }, [svgRef, heads, lit, total]);
+}
 
 /**
  * 1,000 monkeys as a field of small heads. The ones the team beats light up green, in a shuffled
- * order, while the count runs up to the total.
+ * order, while the count runs up to the total. Point at the field and the monkeys move.
  */
 export function MonkeyGrid({
   order,
@@ -83,15 +188,20 @@ export function MonkeyGrid({
   total: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const heads = useRef<(SVGUseElement | null)[]>([]);
   const on = useOnScreen(ref);
   const count = useCount(beaten, GRID_MS, on);
-  const rank = new Map(order.slice(0, beaten).map((cell, i) => [cell, i]));
+  const [rank] = useState(() => new Map(order.slice(0, beaten).map((cell, i) => [cell, i])));
+  const [lit] = useState(() => (i: number) => rank.has(i));
+  usePointerField(svgRef, heads, lit, total);
   const rows = Math.ceil(total / COLS);
   return (
     <div ref={ref} className={on ? "is-on" : ""}>
       <svg
+        ref={svgRef}
         viewBox={`0 0 ${COLS * CELL} ${rows * CELL}`}
-        className="h-auto w-full"
+        className="h-auto w-full cursor-crosshair overflow-visible"
         role="img"
         aria-label={`${beaten} of ${total} monkeys beaten`}
       >
@@ -108,19 +218,20 @@ export function MonkeyGrid({
           return (
             <use
               key={i}
+              ref={(el) => {
+                heads.current[i] = el;
+              }}
               href="#mb-monkey-head"
               x={(i % COLS) * CELL}
               y={Math.floor(i / COLS) * CELL}
               width={CELL}
               height={CELL}
-              className={`mb-light ${r === undefined ? "" : "lit"}`}
+              className={`mb-head mb-light ${r === undefined ? "" : "lit"}`}
               style={
                 r === undefined
                   ? undefined
                   : ({
                       ["--wait" as string]: `${Math.round((r / beaten) * GRID_MS)}ms`,
-                      transformBox: "fill-box",
-                      transformOrigin: "center",
                     } as React.CSSProperties)
               }
             />
@@ -130,6 +241,7 @@ export function MonkeyGrid({
       <p className="mt-3 font-mono text-sm text-ink-2" aria-hidden>
         <span className="text-2xl font-semibold text-brand tabular-nums">{count}</span> of{" "}
         {total.toLocaleString("en-US")} monkeys beaten
+        <span className="ml-3 text-xs text-ink-3">point at them</span>
       </p>
     </div>
   );
