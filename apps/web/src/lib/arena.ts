@@ -15,6 +15,7 @@ import {
   type ScorecardAccount,
 } from "@monkeybench/chain";
 import { getBase58Decoder, type Address } from "@solana/kit";
+import { HOUSE_WALLETS } from "./house";
 import { TIER, verdict, type Verdict } from "./verdict";
 import { rpc } from "./verify";
 
@@ -32,13 +33,15 @@ export interface ArenaReader {
   outcomesMany(ts: readonly number[]): Promise<Map<number, OutcomesAccount>>;
   /** Every hour that had a Round. */
   roundTimes(): Promise<number[]>;
+  /** The wallets of Monkeybench's own teams. */
+  house: ReadonlySet<string>;
 }
 
 export interface AgentRow {
   name: string;
   wallet: string;
   entrant: string;
-  /** A house variant (named mb-…), run by Monkeybench under the same rules. */
+  /** One of Monkeybench's own teams (by wallet), run under the same rules as anyone's. */
   house: boolean;
   hours: number;
   calls: number;
@@ -80,6 +83,7 @@ function rowFor(
   card: ScorecardAccount,
   roundTimes: readonly number[],
   nowSec: number,
+  house: boolean,
 ): AgentRow {
   const { brier, percentile } = cardView(card);
   const entered = card.hours + card.missedHours;
@@ -90,7 +94,7 @@ function rowFor(
     name: team.name,
     wallet: team.authority,
     entrant: team.address,
-    house: team.name.startsWith("mb-"),
+    house,
     hours: card.hours,
     calls: card.calls,
     missedHours: card.missedHours,
@@ -122,7 +126,8 @@ export async function leaderboard(
   const rows: AgentRow[] = [];
   for (const card of cards) {
     const team = byAddress.get(card.entrant);
-    if (team !== undefined) rows.push(rowFor(team, card, roundTimes, nowSec));
+    if (team !== undefined)
+      rows.push(rowFor(team, card, roundTimes, nowSec, reader.house.has(team.authority)));
   }
   return rows.sort(
     (a, b) =>
@@ -179,7 +184,7 @@ export async function agentCard(
     forfeited: entry.forfeited,
     recheck: recheck(entry, outcomes.get(entry.t) ?? null),
   }));
-  return { row: rowFor(team, card, roundTimes, nowSec), hours };
+  return { row: rowFor(team, card, roundTimes, nowSec, reader.house.has(team.authority)), hours };
 }
 
 export interface LastHour {
@@ -209,7 +214,7 @@ export async function lastHour(reader: ArenaReader, period: string): Promise<Las
         {
           name: team.name,
           wallet: team.authority,
-          house: team.name.startsWith("mb-"),
+          house: reader.house.has(team.authority),
           monkeysWorse: e.monkeysWorseHour,
           scored: e.scored,
           forfeited: e.forfeited,
@@ -265,6 +270,7 @@ const OUTCOMES = new Map<number, OutcomesAccount>();
 /** Reads the arena straight from a Solana RPC. */
 export function arenaReader(rpcUrl: string): ArenaReader {
   return {
+    house: HOUSE_WALLETS,
     async scorecards(period) {
       const found = await programAccounts(rpcUrl, 8120, ACCOUNT.Scorecard, [
         { memcmp: { offset: 8064, bytes: period } },

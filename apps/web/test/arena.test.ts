@@ -111,12 +111,13 @@ function reader(over: Partial<ArenaReader> = {}): ArenaReader {
     ],
     outcomesMany: async (ts) => new Map(ts.map((t) => [t, outcomes])),
     roundTimes: async () => Array.from({ length: 10 }, (_, i) => T + 3600 * i),
+    house: new Set(["WalletA"]),
     ...over,
   };
 }
 
 describe("leaderboard", () => {
-  it("ranks by percentile, then by hours, and marks house teams by the mb- prefix", async () => {
+  it("ranks by percentile, then by hours, and marks house teams", async () => {
     const rows = await leaderboard(reader(), PERIOD, T + 4 * 3600 + 3900);
     expect(rows.map((r) => [r.name, r.house])).toEqual([
       ["mb-flow+mem", true],
@@ -155,6 +156,22 @@ describe("leaderboard", () => {
       ["example-momentum", "early"],
       ["outside-bot", "incomplete"],
     ]);
+  });
+
+  it("marks a team house by its wallet, not by an mb- name anyone can register", async () => {
+    const rows = await leaderboard(
+      reader({
+        entrants: async () => [
+          { address: "EntA", authority: "WalletA", name: "mb-flow+mem" },
+          { address: "EntB", authority: "WalletB", name: "mb-safety+mem" },
+          { address: "EntC", authority: "WalletC", name: "example-momentum" },
+        ],
+      }),
+      PERIOD,
+      T + 4 * 3600 + 3900,
+    );
+    expect(rows.find((r) => r.wallet === "WalletB")?.house).toBe(false);
+    expect(rows.find((r) => r.wallet === "WalletA")?.house).toBe(true);
   });
 
   it("measures coverage as hours entered over the rounds since the team's first hour", async () => {
