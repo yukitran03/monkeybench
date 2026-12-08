@@ -1,6 +1,9 @@
 // The jungle around the arena: lianas, vines that hang from them, and the things that hang from
 // the vines (our monkey, a banana). Decoration only: hidden from screen readers, and still for
-// people who ask for less motion.
+// people who ask for less motion. In Christmas mode the bare vines carry baubles and the monkey
+// wears a hat.
+
+import { Mark } from "./mark";
 
 /** A banana, drawn in colour. Size it with a class. */
 export function Banana({ className = "size-8" }: { className?: string }) {
@@ -27,6 +30,32 @@ export function Banana({ className = "size-8" }: { className?: string }) {
   );
 }
 
+const BAUBLES = ["#E0464B", "#F5CF5A", "#4C8FC6", "#E6EEF3"];
+
+/** A Christmas bauble, for the end of a vine. Shown only in Christmas mode. */
+export function Bauble({ color, className = "" }: { color: string; className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 20 26"
+      aria-hidden
+      focusable="false"
+      className={`xmas-only -mt-0.5 h-[26px] w-5 ${className}`}
+    >
+      <rect x="7" y="2" width="6" height="4.5" rx="1" fill="#D9B24A" />
+      <circle cx="10" cy="16" r="9" fill={color} />
+      <ellipse
+        cx="6.8"
+        cy="12.6"
+        rx="2.6"
+        ry="1.7"
+        fill="#fff"
+        opacity="0.5"
+        transform="rotate(-30 6.8 12.6)"
+      />
+    </svg>
+  );
+}
+
 /** A vine hanging straight down, `length` pixels long. */
 function Vine({ length }: { length: number }) {
   return <span className="mb-vine-y block w-4 bg-brand/55" style={{ height: length }} />;
@@ -49,7 +78,7 @@ export function Canopy({ drops, className = "" }: { drops: Drop[]; className?: s
   return (
     <div aria-hidden className={`pointer-events-none relative ${className}`}>
       <span className="mb-vine absolute inset-x-0 top-0 h-4 bg-brand/45" />
-      {drops.map((d) => (
+      {drops.map((d, i) => (
         <span
           key={d.at}
           className="mb-swing absolute top-2 flex -translate-x-1/2 flex-col items-center"
@@ -57,10 +86,12 @@ export function Canopy({ drops, className = "" }: { drops: Drop[]; className?: s
         >
           <Vine length={d.length} />
           {d.holds === "monkey" ? (
-            <img src="/brand/mark.svg" alt="" className="-mt-1 size-10" />
+            <Mark className="-mt-1 size-10" />
           ) : d.holds === "banana" ? (
             <Banana className="-mt-1 size-8 -rotate-[16deg]" />
-          ) : null}
+          ) : (
+            <Bauble color={BAUBLES[i % BAUBLES.length] ?? "#E0464B"} />
+          )}
         </span>
       ))}
     </div>

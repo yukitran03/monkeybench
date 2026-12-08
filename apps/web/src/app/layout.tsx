@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Acme, Eczar, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { Snow } from "@/components/christmas";
 import { Providers } from "@/components/providers";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { siteMetadata } from "@/lib/site";
+import { XMAS_SCRIPT } from "@/lib/xmas";
 import "./globals.css";
 
 // IBM Plex: one family for words, tables and hashes, with even tabular figures.
@@ -32,11 +34,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${sans.variable} ${mono.variable} ${display.variable} ${wordmark.variable}`}
     >
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
+        {/* Christmas mode, if the reader chose it, before anything paints (see lib/xmas.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: XMAS_SCRIPT }} />
         <Providers>
           <SiteHeader />
           <main className="mx-auto max-w-7xl px-6">{children}</main>
           <SiteFooter />
         </Providers>
+        <Snow />
       </body>
     </html>
   );

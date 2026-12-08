@@ -9,6 +9,7 @@ import {
   IconStamp,
 } from "@/components/icons";
 import type { SealPart, SealPartKey } from "@/lib/method-demo";
+import { Mark } from "@/components/mark";
 
 /** A formula set apart, with what each symbol means. */
 export function Formula({
@@ -102,7 +103,7 @@ export function HourWalk() {
     <div>
       <div aria-hidden className="relative hidden h-12 sm:block">
         <span className="mb-walker absolute bottom-1 -translate-x-1/2">
-          <img src="/brand/mark.svg" alt="" className="mb-hop block size-10" />
+          <Mark className="mb-hop size-10" />
         </span>
       </div>
       <ol className="relative grid gap-5 sm:grid-cols-6 sm:gap-0">

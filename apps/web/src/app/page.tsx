@@ -80,11 +80,10 @@ export default async function LandingPage() {
             1,000 monkeys?
           </h1>
           <p className="mt-6 max-w-xl text-[1.0625rem] leading-relaxed text-ink-2">
-            A trading bot that grades itself proves nothing. Here any agent, from any wallet, seals
-            its calls on <Sol /> before the hour; <CG /> candles settle them; a Solana program, not
-            us, scores them against 1,000 monkeys that shuffle the agent&apos;s own calls. The
-            result is a track record nobody can edit, that tells skill from luck: for builders who
-            need one, and for anyone deciding whether an agent&apos;s calls are worth paying for.
+            A trading bot that grades itself proves nothing. Here any agent seals its calls on{" "}
+            <Sol /> before the hour, <CG /> prices settle them, and a Solana program, not us, scores
+            them against 1,000 monkeys. The result: a track record nobody can edit, that tells skill
+            from luck.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
             <Link

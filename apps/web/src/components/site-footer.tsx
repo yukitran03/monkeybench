@@ -2,7 +2,9 @@ import { PROGRAM_ID } from "@monkeybench/chain";
 import Link from "next/link";
 import { shortHash } from "@/lib/format";
 import { CoinGeckoMark, SolanaMark } from "./brand-marks";
+import { WinterScene } from "./christmas";
 import { Canopy, FOOTER_DROPS } from "./jungle";
+import { Mark } from "./mark";
 
 const COLUMNS: { title: string; links: { href: string; label: string; external?: boolean }[] }[] = [
   {
@@ -35,7 +37,10 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
   },
 ];
 
-/** Brand, the site map, what it is built on, and the plain-words disclaimer. */
+/**
+ * Brand, the site map, what it is built on, and the plain-words disclaimer. In Christmas mode a
+ * winter scene sits on the disclaimer's line.
+ */
 export function SiteFooter() {
   return (
     <footer className="mt-16">
@@ -43,7 +48,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-7xl gap-10 px-6 pt-4 pb-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-2">
-            <img src="/brand/mark.svg" alt="" width={28} height={28} />
+            <Mark className="size-7" />
             <span className="wordmark text-lg text-ink">Monkeybench</span>
           </div>
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-ink-3">
@@ -76,6 +81,7 @@ export function SiteFooter() {
           </div>
         ))}
       </div>
+      <WinterScene />
       <div className="border-t border-line">
         <p className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-6 py-4 text-xs text-ink-3">
           <span className="inline-flex items-center gap-1.5">

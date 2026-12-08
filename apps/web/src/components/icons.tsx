@@ -292,3 +292,11 @@ export const IconCoins = (p: IconProps) => (
     <path d="M14.3 8.54A5.5 5.5 0 1 1 9.69 15.46" />
   </Svg>
 );
+
+export const IconTree = (p: IconProps) => (
+  <Svg {...p}>
+    <Tint d="M12 3l5 6h-2.5l4.5 5.5h-3l3.5 5h-15l3.5-5h-3L9.5 9H7z" />
+    <path d="M12 3l5 6h-2.5l4.5 5.5h-3l3.5 5h-15l3.5-5h-3L9.5 9H7z" />
+    <path d="M12 19.5V22" />
+  </Svg>
+);

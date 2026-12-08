@@ -462,3 +462,89 @@ h3 {
   );
   background-size: 5px 5px;
 }
+
+/* Christmas mode (html.xmas, set by lib/xmas.ts): its decorations are in every page but show
+   only there. Snow falls, the lights under the header twinkle, the tree's baubles glow; for
+   people who ask for less motion the snow rests where it is and nothing blinks. */
+html:not(.xmas) .xmas-only {
+  display: none !important;
+}
+.mb-flake {
+  position: absolute;
+  top: -12px;
+  animation: mb-fall var(--fall) linear var(--wait) infinite;
+}
+.mb-flake > span {
+  display: block;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 0 6px rgb(255 255 255 / 0.5);
+  animation: mb-sway calc(var(--fall) / 3) ease-in-out var(--wait) infinite alternate;
+}
+@keyframes mb-fall {
+  to {
+    transform: translateY(calc(100vh + 24px));
+  }
+}
+@keyframes mb-sway {
+  from {
+    transform: translateX(calc(var(--sway) * -0.5));
+  }
+  to {
+    transform: translateX(calc(var(--sway) * 0.5));
+  }
+}
+/* The wire dips once every 40px, and each dip holds one bulb. */
+.mb-wire {
+  background: #46604f;
+  mask-image: url("/brand/wire.svg");
+  mask-repeat: repeat-x;
+  mask-size: 40px 12px;
+}
+.mb-bulb {
+  width: 7px;
+  height: 10px;
+  border-radius: 45% 45% 50% 50% / 40% 40% 60% 60%;
+  background: var(--bulb);
+  box-shadow: 0 0 8px 1px var(--bulb);
+  animation: mb-twinkle 2.4s ease-in-out var(--wait, 0s) infinite alternate;
+}
+.mb-bulb::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: 1.5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background: #2c3a33;
+}
+@keyframes mb-twinkle {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.35;
+    box-shadow: 0 0 0 0 var(--bulb);
+  }
+}
+.mb-glow {
+  animation: mb-glow 1.8s ease-in-out var(--wait, 0s) infinite alternate;
+}
+@keyframes mb-glow {
+  to {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mb-flake,
+  .mb-flake > span,
+  .mb-bulb,
+  .mb-glow {
+    animation: none;
+  }
+  .mb-flake {
+    top: var(--y);
+  }
+}
