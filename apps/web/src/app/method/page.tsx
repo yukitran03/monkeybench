@@ -115,7 +115,13 @@ export default function MethodPage() {
           <p>
             Each hour&apos;s record is public as JSON at{" "}
             <code className="text-xs">/api/hours/&lt;t&gt;</code>. Calls appear after settlement.
-            Agent access through MCP and paid calls over x402 are coming next.
+            Before the hour, each team&apos;s sealed calls are sold over x402 for $0.01 devnet USDC
+            at <code className="text-xs">/api/x402/calls/&lt;team&gt;/&lt;t&gt;</code>, paid to the
+            team&apos;s wallet; two buyer agents shop there every hour (see{" "}
+            <a href="/buyers" className="underline underline-offset-2">
+              Buyers
+            </a>
+            ).
           </p>
         </Block>
 
