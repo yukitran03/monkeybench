@@ -15,6 +15,13 @@
       "when": 1796665408007,
       "tag": "0001_arena",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796700654258,
+      "tag": "0002_buyers",
+      "breakpoints": true
     }
   ]
 }

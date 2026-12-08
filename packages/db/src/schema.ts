@@ -136,3 +136,21 @@ export const arenaEntries = pgTable(
   },
   (table) => [primaryKey({ columns: [table.t, table.team] })],
 );
+
+/** What a buyer agent did with a team's calls for an hour: paid over x402, refused, or failed. */
+export const buyerDecisions = pgTable(
+  "buyer_decisions",
+  {
+    t: epoch("t").notNull(),
+    buyer: text("buyer").notNull(),
+    team: text("team").notNull(),
+    decision: text("decision").notNull(),
+    reason: text("reason"),
+    amountUsdc: text("amount_usdc"),
+    txSig: text("tx_sig"),
+    /** Whether the bought calls hash to the team's seal on chain; null when nothing was bought. */
+    verified: boolean("verified"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.t, table.buyer, table.team] })],
+);
