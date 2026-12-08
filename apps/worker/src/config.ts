@@ -7,6 +7,8 @@ const schema = z.object({
   COMMITTER_SECRET: z.string().min(1).optional(),
   DATABASE_URL: z.string().min(1),
   PORT: z.coerce.number().int().positive().default(8080),
+  /** Where the teams' calls are sold over x402 (the web). */
+  X402_SELLER_URL: z.url().default("https://monkeybenchweb-production.up.railway.app"),
 });
 
 export type Config = z.infer<typeof schema>;

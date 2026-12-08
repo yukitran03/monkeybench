@@ -93,6 +93,15 @@ export interface Solana {
   forfeit(input: { seal: string; entrant: string; period: string; t: number }): Promise<string>;
 }
 
+/**
+ * Pays for a URL over x402 from a buyer's wallet. Returns the body and the settlement
+ * transaction; throws when the payment or the paid request fails.
+ */
+export type PayFn = (
+  buyer: "skeptic" | "naive",
+  url: string,
+) => Promise<{ body: unknown; txSig: string }>;
+
 /** Everything a worker step needs. */
 export interface Ctx {
   cfg: Config;
@@ -101,4 +110,6 @@ export interface Ctx {
   provider: Provider;
   solana: Solana;
   clock: Clock;
+  /** The buyers' x402 payments; null when there is no committer key to derive their wallets. */
+  pay: PayFn | null;
 }

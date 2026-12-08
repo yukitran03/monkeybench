@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { Repo } from "@monkeybench/db";
 import { getBase58Decoder } from "@solana/kit";
 import type { CgResponse, CoinGecko } from "../src/coingecko";
-import type { Ctx, OpenPeriodInput, PeriodRef, Provider, Solana } from "../src/ctx";
+import type { Ctx, OpenPeriodInput, PayFn, PeriodRef, Provider, Solana } from "../src/ctx";
 
 /** CoinGecko stand-in: answers from a path → JSON map, 404 otherwise, and records every path. */
 export function fakeCoinGecko(routes: Record<string, unknown>, failing: Set<string> = new Set()) {
@@ -185,6 +185,7 @@ export function testCtx(opts: {
   provider?: Provider;
   solana?: Solana;
   nowSec: number | (() => number);
+  pay?: PayFn;
 }): Ctx {
   const now = opts.nowSec;
   return {
@@ -193,11 +194,13 @@ export function testCtx(opts: {
       DATABASE_URL: "test",
       SOLANA_RPC_URL: "https://api.devnet.solana.com",
       PORT: 0,
+      X402_SELLER_URL: "https://seller.test",
     },
     cg: opts.cg ?? fakeCoinGecko({}),
     repo: opts.repo,
     provider: opts.provider ?? unusedProvider,
     solana: opts.solana ?? unusedSolana,
     clock: { nowSec: typeof now === "function" ? now : () => now },
+    pay: opts.pay ?? null,
   };
 }
