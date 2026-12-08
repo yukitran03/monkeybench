@@ -2,6 +2,7 @@ import { PROGRAM_ID } from "@monkeybench/chain";
 import Link from "next/link";
 import { shortHash } from "@/lib/format";
 import { CoinGeckoMark, SolanaMark } from "./brand-marks";
+import { Canopy, FOOTER_DROPS } from "./jungle";
 
 const COLUMNS: { title: string; links: { href: string; label: string; external?: boolean }[] }[] = [
   {
@@ -37,8 +38,9 @@ const COLUMNS: { title: string; links: { href: string; label: string; external?:
 /** Brand, the site map, what it is built on, and the plain-words disclaimer. */
 export function SiteFooter() {
   return (
-    <footer className="mt-16 border-t border-line">
-      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+    <footer className="mt-16">
+      <Canopy drops={FOOTER_DROPS} className="h-24" />
+      <div className="mx-auto grid max-w-7xl gap-10 px-6 pt-4 pb-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-2">
             <img src="/brand/mark.svg" alt="" width={28} height={28} />

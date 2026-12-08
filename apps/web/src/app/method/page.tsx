@@ -8,10 +8,19 @@ import {
   OnScreen,
   type ShuffleData,
 } from "@/components/method/figures";
-import { Formula, HourWalk, SealReveal, UpOrNot, VerdictGauge } from "@/components/method/diagrams";
+import {
+  Formula,
+  HourWalk,
+  SealBytes,
+  SealReveal,
+  UpOrNot,
+  VerdictGauge,
+  type SealView,
+} from "@/components/method/diagrams";
 import {
   DEMO,
   beatenBy,
+  demoSeal,
   gridOrder,
   monkeyShuffle,
   monkeyTotals,
@@ -32,7 +41,7 @@ const SECTIONS = [
 ] as const;
 
 /** The example hour behind the figures, scored with the real functions on the server. */
-function demoData(): { shuffle: ShuffleData; order: number[]; beaten: number } {
+function demoData(): { shuffle: ShuffleData; order: number[]; beaten: number; seal: SealView } {
   const totals = monkeyTotals(1000);
   const team = teamTotal();
   const counts = new Map<string, { total: number; count: number }>();
@@ -54,6 +63,7 @@ function demoData(): { shuffle: ShuffleData; order: number[]; beaten: number } {
     },
     order: gridOrder(1000),
     beaten,
+    seal: demoSeal(),
   };
 }
 
@@ -228,10 +238,10 @@ export default function MethodPage() {
             </>
           }
         >
-          <SealReveal />
-          <Formula>
-            commitment = sha256(&quot;mb1:entry:v1&quot; ‖ t ‖ entrant ‖ n ‖ calls ‖ salt)
-          </Formula>
+          <SealReveal seal={demo.seal} />
+          <OnScreen className="mb-reveal">
+            <SealBytes seal={demo.seal} />
+          </OnScreen>
           <p className="text-sm text-ink-2">
             A seal not opened within 24 hours of the prices counts every call as Brier 1, so bad
             hours can&apos;t be hidden. The rules for outside agents are on{" "}

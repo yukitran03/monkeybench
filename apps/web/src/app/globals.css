@@ -51,6 +51,8 @@
   --mb-header: rgb(255 255 255 / 0.85);
   --mb-dot: #9db3a6;
   --mb-badge-ink: #0b6e41;
+  --mb-banana: #f2c230;
+  --mb-bark: #7a4a2b;
 }
 
 .dark,
@@ -96,6 +98,8 @@
   --mb-header: rgb(10 17 13 / 0.85);
   --mb-dot: #4d6457;
   --mb-badge-ink: #ffffff;
+  --mb-banana: #f5cf5a;
+  --mb-bark: #a0673f;
 }
 
 @theme inline {
@@ -114,6 +118,8 @@
   --color-up: var(--mb-up);
   --color-down: var(--mb-down);
   --color-warn-ink: var(--mb-warn-ink);
+  --color-banana: var(--mb-banana);
+  --color-bark: var(--mb-bark);
   --color-header: var(--mb-header);
 }
 
@@ -276,34 +282,113 @@ h3 {
   transform-box: fill-box;
   transform-origin: center;
 }
+/* The hour as a vine: the monkey hops from stop to stop, 2 s each, and the stop it sits on
+   lights up (.mb-stop-lit, delayed 2 s per stop, so the two stay in step). */
+.mb-vine,
+.mb-vine-y {
+  mask-image: url("/brand/vine.svg");
+  mask-repeat: repeat-x;
+  mask-size: 48px 16px;
+}
+.mb-vine-y {
+  mask-image: url("/brand/vine-v.svg");
+  mask-repeat: repeat-y;
+  mask-size: 16px 48px;
+}
 .mb-walker {
-  offset-rotate: 0deg;
+  left: 8.333%;
   animation: mb-walk 12s ease-in-out infinite;
 }
 @keyframes mb-walk {
-  0%,
-  6% {
-    left: 5px;
+  0% {
+    left: 8.333%;
+    opacity: 0;
   }
-  16%,
-  22% {
-    left: calc(16.667% + 5px);
+  3% {
+    opacity: 1;
   }
-  32%,
-  38% {
-    left: calc(33.333% + 5px);
+  10% {
+    left: 8.333%;
   }
-  48%,
-  54% {
-    left: calc(50% + 5px);
+  16.667%,
+  26.667% {
+    left: 25%;
   }
-  64%,
-  70% {
-    left: calc(66.667% + 5px);
+  33.333%,
+  43.333% {
+    left: 41.667%;
   }
-  86%,
+  50%,
+  60% {
+    left: 58.333%;
+  }
+  66.667%,
+  76.667% {
+    left: 75%;
+  }
+  83.333%,
+  93.333% {
+    left: 91.667%;
+    opacity: 1;
+  }
+  99%,
   100% {
-    left: calc(83.333% + 5px);
+    left: 91.667%;
+    opacity: 0;
+  }
+}
+.mb-hop {
+  animation: mb-hop 2s ease-in-out infinite;
+}
+@keyframes mb-hop {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  80% {
+    transform: translateY(-9px) rotate(-8deg);
+  }
+}
+.mb-stop-lit {
+  opacity: 0;
+  animation: mb-stop-lit 12s ease-in-out var(--wait, 0s) infinite;
+}
+@keyframes mb-stop-lit {
+  0%,
+  14%,
+  100% {
+    opacity: 0;
+  }
+  2%,
+  10% {
+    opacity: 1;
+  }
+}
+/* A piece of a figure that arrives in turn once the figure is on screen. */
+.mb-reveal:not(.is-on) .mb-pop {
+  opacity: 0;
+}
+.is-on .mb-pop {
+  animation: mb-pop 420ms var(--mb-glide) var(--wait, 0ms) backwards;
+}
+@keyframes mb-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/* Something hanging from a vine, swinging a little around the top. */
+.mb-swing {
+  transform-origin: top center;
+  animation: mb-swing 5s ease-in-out var(--wait, 0s) infinite alternate;
+}
+@keyframes mb-swing {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg);
   }
 }
 .mb-draw {
@@ -345,9 +430,20 @@ h3 {
   .mb-light.lit {
     fill: var(--color-brand);
   }
-  .mb-walker {
+  .mb-walker,
+  .mb-hop,
+  .mb-swing {
     animation: none;
-    left: 5px;
+  }
+  .mb-stop-lit {
+    animation: none;
+    opacity: 0;
+  }
+  .mb-reveal:not(.is-on) .mb-pop {
+    opacity: 1;
+  }
+  .is-on .mb-pop {
+    animation: none;
   }
   .mb-draw {
     stroke-dasharray: none;
@@ -357,4 +453,12 @@ h3 {
   .mb-step {
     animation: none;
   }
+}
+/* Random bytes, drawn as noise. */
+.mb-noise {
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--color-ink-3) 60%, transparent) 0.9px,
+    transparent 1.1px
+  );
+  background-size: 5px 5px;
 }

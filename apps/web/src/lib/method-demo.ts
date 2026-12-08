@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { brier, costThreshold, monkeySeed, permute } from "@monkeybench/core";
+import { getAddressDecoder, getAddressEncoder, type Address } from "@solana/kit";
 
 /**
  * A made-up hour for the method page's figures, scored with the real functions. The team gives
@@ -53,4 +55,46 @@ export function gridOrder(n: number): number[] {
     Array.from({ length: n }, (_, i) => i),
     SEED,
   );
+}
+
+export type SealPartKey = "tag" | "t" | "entrant" | "n" | "calls" | "salt";
+export type SealPart = { key: SealPartKey; size: number; hex: string };
+
+const sha256 = (data: string | Uint8Array) => createHash("sha256").update(data).digest();
+const hexOf = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
+
+/**
+ * The demo team's seal for the demo hour, piece by piece: the bytes that go into
+ * sha256("mb1:entry:v1" ‖ t ‖ entrant ‖ n ‖ calls ‖ salt), and the hash itself. The wallet and
+ * the salt are made up from fixed strings, so the figure never changes.
+ */
+export function demoSeal(): {
+  t: number;
+  entrant: Address;
+  ps: number[];
+  parts: SealPart[];
+  commitment: string;
+} {
+  const t = 1_796_713_200; // 2026-12-08 07:00 UTC
+  const entrant = getAddressDecoder().decode(sha256("monkeybench-method-demo:wallet"));
+  const ps = DEMO.tokens.map((tok) => Math.round(tok.p * 10_000));
+  const tBytes = Buffer.alloc(8);
+  tBytes.writeBigInt64LE(BigInt(t));
+  const calls = Buffer.alloc(2 * ps.length);
+  ps.forEach((p, i) => calls.writeUInt16LE(p, 2 * i));
+  const bytes: [SealPartKey, Uint8Array][] = [
+    ["tag", new TextEncoder().encode("mb1:entry:v1")],
+    ["t", tBytes],
+    ["entrant", Uint8Array.from(getAddressEncoder().encode(entrant))],
+    ["n", Uint8Array.of(ps.length)],
+    ["calls", calls],
+    ["salt", sha256("monkeybench-method-demo:salt")],
+  ];
+  return {
+    t,
+    entrant,
+    ps,
+    parts: bytes.map(([key, b]) => ({ key, size: b.length, hex: hexOf(b) })),
+    commitment: hexOf(sha256(Buffer.concat(bytes.map(([, b]) => b)))),
+  };
 }

@@ -253,3 +253,42 @@ export const IconSealedDoc = (p: IconProps) => (
     <path d="M11 18l-1 2.5M13 18l1 2.5" />
   </Svg>
 );
+
+/** A banana: what every monkey is after. */
+export const IconBanana = (p: IconProps) => (
+  <Svg {...p}>
+    <Tint d="M15.5 4.5C17.6 8.2 17.3 12.8 14.3 16 11.7 18.8 8 19.9 4.7 19.4c-.6-.1-.6-.9 0-1.1 3-1 5.6-2.9 7.3-5.6 1.6-2.5 2.2-5.3 1.9-7.9z" />
+    <path d="M15.5 4.5C17.6 8.2 17.3 12.8 14.3 16 11.7 18.8 8 19.9 4.7 19.4c-.6-.1-.6-.9 0-1.1 3-1 5.6-2.9 7.3-5.6 1.6-2.5 2.2-5.3 1.9-7.9z" />
+    <path d="M13.9 4.8l.3-1.9 1.6.3-.3 1.3M15.4 8.8c.1 2.9-1.3 5.6-3.9 7.6" />
+  </Svg>
+);
+
+/** Two 1-minute candles: the prices an hour is settled on. */
+export const IconCandles = (p: IconProps) => (
+  <Svg {...p}>
+    <Tint d="M7 6h4a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z" />
+    <rect x="6" y="6" width="6" height="9" rx="1" />
+    <rect x="14" y="9" width="5" height="7" rx="1" />
+    <path d="M9 3v3M9 15v5M16.5 5.5V9M16.5 16v4" />
+  </Svg>
+);
+
+/** A shopping cart: the buyers. */
+export const IconCart = (p: IconProps) => (
+  <Svg {...p}>
+    <Tint d="M6.1 8h14.4l-1.8 6.3a1.5 1.5 0 0 1-1.5 1.1H8.8a1.5 1.5 0 0 1-1.5-1.2z" />
+    <path d="M3 4h2.2l2.1 10.2a1.5 1.5 0 0 0 1.5 1.2h8.4a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.1" />
+    <circle cx="9.5" cy="19.5" r="1.3" />
+    <circle cx="17" cy="19.5" r="1.3" />
+  </Svg>
+);
+
+/** Two tokens: the hour's picks. */
+export const IconCoins = (p: IconProps) => (
+  <Svg {...p}>
+    <Tint d="M9 4.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z" />
+    <circle cx="9" cy="10" r="5.5" />
+    <circle cx="9" cy="10" r="2.3" />
+    <path d="M14.3 8.54A5.5 5.5 0 1 1 9.69 15.46" />
+  </Svg>
+);

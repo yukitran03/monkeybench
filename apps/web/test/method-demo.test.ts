@@ -1,8 +1,10 @@
+import { entryCommitment } from "@monkeybench/chain";
 import { describe, expect, it } from "vitest";
 import {
   DEMO,
   beatenBy,
   demoCost,
+  demoSeal,
   gridOrder,
   monkeyTotals,
   teamTotal,
@@ -38,5 +40,31 @@ describe("method demo", () => {
     expect(new Set(order).size).toBe(1000);
     expect(gridOrder(1000)).toEqual(order);
     expect(order.slice(0, 5)).not.toEqual([0, 1, 2, 3, 4]);
+  });
+});
+
+describe("demoSeal", () => {
+  it("lays out the very bytes the program hashes, in order", () => {
+    const seal = demoSeal();
+    expect(seal.parts.map((p) => p.key)).toEqual(["tag", "t", "entrant", "n", "calls", "salt"]);
+    expect(seal.parts.map((p) => p.size)).toEqual([12, 8, 32, 1, 2 * DEMO.tokens.length, 32]);
+    expect(seal.parts.every((p) => p.hex.length === 2 * p.size)).toBe(true);
+  });
+
+  it("hashes to the commitment the chain package computes", () => {
+    const seal = demoSeal();
+    expect(seal.commitment).toMatch(/^[0-9a-f]{64}$/);
+    expect(seal.commitment).toBe(
+      entryCommitment({
+        t: seal.t,
+        entrant: seal.entrant,
+        ps: seal.ps,
+        saltHex: seal.parts.find((p) => p.key === "salt")!.hex,
+      }),
+    );
+  });
+
+  it("seals the demo hour's own calls, in basis points", () => {
+    expect(demoSeal().ps).toEqual(DEMO.tokens.map((t) => Math.round(t.p * 10_000)));
   });
 });
