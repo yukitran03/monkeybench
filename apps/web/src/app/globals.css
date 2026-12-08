@@ -252,3 +252,104 @@ h3 {
     transition: none !important;
   }
 }
+
+/* Method page figures. Each runs once its figure is on screen (.is-on), and not at all for
+   people who ask for less motion: they see the final state. */
+.mb-light {
+  fill: color-mix(in oklab, var(--color-ink-3) 28%, transparent);
+}
+.is-on .mb-light.lit {
+  animation: mb-light 260ms ease-out var(--wait, 0ms) both;
+}
+@keyframes mb-light {
+  from {
+    fill: color-mix(in oklab, var(--color-ink-3) 28%, transparent);
+    transform: scale(0.6);
+  }
+  to {
+    fill: var(--color-brand);
+    transform: scale(1);
+  }
+}
+.mb-walker {
+  offset-rotate: 0deg;
+  animation: mb-walk 12s ease-in-out infinite;
+}
+@keyframes mb-walk {
+  0%,
+  6% {
+    left: 5px;
+  }
+  16%,
+  22% {
+    left: calc(16.667% + 5px);
+  }
+  32%,
+  38% {
+    left: calc(33.333% + 5px);
+  }
+  48%,
+  54% {
+    left: calc(50% + 5px);
+  }
+  64%,
+  70% {
+    left: calc(66.667% + 5px);
+  }
+  86%,
+  100% {
+    left: calc(83.333% + 5px);
+  }
+}
+.mb-draw {
+  stroke-dasharray: 400;
+  stroke-dashoffset: 400;
+}
+.is-on .mb-draw {
+  animation: mb-draw 1.6s ease-out var(--wait, 0ms) forwards;
+}
+@keyframes mb-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.mb-step {
+  animation: mb-step 7.5s ease-in-out var(--wait, 0ms) infinite;
+}
+@keyframes mb-step {
+  0%,
+  100% {
+    border-color: var(--color-line);
+    background: transparent;
+  }
+  6%,
+  20% {
+    border-color: var(--color-brand);
+    background: var(--color-brand-soft);
+  }
+  26% {
+    border-color: var(--color-line);
+    background: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-on .mb-light.lit {
+    animation: none;
+    fill: var(--color-brand);
+  }
+  .mb-light.lit {
+    fill: var(--color-brand);
+  }
+  .mb-walker {
+    animation: none;
+    left: 5px;
+  }
+  .mb-draw {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+    animation: none;
+  }
+  .mb-step {
+    animation: none;
+  }
+}

@@ -1,0 +1,345 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { IconMonkey } from "@/components/icons";
+
+/** Adds "is-on" once the element has been on screen, so its CSS animations start there. */
+export function OnScreen({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const on = useOnScreen(ref);
+  return (
+    <div ref={ref} className={`${className} ${on ? "is-on" : ""}`}>
+      {children}
+    </div>
+  );
+}
+
+function useOnScreen(ref: React.RefObject<Element | null>): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (el === null || on) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setOn(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.25 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref, on]);
+  return on;
+}
+
+const reducedMotion = () =>
+  typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Counts from 0 to `to` over `ms` once `start` is true. */
+function useCount(to: number, ms: number, start: boolean): number {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!start) return;
+    if (reducedMotion()) {
+      setN(to);
+      return;
+    }
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / ms);
+      setN(Math.round(to * (1 - (1 - k) ** 3)));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [to, ms, start]);
+  return n;
+}
+
+const COLS = 40;
+const CELL = 14;
+const GRID_MS = 2600;
+
+/**
+ * 1,000 monkeys as a field of small heads. The ones the team beats light up green, in a shuffled
+ * order, while the count runs up to the total.
+ */
+export function MonkeyGrid({
+  order,
+  beaten,
+  total,
+}: {
+  order: number[];
+  beaten: number;
+  total: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const on = useOnScreen(ref);
+  const count = useCount(beaten, GRID_MS, on);
+  const rank = new Map(order.slice(0, beaten).map((cell, i) => [cell, i]));
+  const rows = Math.ceil(total / COLS);
+  return (
+    <div ref={ref} className={on ? "is-on" : ""}>
+      <svg
+        viewBox={`0 0 ${COLS * CELL} ${rows * CELL}`}
+        className="h-auto w-full"
+        role="img"
+        aria-label={`${beaten} of ${total} monkeys beaten`}
+      >
+        <defs>
+          <symbol id="mb-monkey-head" viewBox="0 0 14 14">
+            <circle cx="2.7" cy="7.4" r="2.1" />
+            <circle cx="11.3" cy="7.4" r="2.1" />
+            <circle cx="7" cy="7.2" r="4.7" />
+            <ellipse cx="7" cy="9.1" rx="2.6" ry="1.8" fill="#fff" fillOpacity="0.5" />
+          </symbol>
+        </defs>
+        {Array.from({ length: total }, (_, i) => {
+          const r = rank.get(i);
+          return (
+            <use
+              key={i}
+              href="#mb-monkey-head"
+              x={(i % COLS) * CELL}
+              y={Math.floor(i / COLS) * CELL}
+              width={CELL}
+              height={CELL}
+              className={`mb-light ${r === undefined ? "" : "lit"}`}
+              style={
+                r === undefined
+                  ? undefined
+                  : ({
+                      ["--wait" as string]: `${Math.round((r / beaten) * GRID_MS)}ms`,
+                      transformBox: "fill-box",
+                      transformOrigin: "center",
+                    } as React.CSSProperties)
+              }
+            />
+          );
+        })}
+      </svg>
+      <p className="mt-3 font-mono text-sm text-ink-2" aria-hidden>
+        <span className="text-2xl font-semibold text-brand tabular-nums">{count}</span> of{" "}
+        {total.toLocaleString("en-US")} monkeys beaten
+      </p>
+    </div>
+  );
+}
+
+export interface ShuffleData {
+  tokens: { symbol: string; y: 0 | 1 }[];
+  team: number[];
+  teamTotal: number;
+  /** The first monkeys' shuffles of the team's probabilities, with their totals. */
+  shuffles: { ps: number[]; total: number }[];
+  /** Every distinct monkey total over the 1,000, with how many monkeys got it. */
+  histogram: { total: number; count: number }[];
+  beaten: number;
+}
+
+const pct = (p: number) => `${Math.round(p * 100)}%`;
+
+/**
+ * One monkey at a time takes the team's own cards and deals them to other tokens. Same cards,
+ * same confidence; only the knowledge of which token is which is gone.
+ */
+export function MonkeyShuffle({ data }: { data: ShuffleData }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const on = useOnScreen(ref);
+  const [m, setM] = useState(0);
+  useEffect(() => {
+    if (!on || reducedMotion()) return;
+    const id = setInterval(() => setM((x) => (x + 1) % data.shuffles.length), 2200);
+    return () => clearInterval(id);
+  }, [on, data.shuffles.length]);
+  const monkey = data.shuffles[m]!;
+  const n = data.tokens.length;
+  const verdict =
+    monkey.total > data.teamTotal + 1e-9
+      ? "worse"
+      : monkey.total < data.teamTotal - 1e-9
+        ? "better"
+        : "tied";
+  const maxCount = Math.max(...data.histogram.map((h) => h.count));
+
+  return (
+    <div ref={ref} className="space-y-6">
+      <div className="overflow-x-auto">
+        <div
+          className="grid min-w-[30rem] gap-y-3"
+          style={{ gridTemplateColumns: `7.5rem repeat(${n}, 1fr)` }}
+        >
+          <span />
+          {data.tokens.map((t) => (
+            <div key={t.symbol} className="text-center">
+              <p className="font-mono text-xs font-semibold text-ink">{t.symbol}</p>
+              <p
+                className={`mt-1 font-mono text-[11px] ${t.y === 1 ? "text-brand" : "text-ink-3"}`}
+              >
+                {t.y === 1 ? "▲ went up" : "▽ did not"}
+              </p>
+            </div>
+          ))}
+
+          <p className="self-center text-sm font-semibold text-ink">The team</p>
+          {data.team.map((p, i) => (
+            <div
+              key={i}
+              className="mx-1 rounded-md border border-brand bg-brand-soft py-2 text-center font-mono text-sm text-brand"
+            >
+              {pct(p)}
+            </div>
+          ))}
+
+          <p className="flex items-center gap-1.5 self-center text-sm font-semibold text-ink">
+            <IconMonkey className="size-5 text-[#8a5a2b]" />
+            Monkey #{m + 1}
+          </p>
+          <div className="relative col-span-full col-start-2 h-10">
+            {data.team.map((p) => {
+              const col = monkey.ps.indexOf(p);
+              return (
+                <div
+                  key={p}
+                  className="absolute top-0 h-10 px-1 transition-[left] duration-700 ease-in-out motion-reduce:transition-none"
+                  style={{ left: `${(col / n) * 100}%`, width: `${100 / n}%` }}
+                >
+                  <div className="h-full rounded-md border border-line bg-wash py-2 text-center font-mono text-sm text-ink">
+                    {pct(p)}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-sm">
+        <span>
+          team <b className="text-brand">{data.teamTotal.toFixed(2)}</b>
+        </span>
+        <span>
+          monkey #{m + 1} <b className="text-ink">{monkey.total.toFixed(2)}</b>
+        </span>
+        <span
+          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+            verdict === "worse"
+              ? "bg-brand-soft text-brand"
+              : verdict === "tied"
+                ? "bg-wash text-ink-2"
+                : "bg-down/10 text-down"
+          }`}
+        >
+          {verdict === "worse"
+            ? "the team beats it"
+            : verdict === "tied"
+              ? "a tie: counts half"
+              : "it beats the team"}
+        </span>
+        <button
+          type="button"
+          onClick={() => setM((x) => (x + 1) % data.shuffles.length)}
+          className="press ml-auto rounded-md border border-line px-3 py-1 text-xs font-semibold text-ink hover:border-brand"
+        >
+          Next monkey
+        </button>
+      </div>
+
+      <figure>
+        <div className="flex h-36 items-end gap-1.5 border-b border-line">
+          {data.histogram.map((h) => {
+            const isTeam = Math.abs(h.total - data.teamTotal) < 1e-9;
+            const isNow = Math.abs(h.total - monkey.total) < 1e-9;
+            return (
+              <div key={h.total} className="flex flex-1 flex-col items-center justify-end gap-1">
+                <span className="font-mono text-[10px] text-ink-3">{h.count}</span>
+                <div
+                  className={`w-full rounded-t-sm transition-colors ${
+                    isTeam ? "bg-brand" : isNow ? "bg-[#8a5a2b]" : "bg-line"
+                  }`}
+                  style={{ height: `${Math.max(4, (h.count / maxCount) * 100)}%` }}
+                />
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-1 flex justify-between font-mono text-[10px] text-ink-3">
+          <span>better (lower Brier)</span>
+          <span>worse</span>
+        </div>
+        <figcaption className="mt-3 text-sm text-ink-2">
+          All 1,000 monkeys of this hour, by total. The green bar is where the team itself lands:{" "}
+          <b className="text-ink">{data.beaten}</b> of 1,000 monkeys do worse, ties counted half.
+        </figcaption>
+      </figure>
+    </div>
+  );
+}
+
+/** Try a call: pick the probability and what happened, and see its Brier. */
+export function BrierDemo() {
+  const [p, setP] = useState(70);
+  const [up, setUp] = useState(true);
+  const y = up ? 1 : 0;
+  const b = (p / 100 - y) ** 2;
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-4">
+        <label className="flex items-center gap-3 text-sm text-ink-2">
+          Your call
+          <input
+            type="range"
+            min={1}
+            max={99}
+            value={p}
+            onChange={(e) => setP(Number(e.target.value))}
+            className="w-40 accent-[var(--color-brand)]"
+            aria-label="Probability that the token goes up"
+          />
+          <b className="w-10 font-mono text-ink">{p}%</b>
+        </label>
+        <div
+          className="inline-flex rounded-md border border-line p-0.5 text-sm"
+          role="group"
+          aria-label="What happened"
+        >
+          {[true, false].map((v) => (
+            <button
+              key={String(v)}
+              type="button"
+              onClick={() => setUp(v)}
+              aria-pressed={up === v}
+              className={`rounded px-3 py-1 font-semibold ${up === v ? "bg-brand text-accent-foreground" : "text-ink-2"}`}
+            >
+              {v ? "went up" : "did not"}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="font-mono text-lg text-ink">
+        ({(p / 100).toFixed(2)} − {y})² = <b className="text-brand">{b.toFixed(3)}</b>
+      </p>
+      <div className="relative h-3 rounded-full bg-wash">
+        <div
+          className="absolute inset-y-0 left-0 rounded-full bg-brand transition-[width] duration-300"
+          style={{ width: `${b * 100}%` }}
+        />
+        <div className="absolute -top-1 h-5 w-px bg-ink-3" style={{ left: "25%" }} />
+      </div>
+      <div className="flex justify-between font-mono text-[11px] text-ink-3">
+        <span>0 perfect</span>
+        <span style={{ marginLeft: "18%" }}>0.25 a coin flip</span>
+        <span className="ml-auto">1 sure and wrong</span>
+      </div>
+    </div>
+  );
+}

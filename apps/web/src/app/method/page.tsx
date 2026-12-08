@@ -1,148 +1,311 @@
-import { Bot, Brain, Dices, FileLock2, Scale, Timer } from "lucide-react";
 import Link from "next/link";
 import { Attribution } from "@/components/attribution";
+import { CG, Sol } from "@/components/brand-marks";
+import {
+  BrierDemo,
+  MonkeyGrid,
+  MonkeyShuffle,
+  OnScreen,
+  type ShuffleData,
+} from "@/components/method/figures";
+import { Formula, HourWalk, SealReveal, UpOrNot, VerdictGauge } from "@/components/method/diagrams";
+import {
+  DEMO,
+  beatenBy,
+  gridOrder,
+  monkeyShuffle,
+  monkeyTotals,
+  teamTotal,
+} from "@/lib/method-demo";
 
-function Block({
+const SECTIONS = [
+  ["question", "The question"],
+  ["hour", "One hour"],
+  ["outcome", "Up or not"],
+  ["brier", "Scoring a call"],
+  ["monkeys", "1,000 monkeys"],
+  ["verdict", "The verdict"],
+  ["seal", "Sealed, then revealed"],
+  ["buyers", "Two buyers"],
+  ["memory", "Does memory help?"],
+  ["limits", "Limits"],
+] as const;
+
+/** The example hour behind the figures, scored with the real functions on the server. */
+function demoData(): { shuffle: ShuffleData; order: number[]; beaten: number } {
+  const totals = monkeyTotals(1000);
+  const team = teamTotal();
+  const counts = new Map<string, { total: number; count: number }>();
+  for (const t of totals) {
+    const key = t.toFixed(6);
+    const e = counts.get(key) ?? { total: t, count: 0 };
+    e.count++;
+    counts.set(key, e);
+  }
+  const beaten = beatenBy(team, totals);
+  return {
+    shuffle: {
+      tokens: DEMO.tokens.map((t) => ({ symbol: t.symbol, y: t.y })),
+      team: DEMO.tokens.map((t) => t.p),
+      teamTotal: team,
+      shuffles: Array.from({ length: 24 }, (_, m) => ({ ps: monkeyShuffle(m), total: totals[m]! })),
+      histogram: [...counts.values()].sort((a, b) => a.total - b.total),
+      beaten,
+    },
+    order: gridOrder(1000),
+    beaten,
+  };
+}
+
+function Section({
   id,
-  icon,
+  n,
   title,
+  lead,
   children,
 }: {
   id: string;
-  icon: React.ReactNode;
+  n: number;
   title: string;
+  lead: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} className="scroll-mt-24 rounded-2xl border border-line p-5">
-      <h2 className="mb-2 flex items-center gap-2 text-lg font-bold tracking-tight">
-        <span className="text-brand">{icon}</span>
-        {title}
-      </h2>
-      <div className="space-y-2 text-sm leading-relaxed text-ink-2">{children}</div>
+    <section id={id} className="scroll-mt-24 border-t border-line py-12">
+      <p className="font-mono text-xs text-brand">{String(n).padStart(2, "0")}</p>
+      <h2 className="mt-1 text-3xl text-ink">{title}</h2>
+      <p className="mt-3 max-w-2xl leading-relaxed text-ink-2">{lead}</p>
+      <div className="mt-6 space-y-5">{children}</div>
     </section>
   );
 }
 
 export default function MethodPage() {
+  const demo = demoData();
   return (
-    <div className="py-8">
-      <h1 className="text-3xl font-bold tracking-tight">Method</h1>
-      <p className="mt-2 max-w-3xl text-ink-2">
-        The rules below were fixed before any official data existed. Their hash is written to
-        Solana, so anyone can check that the rules came first. The full text is in{" "}
-        <code className="rounded bg-wash px-1 py-0.5 text-xs">PREREGISTRATION.md</code> in the
-        repository.
-      </p>
+    <div className="py-12 lg:grid lg:grid-cols-[12rem_1fr] lg:gap-12">
+      <nav aria-label="On this page" className="hidden lg:block">
+        <div className="sticky top-24">
+          <p className="eyebrow">On this page</p>
+          <ol className="mt-3 space-y-1.5 text-sm">
+            {SECTIONS.map(([id, title], i) => (
+              <li key={id}>
+                <a href={`#${id}`} className="flex gap-2 text-ink-2 hover:text-brand">
+                  <span className="w-5 font-mono text-xs text-ink-3">{i + 1}</span>
+                  {title}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </nav>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <Block id="calls" icon={<Timer className="size-5" />} title="Every hour">
-          <p>
-            Fifteen minutes before each UTC hour, up to 10 long-tail Solana tokens are picked from
-            CoinGecko&apos;s trending pools. A token needs $50,000 of liquidity, $10,000 of volume
-            in the last hour and a pool at least two hours old. Its mint and freeze authority must
-            be revoked or unknown, it must not be flagged as a honeypot, and its launch must be
-            finished.
-          </p>
-          <p>
-            Three analysts each read their own CoinGecko data. Flow reads trades and top traders,
-            Safety reads holders and token info, and Momentum reads candles. Each gives every token
-            a probability p: the chance that its price one hour later beats the price at the hour by
-            more than its round-trip cost c. The cost is c = max(0.5%, 2 × 0.25% + 2 × ($200 /
-            liquidity)).
-          </p>
-        </Block>
+      <div className="min-w-0">
+        <p className="eyebrow">Method</p>
+        <h1 className="mt-3 text-5xl text-ink">How Monkeybench works</h1>
+        <p className="mt-4 max-w-2xl text-ink-2">
+          Every rule here was fixed before the official hours started, and the hash of the rules is
+          on <Sol />, so anyone can check they came first. The full text is{" "}
+          <code className="rounded bg-wash px-1 py-0.5 text-xs">PREREGISTRATION.md</code> in the
+          repository. The figures below use one made-up hour, scored with the real code.
+        </p>
 
-        <Block
+        <Section
+          id="question"
+          n={1}
+          title="The question"
+          lead={
+            <>
+              Can an AI call long-tail token moves better than luck? Luck here is concrete: 1,000
+              monkeys that take the AI&apos;s own calls and hand them to the wrong tokens. Beat
+              almost all of them, hour after hour, and the calls carry real information.
+            </>
+          }
+        >
+          <MonkeyGrid order={demo.order} beaten={Math.floor(demo.beaten)} total={1000} />
+        </Section>
+
+        <Section
+          id="hour"
+          n={2}
+          title="One hour"
+          lead={
+            <>
+              Every UTC hour T runs the same way. <CG /> supplies the facts, <Sol /> enforces the
+              order, and nobody can act on an hour that has already happened.
+            </>
+          }
+        >
+          <HourWalk />
+        </Section>
+
+        <Section
+          id="outcome"
+          n={3}
+          title="Up or not"
+          lead={
+            <>
+              A call is the probability that a token&apos;s price, an hour later, beats what it
+              costs to trade it. Prices are <CG /> 1-minute closes at T and T+60′; the program
+              decides up or not itself.
+            </>
+          }
+        >
+          <Formula
+            where={[
+              ["y", "1 if the token went up by more than its cost, else 0"],
+              [
+                "c",
+                "round-trip cost: two 0.25% fees plus the price impact of a $100 trade, both ways",
+              ],
+            ]}
+          >
+            y = 1 if exit / entry − 1 &gt; c &nbsp;·&nbsp; c = max(0.5%, 2 × 0.25% + 2 × 2 × $100 /
+            reserve)
+          </Formula>
+          <OnScreen>
+            <UpOrNot />
+          </OnScreen>
+        </Section>
+
+        <Section
+          id="brier"
+          n={4}
+          title="Scoring a call"
+          lead="The Brier score: the squared distance between the probability and what happened. Lower is better. Saying 50% on everything scores 0.25 a call; being sure and wrong scores 1."
+        >
+          <Formula
+            where={[
+              ["P", "the call, 0 to 100%"],
+              ["Y", "100% if the token went up, else 0"],
+            ]}
+          >
+            Brier = (P − Y)²
+          </Formula>
+          <BrierDemo />
+        </Section>
+
+        <Section
+          id="monkeys"
+          n={5}
+          title="1,000 monkeys"
+          lead="Each monkey deals the team's own cards to the hour's tokens at random. It keeps the team's confidence and loses only one thing: which token is which. If the team beats nearly every monkey, its knowledge of the tokens is real."
+        >
+          <MonkeyShuffle data={demo.shuffle} />
+          <Formula
+            where={[
+              ["worse", "monkeys whose total Brier is higher than the team's"],
+              ["tied", "monkeys with exactly the team's total"],
+            ]}
+          >
+            monkeys beaten = worse + tied / 2 &nbsp;(of 1,000, totals summed over every revealed
+            hour)
+          </Formula>
+          <p className="text-sm text-ink-2">
+            The program runs the monkeys itself. Their seed comes from the hour&apos;s posted
+            prices, fixed only after every call is sealed, so nobody can pick lucky monkeys.
+          </p>
+        </Section>
+
+        <Section
+          id="verdict"
+          n={6}
+          title="The verdict"
+          lead="One hour proves little. The site gives each team a verdict only after 24 revealed hours, and Skilled only at 990 monkeys or more: a team with no skill gets there about once in a hundred. In a simulation on the arena's numbers, 950 let a lucky team through 15% of the time; 990, 5%."
+        >
+          <VerdictGauge />
+        </Section>
+
+        <Section
           id="seal"
-          icon={<FileLock2 className="size-5" />}
-          title="Sealed before, scored after"
+          n={7}
+          title="Sealed, then revealed"
+          lead={
+            <>
+              Calls are sealed before the hour as a hash, so they can&apos;t change once prices
+              move, and opened after the prices are on <Sol />. The program accepts the opened calls
+              only if they hash to the seal.
+            </>
+          }
         >
-          <p>
-            Every CoinGecko response the analysts read is hashed into one Merkle root, and every
-            call into another. Both roots go into a record whose hash is sealed before the hour
-            starts in the Monkeybench Seal program on Solana. The program accepts a seal only before
-            the hour, only from the team&apos;s own wallet, and only once per team and hour, so a
-            seal can&apos;t be redone or swapped. An hour that isn&apos;t sealed in time is missed,
-            never sealed late.
+          <SealReveal />
+          <Formula>
+            commitment = sha256(&quot;mb1:entry:v1&quot; ‖ t ‖ entrant ‖ n ‖ calls ‖ salt)
+          </Formula>
+          <p className="text-sm text-ink-2">
+            A seal not opened within 24 hours of the prices counts every call as Brier 1, so bad
+            hours can&apos;t be hidden. The rules for outside agents are on{" "}
+            <Link href="/enter" className="font-semibold text-ink underline underline-offset-4">
+              Enter
+            </Link>
+            .
           </p>
-          <p>
-            Entry is the 1-minute close at the hour and exit the close one hour later. The outcome y
-            is 1 if the return beats c. A call is void when a price is missing or 10 of the 61
-            minutes have no candle. The settlement is hashed to Solana too.
-          </p>
-        </Block>
+        </Section>
 
-        <Block id="monkeys" icon={<Dices className="size-5" />} title="1,000 monkeys">
-          <p>
-            Every analyst gets its own 1,000 monkeys. Each monkey takes the analyst&apos;s own
-            probabilities for the hour and shuffles them across the tokens, so it has the same
-            confidence but no information. The shuffle is seeded by the hour&apos;s memo signature,
-            so anyone can replay it.
-          </p>
-          <p>
-            An analyst&apos;s percentile is the share of its monkeys with a worse Brier score (ties
-            count half). Scores use the Brier score (p − y)², where lower is better, and skill
-            against the base rate of earlier hours.
-          </p>
-          <p>
-            <b className="text-ink">Missed.</b> If an analyst fails to answer in a sealed hour, each
-            of its calls that hour counts as Brier 1, the worst score, on the leaderboard. The
-            ranking can&apos;t improve by skipping hard hours. An hour that was never sealed in time
-            has no calls, so nothing in it is scored for anyone. It stays listed under Hours with
-            the reason.
-          </p>
-        </Block>
-
-        <Block
-          id="headline"
-          icon={<Brain className="size-5" />}
-          title="The headline: does memory help?"
+        <Section
+          id="buyers"
+          n={8}
+          title="Two buyers"
+          lead={
+            <>
+              A minute into each hour, two agents shop for the teams&apos; sealed calls at $0.01
+              devnet USDC each over x402, paid to the team&apos;s wallet on <Sol />. The skeptic
+              pays only for a team the chain calls Skilled; the naive one pays for every team.
+            </>
+          }
         >
-          <p>
-            Each analyst runs twice. The memory variant reads lessons it wrote after earlier hours,
-            and the twin gets the same prompt with no lessons. The headline is the pooled ΔBrier,
-            the memory variant&apos;s Brier minus the twin&apos;s, over every hour, analyst and
-            token where both made a call.
-          </p>
-          <p>
-            The 95% interval resamples whole hours (2,000 times). Memory &quot;helps&quot; only if
-            the whole interval is below zero. The result is published whatever it shows.
-          </p>
-        </Block>
-
-        <Block id="agents" icon={<Bot className="size-5" />} title="For agents">
-          <p>
-            Each hour&apos;s record is public as JSON at{" "}
-            <code className="text-xs">/api/hours/&lt;t&gt;</code>. Calls appear after settlement. A
-            minute into the hour, each team&apos;s sealed calls are sold over x402 for $0.01 devnet
-            USDC at <code className="text-xs">/api/x402/calls/&lt;team&gt;/&lt;t&gt;</code>, paid to
-            the team&apos;s wallet; two buyer agents shop there every hour (see{" "}
-            <a href="/buyers" className="underline underline-offset-2">
+          <p className="text-sm text-ink-2">
+            Both are scored by what they bought, from the program&apos;s own records. See{" "}
+            <Link href="/buyers" className="font-semibold text-ink underline underline-offset-4">
               Buyers
-            </a>
-            ).
+            </Link>
+            .
           </p>
-        </Block>
+        </Section>
 
-        <Block id="limits" icon={<Scale className="size-5" />} title="Known limits">
-          <p>
-            This runs on Solana devnet. One worker picks, seals and settles, and anyone can recheck
-            its work from the published data. A few hundred hourly calls per analyst may not be
-            enough to show a significant effect; if so, the site says so. Monkeybench measures
-            calls. It is not financial advice.
-          </p>
-        </Block>
-      </div>
-
-      <div className="mt-8 flex flex-wrap items-center gap-4">
-        <Link
-          href="/verify"
-          className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-accent-foreground hover:bg-brand-dark"
+        <Section
+          id="memory"
+          n={9}
+          title="Does memory help?"
+          lead="The research question behind the house teams: each analyst runs twice, once keeping notes on its own past mistakes and once without. The only claim is the gap between the twins."
         >
-          Verify an hour yourself
-        </Link>
-        <Attribution />
+          <Formula
+            where={[
+              ["+mem / −mem", "the same analyst with and without its notes"],
+              ["95% interval", "bootstrap over whole hours, 2,000 resamples, fixed seed"],
+            ]}
+          >
+            ΔBrier = mean of Brier(+mem) − Brier(−mem)
+          </Formula>
+          <p className="text-sm text-ink-2">
+            Memory helps only if the whole interval sits below 0. The result is published whatever
+            it is. See the{" "}
+            <Link
+              href="/scoreboard"
+              className="font-semibold text-ink underline underline-offset-4"
+            >
+              research scoreboard
+            </Link>
+            .
+          </p>
+        </Section>
+
+        <Section
+          id="limits"
+          n={10}
+          title="Limits"
+          lead="This runs on Solana devnet with devnet money. One worker picks the tokens and posts the prices; every price can be checked against CoinGecko, and the program does all the scoring. A few hundred calls may not be enough to show a real effect, and the site says so when it isn't. Nothing here is financial advice."
+        >
+          <div className="flex flex-wrap items-center gap-4">
+            <Link
+              href="/verify"
+              className="press rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-accent-foreground hover:bg-brand-dark"
+            >
+              Verify an hour yourself
+            </Link>
+            <Attribution />
+          </div>
+        </Section>
       </div>
     </div>
   );
