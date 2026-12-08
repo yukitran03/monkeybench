@@ -2,12 +2,15 @@ import {
   ACCOUNT,
   ADMIN,
   PROGRAM_ID,
+  USDC_DEVNET,
+  cardView,
   computeUnitLimitIx,
   decodeEntrant,
   decodeEntry,
   decodeOutcomes,
   decodePeriod,
   decodeRound,
+  decodeScorecard,
   decodeSeal,
   decodeSettlement,
   entrantPda,
@@ -30,6 +33,11 @@ import {
 } from "@monkeybench/chain";
 import { getAddMemoInstruction } from "@solana-program/memo";
 import { getTransferSolInstruction } from "@solana-program/system";
+import {
+  findAssociatedTokenPda,
+  getCreateAssociatedTokenIdempotentInstruction,
+  TOKEN_PROGRAM_ADDRESS,
+} from "@solana-program/token";
 import {
   address,
   getBase58Decoder,
@@ -295,6 +303,32 @@ export async function createSolana(options: SolanaOptions): Promise<Solana> {
       });
     },
 
+    async teamCard(team, period) {
+      const wallet = await teamSigner(team);
+      const at = await scorecardPda(
+        await periodPda(period.configHash, period.startT),
+        await entrantPda(wallet.address),
+      );
+      const data = await programData(at);
+      const card = data === null ? null : decodeScorecard(data);
+      if (card === null) return null;
+      return {
+        hours: card.hours,
+        missedHours: card.missedHours,
+        percentile: cardView(card).percentile,
+      };
+    },
+
+    async sealOf(team, t) {
+      const wallet = await teamSigner(team);
+      const entrant = await entrantPda(wallet.address);
+      const data = await programData(await sealPda(entrant, t));
+      const seal = data === null ? null : decodeSeal(data);
+      return seal === null
+        ? null
+        : { commitmentHex: seal.commitment, entrant, period: seal.period };
+    },
+
     async roundUniverseHash(t) {
       const data = await programData(await roundPda(t));
       return data === null ? null : (decodeRound(data)?.universeHash ?? null);
@@ -344,6 +378,27 @@ export async function createSolana(options: SolanaOptions): Promise<Solana> {
           null,
         );
       }
+      // The team's USDC account, so buyers can pay it over x402 (the facilitator will not create it).
+      const [ata] = await findAssociatedTokenPda({
+        owner: wallet.address,
+        mint: USDC_DEVNET,
+        tokenProgram: TOKEN_PROGRAM_ADDRESS,
+      });
+      const { value: ataInfo } = await rpc
+        .getAccountInfo(ata, { encoding: "base64", commitment: "confirmed" })
+        .send();
+      if (ataInfo === null)
+        await send(
+          [
+            getCreateAssociatedTokenIdempotentInstruction({
+              payer: signer,
+              ata,
+              owner: wallet.address,
+              mint: USDC_DEVNET,
+            }),
+          ],
+          null,
+        );
       const at = await entrantPda(wallet.address);
       await sendOnce({
         what: `the team ${team}`,

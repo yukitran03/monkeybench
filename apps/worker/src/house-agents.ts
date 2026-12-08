@@ -34,3 +34,19 @@ export async function deriveHouseAgent(
     .digest();
   return createKeyPairSignerFromPrivateKeyBytes(new Uint8Array(seed));
 }
+
+/** The buyer agents: one buys only teams the chain proves skilled, the other buys every team. */
+export const BUYERS = ["skeptic", "naive"] as const;
+export type BuyerName = (typeof BUYERS)[number];
+
+/**
+ * A buyer's wallet, derived like the teams' but under its own prefix:
+ * the ed25519 seed is sha256("mb1:buyer:v1:" + name ‖ committer secret bytes).
+ */
+export async function deriveBuyer(committerSecret: string, name: string): Promise<KeyPairSigner> {
+  const seed = createHash("sha256")
+    .update(`mb1:buyer:v1:${name}`)
+    .update(Buffer.from(getBase58Encoder().encode(committerSecret)))
+    .digest();
+  return createKeyPairSignerFromPrivateKeyBytes(new Uint8Array(seed));
+}

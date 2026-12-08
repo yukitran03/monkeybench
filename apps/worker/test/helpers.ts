@@ -46,6 +46,8 @@ const unusedSolana: Solana = {
   ensureHouse: unused,
   openRound: unused,
   roundUniverseHash: unused,
+  teamCard: unused,
+  sealOf: unused,
   postOutcomes: unused,
   ensureTeam: unused,
   teamEntrant: unused,
@@ -89,6 +91,10 @@ export function fakeSolana(
     failOpenRound?: boolean;
     /** The universe hash a Round account on chain holds for every hour; none when unset. */
     chainRoundHash?: string;
+    /** Each team's scorecard as teamCard returns it; none when unset. */
+    cards?: Record<string, { hours: number; missedHours: number; percentile: number | null }>;
+    /** Seals on chain by "team:t": the commitment, entrant and period sealOf returns. */
+    chainSeals?: Record<string, { commitmentHex: string; entrant: string; period: string }>;
     /** Runs before each entry seal is recorded, e.g. to check what the DB holds then. */
     beforeSealEntry?: (input: Parameters<Solana["sealEntry"]>[0]) => Promise<void>;
   } = {},
@@ -131,6 +137,12 @@ export function fakeSolana(
       if (opts.failOpenRound) throw new Error("program has no open_round");
       solana.rounds.push(input);
       return `sig-round-${input.t}`;
+    },
+    async teamCard(team) {
+      return opts.cards?.[team] ?? null;
+    },
+    async sealOf(team, t) {
+      return opts.chainSeals?.[`${team}:${t}`] ?? null;
     },
     async roundUniverseHash() {
       return opts.chainRoundHash ?? null;

@@ -1,6 +1,6 @@
 import { getBase58Decoder } from "@solana/kit";
 import { describe, expect, it } from "vitest";
-import { deriveHouseAgent, teamName } from "../src/house-agents";
+import { deriveBuyer, deriveHouseAgent, teamName } from "../src/house-agents";
 import { sealFilters } from "../src/solana";
 
 // A fake 64-byte secret, never a real key.
@@ -13,6 +13,15 @@ describe("house agents", () => {
     const b = await deriveHouseAgent(SECRET, "flow-mem");
     expect(a.address).toBe(again.address);
     expect(a.address).not.toBe(b.address);
+  });
+
+  it("derive buyer wallets apart from team wallets and from each other", async () => {
+    const skeptic = await deriveBuyer(SECRET, "skeptic");
+    const naive = await deriveBuyer(SECRET, "naive");
+    expect((await deriveBuyer(SECRET, "skeptic")).address).toBe(skeptic.address);
+    expect(skeptic.address).not.toBe(naive.address);
+    // A team named like a buyer still gets a different wallet: the prefixes differ.
+    expect((await deriveHouseAgent(SECRET, "skeptic")).address).not.toBe(skeptic.address);
   });
 
   it("are named mb-<variant>, and the example team keeps its own name", () => {

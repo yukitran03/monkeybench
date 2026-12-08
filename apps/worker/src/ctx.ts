@@ -54,6 +54,16 @@ export interface Solana {
     cost: number[];
     universeHashHex: string;
   }): Promise<string>;
+  /** What the team's Scorecard in the period says, for its verdict; null before its first hour. */
+  teamCard(
+    team: string,
+    period: PeriodRef,
+  ): Promise<{ hours: number; missedHours: number; percentile: number | null } | null>;
+  /** The team's Seal of hour `t` on chain, or null when it has not landed. */
+  sealOf(
+    team: string,
+    t: number,
+  ): Promise<{ commitmentHex: string; entrant: string; period: string } | null>;
   /** The universe hash of hour `t`'s Round account on chain, or null when there is none. */
   roundUniverseHash(t: number): Promise<string | null>;
   /** Posts hour `t`'s CoinGecko prices (0 and 0 for a void token). */
