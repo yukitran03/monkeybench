@@ -5,6 +5,7 @@ import type { HomeView } from "@/lib/data";
 import { analystLabel, explorerTx, fmtPercentile, shortHash, utcHour } from "@/lib/format";
 import { parseVariant, type Variant } from "@monkeybench/core";
 import { Countdown } from "./countdown";
+import { SolanaMark } from "./brand-marks";
 import { HashMark } from "./hash-mark";
 import { PeriodBadge } from "./period-badge";
 
@@ -183,7 +184,7 @@ export function Highlights({ home }: { home: HomeView }) {
                 rel="noopener noreferrer"
                 className="mt-2 flex items-center gap-1.5 text-xs text-ink-2 hover:text-brand"
               >
-                <img src="/brand/solana.png" alt="" className="size-4" />
+                <SolanaMark className="h-3.5" />
                 Memo {shortHash(home.nextSealed.memoSig)} on Solana
                 <ExternalLink className="size-3" aria-hidden />
               </a>

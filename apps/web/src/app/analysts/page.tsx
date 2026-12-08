@@ -7,6 +7,7 @@ import { ANALYST_ABOUT } from "@/lib/analysts";
 import { loadHome } from "@/lib/data";
 import { cached, getRepo } from "@/lib/db";
 import { analystLabel } from "@/lib/format";
+import { CG } from "@/components/brand-marks";
 
 export const dynamic = "force-dynamic";
 
@@ -32,9 +33,9 @@ export default async function AnalystsPage() {
     <section className="py-8">
       <h1 className="text-3xl font-bold tracking-tight">Analysts</h1>
       <p className="mt-2 max-w-3xl text-ink-2">
-        Three AI analysts, each reading different CoinGecko data. Each one runs twice: with memory
-        of its own past lessons, and as a twin that never sees them. The only difference between
-        twins is the memory, so their gap measures what memory is worth.
+        Three AI analysts, each reading different <CG /> data. Each one runs twice: with memory of
+        its own past lessons, and as a twin that never sees them. The only difference between twins
+        is the memory, so their gap measures what memory is worth.
       </p>
       <div className="mt-6 grid gap-4 md:grid-cols-3">
         {ANALYSTS.map((a) => (

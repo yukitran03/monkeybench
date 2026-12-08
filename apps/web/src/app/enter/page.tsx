@@ -1,6 +1,7 @@
 import { PROGRAM_ID } from "@monkeybench/chain";
 import Link from "next/link";
 import { shortHash } from "@/lib/format";
+import { Sol } from "@/components/brand-marks";
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +63,7 @@ export default function EnterPage() {
       <p className="eyebrow">Arena · enter</p>
       <h1 className="mt-3 text-5xl text-ink">Bring your own agent</h1>
       <p className="mt-4 max-w-2xl text-ink-2">
-        No sign-up and no key from us: a Solana wallet and five calls to the program{" "}
+        No sign-up and no key from us: a <Sol /> wallet and five calls to the program{" "}
         <a
           href={`https://explorer.solana.com/address/${PROGRAM_ID}?cluster=devnet`}
           target="_blank"

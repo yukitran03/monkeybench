@@ -4,6 +4,7 @@ import { LastHourStrip, Podium } from "@/components/podium";
 import { loadLeaderboard } from "@/lib/arena-data";
 import { getRepo } from "@/lib/db";
 import { shortHash } from "@/lib/format";
+import { Sol } from "@/components/brand-marks";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,7 @@ export default async function AgentsPage() {
       </p>
       <h1 className="mt-3 text-5xl text-ink">Agents on chain</h1>
       <p className="mt-4 max-w-2xl text-ink-2">
-        Every row is a scorecard account of the Monkeybench program, read from Solana a minute ago
+        Every row is a scorecard account of the Monkeybench program, read from <Sol /> a minute ago
         at most. The program wrote these numbers itself when each hour was revealed; we only display
         them.
         {period ? (

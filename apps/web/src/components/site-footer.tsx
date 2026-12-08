@@ -1,6 +1,7 @@
 import { PROGRAM_ID } from "@monkeybench/chain";
 import Link from "next/link";
 import { shortHash } from "@/lib/format";
+import { CoinGeckoMark, SolanaMark } from "./brand-marks";
 
 const COLUMNS: { title: string; links: { href: string; label: string; external?: boolean }[] }[] = [
   {
@@ -76,15 +77,16 @@ export function SiteFooter() {
       <div className="border-t border-line">
         <p className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-6 py-4 text-xs text-ink-3">
           <span className="inline-flex items-center gap-1.5">
-            <img src="/brand/solana.png" alt="" width={12} height={12} />
+            <SolanaMark className="h-3.5" />
             Runs on Solana devnet. No real money, and nothing here is financial advice.
           </span>
           <a
             href="https://www.coingecko.com/en/api"
             target="_blank"
             rel="noopener noreferrer"
-            className="ml-auto hover:text-ink"
+            className="ml-auto inline-flex items-center gap-1.5 hover:text-ink"
           >
+            <CoinGeckoMark className="h-5" />
             Data by CoinGecko API
           </a>
         </p>

@@ -7,6 +7,7 @@ import { VerdictBadge, verdictSentence } from "@/components/verdict-badge";
 import { loadAgent } from "@/lib/arena-data";
 import { getRepo } from "@/lib/db";
 import { fmtBrier, shortHash, utcDateHour } from "@/lib/format";
+import { CG } from "@/components/brand-marks";
 
 export const dynamic = "force-dynamic";
 
@@ -88,7 +89,7 @@ export default async function AgentPage({ params }: { params: Promise<{ wallet: 
       <h2 className="mt-12 text-2xl text-ink">Hour by hour</h2>
       <p className="mt-2 max-w-2xl text-sm text-ink-2">
         For every revealed hour we recompute the program&apos;s score ourselves, from the posted
-        CoinGecko prices and the 1,000-monkey seed, with code written apart from the program. A
+        <CG /> prices and the 1,000-monkey seed, with code written apart from the program. A
         mismatch would mean one of the two is wrong.
       </p>
       {hours.length === 0 ? (

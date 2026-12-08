@@ -5,6 +5,7 @@ import { StatusChip } from "@/components/status-chip";
 import { loadHours } from "@/lib/data";
 import { cached, getRepo } from "@/lib/db";
 import { explorerTx, shortHash, utcDateHour } from "@/lib/format";
+import { Sol } from "@/components/brand-marks";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export default async function HoursPage() {
     <section className="py-8">
       <h1 className="text-3xl font-bold tracking-tight">Hours</h1>
       <p className="mt-2 max-w-3xl text-ink-2">
-        Every hour is sealed on Solana before it starts and settled 65 minutes later. Missed and
+        Every hour is sealed on <Sol /> before it starts and settled 65 minutes later. Missed and
         skipped hours stay on the list with the reason.
       </p>
       <div className="mt-6 overflow-x-auto rounded-2xl border border-line">

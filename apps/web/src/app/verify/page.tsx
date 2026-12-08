@@ -4,6 +4,7 @@ import { loadHours } from "@/lib/data";
 import { cached, getRepo } from "@/lib/db";
 import { utcDateHour } from "@/lib/format";
 import { initialHour } from "@/lib/verify";
+import { CG, Sol } from "@/components/brand-marks";
 
 export const dynamic = "force-dynamic";
 
@@ -31,8 +32,8 @@ export default async function VerifyPage({
       <h1 className="text-3xl font-bold tracking-tight">Verify an hour</h1>
       <p className="mt-2 max-w-3xl text-ink-2">
         You don&apos;t have to trust this site. Your browser downloads the hour&apos;s sealed record
-        from here, reads the memo straight from Solana, and recomputes every hash itself. Then press
-        &quot;Tamper&quot; to see a single changed number get caught.
+        from here, reads the memo straight from <Sol />, and recomputes every hash itself. Then
+        press &quot;Tamper&quot; to see a single changed number get caught.
       </p>
       <div className="mt-6">
         {verifiable.length > 0 ? (
@@ -49,12 +50,12 @@ export default async function VerifyPage({
       <div className="mt-8 grid gap-4 text-sm text-ink-2 md:grid-cols-3">
         <div className="rounded-2xl border border-line p-4">
           <b className="text-ink">The seal.</b> Before each hour, the record of every call (as a
-          Merkle root) and every CoinGecko response the analysts read is hashed, and the hash is
-          sealed in the Monkeybench program on Solana: one seal per hour, never changed.
+          Merkle root) and every <CG /> response the analysts read is hashed, and the hash is sealed
+          in the Monkeybench program on <Sol />: one seal per hour, never changed.
         </div>
         <div className="rounded-2xl border border-line p-4">
           <b className="text-ink">The time.</b> The program refuses any seal once the hour has
-          started, by Solana&apos;s own clock.
+          started, by <Sol>Solana&apos;s</Sol> own clock.
         </div>
         <div className="rounded-2xl border border-line p-4">
           <b className="text-ink">The reveal.</b> After settlement the calls are published. Hashing

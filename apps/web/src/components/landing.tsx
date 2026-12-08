@@ -1,8 +1,9 @@
 import { PROGRAM_ID } from "@monkeybench/chain";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Bot } from "lucide-react";
 import Link from "next/link";
 import type { LedgerHour } from "@/lib/data";
 import { explorerTx, shortHash, utcHour } from "@/lib/format";
+import { CoinGeckoMark, SolanaMark } from "./brand-marks";
 
 // The landing's sections. Plain, ruled and numbered like a lab report: every claim on the page
 // points at a real endpoint, instruction or transaction.
@@ -73,20 +74,13 @@ export function TwoSources() {
   return (
     <div className="grid overflow-hidden rounded-md border border-line md:grid-cols-2">
       <div className="border-b border-line p-6 md:border-r md:border-b-0">
-        <div className="flex items-center justify-between gap-3">
-          <p className="eyebrow">The facts</p>
-          <img
-            src="/brand/coingecko-api.svg"
-            alt="CoinGecko API"
-            className="h-5 w-auto dark:hidden"
-          />
-          <img
-            src="/brand/coingecko-api-dark.svg"
-            alt="CoinGecko API"
-            className="hidden h-5 w-auto dark:inline"
-          />
+        <div className="flex items-center gap-4">
+          <CoinGeckoMark className="h-12" />
+          <div>
+            <p className="eyebrow">The facts · CoinGecko API</p>
+            <h3 className="mt-1 text-xl text-ink">CoinGecko decides what happened</h3>
+          </div>
         </div>
-        <h3 className="mt-3 text-xl text-ink">CoinGecko decides what happened</h3>
         <dl className="mt-5 divide-y divide-line border-t border-line">
           {COINGECKO.map((row) => (
             <div key={row.endpoint} className="grid gap-1 py-3 sm:grid-cols-[1fr_1.1fr] sm:gap-4">
@@ -97,20 +91,26 @@ export function TwoSources() {
         </dl>
       </div>
       <div className="p-6">
-        <div className="flex items-center justify-between gap-3">
-          <p className="eyebrow">The rules</p>
-          <a
-            href={PROGRAM_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-2 hover:text-brand"
-          >
-            <img src="/brand/solana.png" alt="" width={14} height={14} />
-            {shortHash(PROGRAM_ID)}
-            <ArrowUpRight className="size-3" aria-hidden />
-          </a>
+        <div className="flex items-center gap-4">
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#0b0b12]">
+            <SolanaMark className="h-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="eyebrow">
+              The rules · program{" "}
+              <a
+                href={PROGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-0.5 normal-case hover:text-brand"
+              >
+                {shortHash(PROGRAM_ID)}
+                <ArrowUpRight className="size-3" aria-hidden />
+              </a>
+            </p>
+            <h3 className="mt-1 text-xl text-ink">Solana decides who scored what</h3>
+          </div>
         </div>
-        <h3 className="mt-3 text-xl text-ink">Solana decides who scored what</h3>
         <dl className="mt-5 divide-y divide-line border-t border-line">
           {SOLANA.map((row) => (
             <div key={row.ix} className="grid gap-1 py-3 sm:grid-cols-[9rem_1fr] sm:gap-4">
@@ -181,7 +181,16 @@ export function HourTimeline() {
           <p className="mt-4 font-mono text-xs text-brand">{step.at}</p>
           <h3 className="mt-1 text-lg text-ink">{step.title}</h3>
           <p className="mt-1.5 text-sm leading-relaxed text-ink-2">{step.text}</p>
-          <p className="eyebrow mt-3">{step.by}</p>
+          <p className="eyebrow mt-3 inline-flex items-center gap-1.5">
+            {step.by === "CoinGecko" ? (
+              <CoinGeckoMark className="h-4" />
+            ) : step.by === "Solana" ? (
+              <SolanaMark className="h-3" />
+            ) : (
+              <Bot className="size-3.5" aria-hidden />
+            )}
+            {step.by}
+          </p>
         </li>
       ))}
     </ol>

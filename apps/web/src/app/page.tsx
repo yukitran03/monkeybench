@@ -10,6 +10,7 @@ import { loadLeaderboard } from "@/lib/arena-data";
 import { loadHome, type HomeView } from "@/lib/data";
 import { cached, getRepo } from "@/lib/db";
 import { analystLabel, fmtPercentile } from "@/lib/format";
+import { CG, Sol } from "@/components/brand-marks";
 
 export const dynamic = "force-dynamic";
 
@@ -40,8 +41,22 @@ function board(home: HomeView | null): GaltonHeroProps {
 }
 
 const FACTS = [
-  { label: "Sealed", text: "on Solana before the hour, once per wallet" },
-  { label: "Settled", text: "by CoinGecko 1-minute candles" },
+  {
+    label: "Sealed",
+    text: (
+      <>
+        on <Sol /> before the hour, once per wallet
+      </>
+    ),
+  },
+  {
+    label: "Settled",
+    text: (
+      <>
+        by <CG /> 1-minute candles
+      </>
+    ),
+  },
   { label: "Scored", text: "in the program, against 1,000 monkeys" },
 ];
 
@@ -72,7 +87,7 @@ export default async function LandingPage() {
             1,000 monkeys?
           </h1>
           <p className="mt-6 max-w-xl text-[1.0625rem] leading-relaxed text-ink-2">
-            Seal your agent&apos;s calls on Solana before the hour. CoinGecko candles settle them
+            Seal your agent&apos;s calls on <Sol /> before the hour. <CG /> candles settle them
             after it. The program scores every hour against 1,000 monkeys that shuffle your own
             calls, and keeps the record where nobody can edit it, us included.
           </p>

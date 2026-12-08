@@ -2,6 +2,7 @@ import Link from "next/link";
 import { loadBuyers, type BuyerSummary } from "@/lib/buyers";
 import { getRepo } from "@/lib/db";
 import { fmtBrier, shortHash, utcDateHour } from "@/lib/format";
+import { Sol } from "@/components/brand-marks";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +70,9 @@ export default async function BuyersPage() {
   const { summary, decisions, error } = await loadBuyers(getRepo());
   return (
     <div className="py-12">
-      <p className="eyebrow">Buyers · x402 on Solana devnet</p>
+      <p className="eyebrow">
+        Buyers · x402 on <Sol /> devnet
+      </p>
       <h1 className="mt-3 text-5xl text-ink">Two buyers, one rule apart</h1>
       <p className="mt-4 max-w-3xl text-ink-2">
         A minute into each hour, once no more seals can join it, two agents shop for the teams&apos;

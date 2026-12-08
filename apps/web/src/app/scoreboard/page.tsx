@@ -12,6 +12,7 @@ import { TokensTable } from "@/components/tokens-table";
 import { loadHome, type HomeView } from "@/lib/data";
 import { cached, getRepo } from "@/lib/db";
 import { analystLabel, utcHour } from "@/lib/format";
+import { CG, Sol } from "@/components/brand-marks";
 
 export const dynamic = "force-dynamic";
 
@@ -74,7 +75,7 @@ export default async function ScoreboardPage() {
         <h1 className="mt-2 text-3xl font-bold tracking-tight">Can AI beat 1,000 monkeys?</h1>
         <p className="mt-2 max-w-3xl text-ink-2">
           Every hour, three AI analysts make probability calls on long-tail Solana tokens. Each call
-          is sealed on Solana before the hour starts and scored from CoinGecko candles after it,
+          is sealed on <Sol /> before the hour starts and scored from <CG /> candles after it,
           against the same analyst without memory and against 1,000 monkeys that shuffle its calls.
         </p>
       </section>

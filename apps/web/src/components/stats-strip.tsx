@@ -1,4 +1,5 @@
 import { utcHour } from "@/lib/format";
+import { Sol } from "./brand-marks";
 import type { HomeView } from "@/lib/data";
 
 /** The thin stats bar at the top of the scoreboard, like a market-wide stats strip. */
@@ -30,7 +31,7 @@ export function StatsStrip({
         {strip.workerLive ? (
           <span className="inline-flex items-center gap-1.5 font-semibold text-brand">
             <span className="size-2 rounded-full bg-brand ring-4 ring-brand-soft" />
-            Live on Solana devnet
+            Live on <Sol /> devnet
           </span>
         ) : (
           <span className="inline-flex items-center gap-1.5 font-semibold text-ink-3">
