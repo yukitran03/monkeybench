@@ -8,6 +8,8 @@ import type { PayFn } from "./ctx";
 
 /** 0.01 USDC in base units: a buyer never signs for more, whatever a seller asks. */
 const MAX_AMOUNT = 10_000n;
+/** Each request gets this long, so a hung seller or facilitator cannot hold up the worker. */
+const TIMEOUT_MS = 20_000;
 
 /** x402 payments from the buyers' wallets: request, pay the 402, return the body and settlement. */
 export function x402Pay(
@@ -33,17 +35,21 @@ export function x402Pay(
 
   return async (buyer, url) => {
     const client = clients[buyer];
-    const first = await fetchFn(url);
+    const first = await fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (first.status !== 402) throw new Error(`the sale answered ${first.status}, not 402`);
     const required = client.getPaymentRequiredResponse(
       (name) => first.headers.get(name),
       await first.json().catch(() => undefined),
     );
     const payload = await client.createPaymentPayload(required);
-    const paid = await fetchFn(url, { headers: client.encodePaymentSignatureHeader(payload) });
+    const paid = await fetchFn(url, {
+      headers: client.encodePaymentSignatureHeader(payload),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
     if (!paid.ok) throw new Error(`the paid request answered ${paid.status}`);
+    // The settlement first: once it is there the money has moved, whatever the body holds.
     const settled = client.getPaymentSettleResponse((name) => paid.headers.get(name));
     if (!settled.success || !settled.transaction) throw new Error("no settlement transaction");
-    return { body: await paid.json(), txSig: settled.transaction };
+    return { body: await paid.json().catch(() => null), txSig: settled.transaction };
   };
 }

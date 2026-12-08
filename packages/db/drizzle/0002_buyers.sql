@@ -2,6 +2,7 @@ CREATE TABLE "buyer_decisions" (
 	"t" bigint NOT NULL,
 	"buyer" text NOT NULL,
 	"team" text NOT NULL,
+	"wallet" text NOT NULL,
 	"decision" text NOT NULL,
 	"reason" text,
 	"amount_usdc" text,

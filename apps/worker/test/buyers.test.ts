@@ -69,7 +69,7 @@ function seller(repo: Repo, tamper = false) {
 
 const skilled = { hours: 30, missedHours: 0, percentile: 0.995 };
 const early = { hours: 3, missedHours: 0, percentile: 0.7 };
-const at = (min: number) => T - min * 60;
+const at = (min: number) => T + min * 60;
 
 describe("buyArenaCalls", () => {
   it("naive buys every sealed team and records the signature", async () => {
@@ -82,9 +82,18 @@ describe("buyArenaCalls", () => {
       `https://seller.test/api/x402/calls/mb-safety-mem/${T}`,
     ]);
     const naive = (await repo.buyerDecisionsFor(T)).filter((d) => d.buyer === "naive");
-    expect(naive.map((d) => [d.team, d.decision, d.txSig, d.amountUsdc, d.verified])).toEqual([
-      ["mb-flow+mem", "paid", "tx-naive-flow+mem", "0.01", true],
-      ["mb-safety-mem", "paid", "tx-naive-safety-mem", "0.01", true],
+    expect(
+      naive.map((d) => [d.team, d.wallet, d.decision, d.txSig, d.amountUsdc, d.verified]),
+    ).toEqual([
+      ["mb-flow+mem", fakeAddress("wallet-flow+mem"), "paid", "tx-naive-flow+mem", "0.01", true],
+      [
+        "mb-safety-mem",
+        fakeAddress("wallet-safety-mem"),
+        "paid",
+        "tx-naive-safety-mem",
+        "0.01",
+        true,
+      ],
     ]);
   });
 
@@ -127,6 +136,44 @@ describe("buyArenaCalls", () => {
     ]);
   });
 
+  it("keeps a settled payment as paid with its signature when the seal cannot be read", async () => {
+    const repo = await setup();
+    const { pay } = seller(repo);
+    const solana = fakeSolana({ chainSeals });
+    solana.sealOf = async () => {
+      throw new Error("rpc 503");
+    };
+    await buyArenaCalls(testCtx({ repo, solana, nowSec: at(5), pay }), T);
+    const naive = (await repo.buyerDecisionsFor(T)).filter((d) => d.buyer === "naive");
+    expect(naive.map((d) => [d.decision, d.txSig, d.verified])).toEqual([
+      ["paid", "tx-naive-flow+mem", null],
+      ["paid", "tx-naive-safety-mem", null],
+    ]);
+  });
+
+  it("does not call a purchase a mismatch when the seal is not readable yet", async () => {
+    const repo = await setup();
+    const { pay } = seller(repo);
+    await buyArenaCalls(testCtx({ repo, solana: fakeSolana({}), nowSec: at(5), pay }), T);
+    const naive = (await repo.buyerDecisionsFor(T)).filter((d) => d.buyer === "naive");
+    expect(naive.map((d) => d.verified)).toEqual([null, null]);
+  });
+
+  it("stops buying when the window closes during the round of purchases", async () => {
+    const repo = await setup();
+    let now = at(8.9);
+    const good = seller(repo).pay;
+    const pay: PayFn = async (buyer, url) => {
+      now = at(9.5); // the first purchase took long
+      return good(buyer, url);
+    };
+    await buyArenaCalls(
+      testCtx({ repo, solana: fakeSolana({ chainSeals }), nowSec: () => now, pay }),
+      T,
+    );
+    expect((await repo.buyerDecisionsFor(T)).filter((d) => d.decision === "paid")).toHaveLength(1);
+  });
+
   it("records a failed payment and goes on to the next team", async () => {
     const repo = await setup();
     const good = seller(repo).pay;
@@ -165,10 +212,10 @@ describe("buyArenaCalls", () => {
     ).toHaveLength(1);
   });
 
-  it("does nothing outside T−8′..T−1′", async () => {
+  it("does nothing outside T+1.5′..T+9′", async () => {
     const repo = await setup();
     const { pay, bought } = seller(repo);
-    for (const min of [9, 1, 0])
+    for (const min of [-5, 0, 1, 9, 10])
       await buyArenaCalls(
         testCtx({ repo, solana: fakeSolana({ chainSeals }), nowSec: at(min), pay }),
         T,

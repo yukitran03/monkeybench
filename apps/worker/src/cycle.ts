@@ -139,9 +139,9 @@ async function runArena(ctx: Ctx, now: number): Promise<void> {
   for (const round of await ctx.repo.arenaRoundsWithStatus(["posted"]))
     await attempt(`reveals ${round.t}`, () => revealArenaEntries(ctx, round.t));
   await attempt("forfeits", () => forfeitDue(ctx, now));
-  // The buyers shop for the coming hour's calls between the seals and T.
-  const next = Math.ceil(now / 3600) * 3600;
-  await attempt(`buyers ${next}`, () => buyArenaCalls(ctx, next));
+  // The buyers shop for the hour that has just started, once its seals are closed.
+  const hour = Math.floor(now / 3600) * 3600;
+  await attempt(`buyers ${hour}`, () => buyArenaCalls(ctx, hour));
 }
 
 /**

@@ -12,6 +12,7 @@ const paid = {
   t: 7200,
   buyer: "naive",
   team: "mb-flow+mem",
+  wallet: "WalletFlow",
   decision: "paid" as const,
   reason: null,
   amountUsdc: "0.01",
@@ -39,6 +40,14 @@ describe("buyer decisions", () => {
       ["naive", "paid", "sig-1"],
       ["skeptic", "refused", null],
     ]);
+  });
+
+  it("returns every decision from a period's first hour on, with no row limit", async () => {
+    for (let i = 0; i < 30; i++)
+      await repo.insertBuyerDecision({ ...paid, t: 3600 * i, team: `team-${i}` });
+    const since = await repo.buyerDecisionsSince(3600 * 10);
+    expect(since).toHaveLength(20);
+    expect(Math.min(...since.map((d) => d.t))).toBe(36000);
   });
 
   it("lists decisions newest hour first", async () => {

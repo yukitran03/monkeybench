@@ -331,6 +331,15 @@ export function createRepo(db: Db) {
         .orderBy(asc(buyerDecisions.buyer), asc(buyerDecisions.team));
     },
 
+    /** Every decision from hour t on (a period's first hour), for the buyers' totals. */
+    async buyerDecisionsSince(t: number): Promise<BuyerDecision[]> {
+      return db
+        .select()
+        .from(buyerDecisions)
+        .where(gte(buyerDecisions.t, t))
+        .orderBy(desc(buyerDecisions.t), asc(buyerDecisions.buyer), asc(buyerDecisions.team));
+    },
+
     /** The newest decisions, newest hour first. */
     async buyerDecisions(opts: { limit: number }): Promise<BuyerDecision[]> {
       return db

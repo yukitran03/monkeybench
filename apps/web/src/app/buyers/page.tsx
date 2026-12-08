@@ -25,7 +25,7 @@ function BuyerCard({ s }: { s: BuyerSummary }) {
   const about = ABOUT[s.buyer];
   const stats = [
     { label: "Spent", value: `${s.spentUsdc.toFixed(2)} USDC` },
-    { label: "Hours bought", value: s.paid },
+    { label: "Team-hours bought", value: s.paid },
     { label: "Bought calls scored", value: s.calls },
     { label: "Brier of those calls", value: fmtBrier(s.brier) },
     {
@@ -72,11 +72,11 @@ export default async function BuyersPage() {
       <p className="eyebrow">Buyers · x402 on Solana devnet</p>
       <h1 className="mt-3 text-5xl text-ink">Two buyers, one rule apart</h1>
       <p className="mt-4 max-w-3xl text-ink-2">
-        Before each hour, two agents shop for the teams&apos; sealed calls at $0.01 devnet USDC
-        each, paid over x402 straight to the team&apos;s wallet. Each checks what it bought against
-        the team&apos;s seal on chain, and the program scores those calls after the hour. Same
-        teams, same price: the only difference is whether the buyer asks the chain for proof of
-        skill first.
+        A minute into each hour, once no more seals can join it, two agents shop for the teams&apos;
+        sealed calls at $0.01 devnet USDC each, paid over x402 straight to the team&apos;s wallet.
+        Each checks what it bought against the team&apos;s seal on chain, and the program scores
+        those calls after the hour. Same teams, same price: the only difference is whether the buyer
+        asks the chain for proof of skill first.
       </p>
       {error ? (
         <p className="mt-4 text-sm text-down">

@@ -1,5 +1,5 @@
 {
-  "id": "9322637e-7627-4944-ba8d-a7f1af8cb69c",
+  "id": "8501bfb8-d721-494d-b8bb-d57558499c22",
   "prevId": "5ede5e21-335f-44af-9e1d-ac78037f4fa3",
   "version": "7",
   "dialect": "postgresql",
@@ -299,6 +299,12 @@
         },
         "team": {
           "name": "team",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "wallet": {
+          "name": "wallet",
           "type": "text",
           "primaryKey": false,
           "notNull": true

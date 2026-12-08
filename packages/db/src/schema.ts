@@ -144,6 +144,8 @@ export const buyerDecisions = pgTable(
     t: epoch("t").notNull(),
     buyer: text("buyer").notNull(),
     team: text("team").notNull(),
+    /** The team's wallet: names can be registered by anyone, wallets cannot. */
+    wallet: text("wallet").notNull(),
     decision: text("decision").notNull(),
     reason: text("reason"),
     amountUsdc: text("amount_usdc"),

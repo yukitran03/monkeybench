@@ -15,6 +15,7 @@ const decision = (over: Partial<BuyerDecision>): BuyerDecision => ({
   t: T,
   buyer: "naive",
   team: "mb-flow+mem",
+  wallet: "WFlow",
   decision: "paid",
   reason: null,
   amountUsdc: "0.01",
@@ -44,7 +45,7 @@ describe("buyerSummary", () => {
   it("sums what each buyer paid and the quality of what it bought, from the on-chain entries", () => {
     const decisions = [
       decision({}),
-      decision({ team: "mb-safety-mem", verified: false }),
+      decision({ team: "mb-safety-mem", wallet: "WSafe", verified: false }),
       decision({
         buyer: "skeptic",
         decision: "refused",
@@ -56,6 +57,7 @@ describe("buyerSummary", () => {
       decision({
         buyer: "skeptic",
         team: "mb-safety-mem",
+        wallet: "WSafe",
         decision: "failed",
         reason: "x",
         amountUsdc: null,
@@ -65,7 +67,13 @@ describe("buyerSummary", () => {
     ];
     const entries = [
       entry({}),
-      entry({ entrant: a("EntSafe"), scored: 2, brierHour: 30_000_000, monkeysWorseHour: 200 }),
+      entry({
+        entrant: a("EntSafe"),
+        scored: 2,
+        brierHour: 30_000_000,
+        monkeysWorseHour: 200,
+        monkeysTiedHour: 100,
+      }),
     ];
     const [naive, skeptic] = ["naive", "skeptic"].map((b) =>
       buyerSummary(decisions, entries, teams).find((s) => s.buyer === b)!,
@@ -78,7 +86,7 @@ describe("buyerSummary", () => {
       unverified: 1,
       hoursScored: 2,
       calls: 6,
-      monkeysBeaten: 400,
+      monkeysBeaten: (600 + 250) / 2,
     });
     expect(naive!.brier).toBeCloseTo((1 + 0.3) / 6, 12);
     expect(skeptic).toMatchObject({
@@ -90,6 +98,15 @@ describe("buyerSummary", () => {
       brier: null,
       monkeysBeaten: null,
     });
+  });
+
+  it("scores a purchase from the paid team's own entrant, not from a namesake", () => {
+    const squatter = { address: "EntFake", authority: "WFake", name: "mb-flow+mem" };
+    const entries = [entry({}), entry({ entrant: a("EntFake"), brierHour: 400_000_000 })];
+    const naive = buyerSummary([decision({})], entries, [...teams, squatter]).find(
+      (s) => s.buyer === "naive",
+    )!;
+    expect(naive.brier).toBeCloseTo(0.25, 12);
   });
 
   it("leaves hours not yet revealed out of the quality numbers", () => {
@@ -108,7 +125,7 @@ describe("loadBuyers", () => {
   it("shows an empty record, not an error, while the decisions table is not there yet", async () => {
     const { loadBuyers } = await import("../src/lib/buyers");
     const repo = {
-      buyerDecisions: async () => {
+      buyerDecisionsSince: async () => {
         throw new Error('relation "buyer_decisions" does not exist');
       },
       currentPeriod: async () => undefined,

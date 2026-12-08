@@ -163,6 +163,30 @@ export async function createSolana(options: SolanaOptions): Promise<Solana> {
   }
 
   const teams = new Map<string, Promise<KeyPairSigner>>();
+  /** Creates the wallet's devnet USDC account when it has none, paid by the committer. */
+  async function ensureUsdcAccount(owner: Address): Promise<void> {
+    const [ata] = await findAssociatedTokenPda({
+      owner,
+      mint: USDC_DEVNET,
+      tokenProgram: TOKEN_PROGRAM_ADDRESS,
+    });
+    const { value } = await rpc
+      .getAccountInfo(ata, { encoding: "base64", commitment: "confirmed" })
+      .send();
+    if (value !== null) return;
+    await send(
+      [
+        getCreateAssociatedTokenIdempotentInstruction({
+          payer: signer,
+          ata,
+          owner,
+          mint: USDC_DEVNET,
+        }),
+      ],
+      null,
+    );
+  }
+
   function teamSigner(team: string): Promise<KeyPairSigner> {
     let found = teams.get(team);
     if (found === undefined) {
@@ -378,27 +402,13 @@ export async function createSolana(options: SolanaOptions): Promise<Solana> {
           null,
         );
       }
-      // The team's USDC account, so buyers can pay it over x402 (the facilitator will not create it).
-      const [ata] = await findAssociatedTokenPda({
-        owner: wallet.address,
-        mint: USDC_DEVNET,
-        tokenProgram: TOKEN_PROGRAM_ADDRESS,
-      });
-      const { value: ataInfo } = await rpc
-        .getAccountInfo(ata, { encoding: "base64", commitment: "confirmed" })
-        .send();
-      if (ataInfo === null)
-        await send(
-          [
-            getCreateAssociatedTokenIdempotentInstruction({
-              payer: signer,
-              ata,
-              owner: wallet.address,
-              mint: USDC_DEVNET,
-            }),
-          ],
-          null,
+      // The team's USDC account, so buyers can pay it over x402 (the facilitator will not create
+      // it). A failure here only fails that hour's sales, so it must not cost the team its seal.
+      await ensureUsdcAccount(wallet.address).catch((error: unknown) => {
+        console.error(
+          `usdc account of ${team}: ${error instanceof Error ? error.message : String(error)}`,
         );
+      });
       const at = await entrantPda(wallet.address);
       await sendOnce({
         what: `the team ${team}`,

@@ -38,9 +38,9 @@ beforeEach(async () => {
 const sealed = () => repo.updateArenaEntry(T, "flow+mem", { status: "sealed", sealSig: "s" });
 
 describe("saleFor", () => {
-  it("sells a sealed team's calls before T to its own wallet", async () => {
+  it("sells a sealed team's calls from T+1′, once no seal can join the hour, to its own wallet", async () => {
     await sealed();
-    const sale = await saleFor(repo, "mb-flow+mem", T, T - 300);
+    const sale = await saleFor(repo, "mb-flow+mem", T, T + 60);
     expect(sale).toEqual({
       status: 200,
       payTo: WALLET,
@@ -57,16 +57,23 @@ describe("saleFor", () => {
     });
   });
 
-  it("closes the sale at T, so nobody pays for calls the hour has already tested", async () => {
+  it("is not open before T+1′, so nobody can copy the calls into a seal of their own", async () => {
     await sealed();
-    expect((await saleFor(repo, "mb-flow+mem", T, T)).status).toBe(410);
+    expect((await saleFor(repo, "mb-flow+mem", T, T - 300)).status).toBe(425);
+    expect((await saleFor(repo, "mb-flow+mem", T, T + 59)).status).toBe(425);
+  });
+
+  it("closes the sale at T+10′", async () => {
+    await sealed();
+    expect((await saleFor(repo, "mb-flow+mem", T, T + 599)).status).toBe(200);
+    expect((await saleFor(repo, "mb-flow+mem", T, T + 600)).status).toBe(410);
   });
 
   it("has nothing to sell for an unknown team or a seal that has not landed", async () => {
-    expect((await saleFor(repo, "mb-flow+mem", T, T - 300)).status).toBe(404);
+    expect((await saleFor(repo, "mb-flow+mem", T, T + 60)).status).toBe(404);
     await sealed();
-    expect((await saleFor(repo, "mb-nobody", T, T - 300)).status).toBe(404);
-    expect((await saleFor(repo, "mb-flow+mem", T + 3600, T - 300)).status).toBe(404);
+    expect((await saleFor(repo, "mb-nobody", T, T + 60)).status).toBe(404);
+    expect((await saleFor(repo, "mb-flow+mem", T + 3600, T + 60)).status).toBe(404);
   });
 });
 

@@ -51,11 +51,13 @@ const paid = withX402(
   server,
 );
 
-/** GET a team's sealed calls for hour t: $0.01 devnet USDC over x402, paid to the team. */
+/** GET a team's sealed calls for hour t, from t+1′ to t+10′: $0.01 devnet USDC over x402, paid to the team. */
 export async function GET(req: NextRequest) {
   const sale = await saleAt(req.nextUrl.pathname);
   if (sale.status === 404) return NextResponse.json({ error: "no sealed calls" }, { status: 404 });
+  if (sale.status === 425)
+    return NextResponse.json({ error: "on sale from one minute into the hour" }, { status: 425 });
   if (sale.status === 410)
-    return NextResponse.json({ error: "the hour has started; sale closed" }, { status: 410 });
+    return NextResponse.json({ error: "sale closed ten minutes into the hour" }, { status: 410 });
   return paid(req);
 }
