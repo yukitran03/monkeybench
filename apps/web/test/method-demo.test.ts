@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { DEMO, beatenBy, demoCost, gridOrder, monkeyTotals, teamTotal } from "../src/lib/method-demo";
+import {
+  DEMO,
+  beatenBy,
+  demoCost,
+  gridOrder,
+  monkeyTotals,
+  teamTotal,
+} from "../src/lib/method-demo";
 
 describe("method demo", () => {
   it("scores the example hour with the real Brier: (P − Y)² summed", () => {
