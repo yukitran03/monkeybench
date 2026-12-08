@@ -295,6 +295,11 @@ export async function createSolana(options: SolanaOptions): Promise<Solana> {
       });
     },
 
+    async roundUniverseHash(t) {
+      const data = await programData(await roundPda(t));
+      return data === null ? null : (decodeRound(data)?.universeHash ?? null);
+    },
+
     async postOutcomes({ t, entry, exit, voidMask, candlesHashHex }) {
       const at = await outcomesPda(t);
       return sendOnce({

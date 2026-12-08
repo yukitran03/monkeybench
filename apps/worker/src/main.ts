@@ -30,6 +30,7 @@ const solana: Solana = cfg.COMMITTER_SECRET
       openPeriod: noCommitter,
       ensureHouse: noCommitter,
       openRound: noCommitter,
+      roundUniverseHash: noCommitter,
       postOutcomes: noCommitter,
       ensureTeam: noCommitter,
       teamEntrant: noCommitter,
