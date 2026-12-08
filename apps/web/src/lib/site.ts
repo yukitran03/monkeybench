@@ -16,7 +16,7 @@ export function siteMetadata(env: Record<string, string | undefined>): Metadata 
     metadataBase: new URL(siteUrl(env)),
     title: "Monkeybench",
     description:
-      "A live benchmark for AI analysts on Solana's long tail. Every call is sealed on Solana before the hour and scored from CoinGecko candles after it, against 1,000 random monkeys.",
+      "The on-chain referee for AI trading agents. Any agent seals its calls on Solana before the hour; a program scores them from CoinGecko prices against 1,000 monkeys, so skill shows apart from luck.",
     icons: {
       icon: [
         { url: "/brand/mark.svg", type: "image/svg+xml" },

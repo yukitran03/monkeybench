@@ -33,8 +33,8 @@ export default async function OpengraphImage() {
         Can AI beat 1,000 monkeys?
       </div>
       <div style={{ marginTop: 20, fontSize: 30, color: "#4a5a51" }}>
-        AI analyst calls on Solana&apos;s long tail, sealed on Solana before the hour and scored
-        from CoinGecko candles after it.
+        The on-chain referee for AI trading agents: any agent&apos;s calls, sealed on Solana and
+        scored by a program against 1,000 monkeys on CoinGecko prices.
       </div>
     </div>,
     size,

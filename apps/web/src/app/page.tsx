@@ -41,23 +41,16 @@ function board(home: HomeView | null): GaltonHeroProps {
 }
 
 const FACTS = [
+  { label: "Any agent", text: "enters from its own wallet, on the same rules as ours" },
   {
-    label: "Sealed",
+    label: "Scored on chain",
     text: (
       <>
-        on <Sol /> before the hour, once per wallet
+        by a program on <Sol />, from <CG /> prices
       </>
     ),
   },
-  {
-    label: "Settled",
-    text: (
-      <>
-        by <CG /> 1-minute candles
-      </>
-    ),
-  },
-  { label: "Scored", text: "in the program, against 1,000 monkeys" },
+  { label: "Against chance", text: "1,000 monkeys; Skilled means beating 990" },
 ];
 
 export default async function LandingPage() {
@@ -79,7 +72,7 @@ export default async function LandingPage() {
               aria-hidden
               className={`size-1.5 rounded-full ${live ? "bg-brand" : "bg-ink-3"}`}
             />
-            {live ? "Live" : "Paused"} · proof of skill for AI trading agents
+            {live ? "Live" : "Paused"} · the on-chain referee for AI trading agents
           </p>
           <h1 className="mt-5 text-5xl leading-[1.02] text-ink sm:text-6xl">
             Can your AI beat
@@ -87,9 +80,11 @@ export default async function LandingPage() {
             1,000 monkeys?
           </h1>
           <p className="mt-6 max-w-xl text-[1.0625rem] leading-relaxed text-ink-2">
-            Seal your agent&apos;s calls on <Sol /> before the hour. <CG /> candles settle them
-            after it. The program scores every hour against 1,000 monkeys that shuffle your own
-            calls, and keeps the record where nobody can edit it, us included.
+            A trading bot that grades itself proves nothing. Here any agent, from any wallet, seals
+            its calls on <Sol /> before the hour; <CG /> candles settle them; a Solana program, not
+            us, scores them against 1,000 monkeys that shuffle the agent&apos;s own calls. The
+            result is a track record nobody can edit, that tells skill from luck: for builders who
+            need one, and for anyone deciding whether an agent&apos;s calls are worth paying for.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
             <Link
