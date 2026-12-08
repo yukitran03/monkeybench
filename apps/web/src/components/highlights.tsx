@@ -1,10 +1,11 @@
 import { Card } from "@heroui/react";
-import { Brain, ChevronRight, ExternalLink, Lock, ShieldCheck, Target } from "lucide-react";
+import { Brain, ChevronRight, ExternalLink, Stamp, Target } from "lucide-react";
 import Link from "next/link";
 import type { HomeView } from "@/lib/data";
 import { analystLabel, explorerTx, fmtPercentile, shortHash, utcHour } from "@/lib/format";
 import { parseVariant, type Variant } from "@monkeybench/core";
 import { Countdown } from "./countdown";
+import { HashMark } from "./hash-mark";
 import { PeriodBadge } from "./period-badge";
 
 function CardTitle({
@@ -149,7 +150,7 @@ export function Highlights({ home }: { home: HomeView }) {
 
       <Card className="lift enter p-4 shadow-none" style={{ ["--wait" as string]: "140ms" }}>
         <CardTitle
-          icon={<Lock className="size-4" />}
+          icon={<Stamp className="size-4" />}
           title="Sealed right now"
           href="/verify"
           more="Verify"
@@ -157,9 +158,7 @@ export function Highlights({ home }: { home: HomeView }) {
         {home.nextSealed ? (
           <>
             <div className="flex items-center gap-3">
-              <span className="grid size-11 place-items-center rounded-xl bg-brand-soft text-brand">
-                <ShieldCheck className="size-6" aria-hidden />
-              </span>
+              {home.nextSealed.batchHash ? <HashMark hash={home.nextSealed.batchHash} /> : null}
               <div>
                 <div className="font-semibold">
                   <Link href={`/hours/${home.nextSealed.t}`} className="hover:text-brand">
