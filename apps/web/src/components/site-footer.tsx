@@ -78,7 +78,7 @@ export function SiteFooter() {
         <p className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-6 py-4 text-xs text-ink-3">
           <span className="inline-flex items-center gap-1.5">
             <SolanaMark className="h-3.5" />
-            Runs on Solana devnet. No real money, and nothing here is financial advice.
+            Runs on Solana devnet with test USDC. No real money, and nothing here is financial advice.
           </span>
           <a
             href="https://www.coingecko.com/en/api"

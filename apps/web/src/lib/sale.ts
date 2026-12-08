@@ -59,3 +59,11 @@ export function saleFromPath(path: string): { team: string; t: number } | null {
   const m = /\/api\/x402\/calls\/([^/]+)\/(\d+)$/.exec(path);
   return m ? { team: decodeURIComponent(m[1]!), t: Number(m[2]) } : null;
 }
+
+/** The request's URL as the buyer sent it: behind the host's proxy the server sees its own. */
+export function publicUrl(url: string, headers: Headers): string {
+  const host = headers.get("x-forwarded-host");
+  if (host === null) return url;
+  const u = new URL(url);
+  return `${headers.get("x-forwarded-proto") ?? "https"}://${host}${u.pathname}${u.search}`;
+}

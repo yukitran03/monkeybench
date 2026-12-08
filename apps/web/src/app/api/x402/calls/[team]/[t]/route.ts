@@ -2,9 +2,9 @@ import { X402_DEVNET } from "@monkeybench/chain";
 import { HTTPFacilitatorClient, x402ResourceServer } from "@x402/core/server";
 import { withX402 } from "@x402/next";
 import { ExactSvmScheme } from "@x402/svm/exact/server";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getRepo } from "@/lib/db";
-import { saleFor, saleFromPath } from "@/lib/sale";
+import { publicUrl, saleFor, saleFromPath } from "@/lib/sale";
 
 export const dynamic = "force-dynamic";
 
@@ -45,7 +45,7 @@ const paid = withX402(
         return sale.payTo;
       },
     },
-    description: "A Monkeybench team's sealed calls for the coming hour",
+    description: "A Monkeybench team's sealed calls for the hour that has just started",
     mimeType: "application/json",
   },
   server,
@@ -59,5 +59,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "on sale from one minute into the hour" }, { status: 425 });
   if (sale.status === 410)
     return NextResponse.json({ error: "sale closed ten minutes into the hour" }, { status: 410 });
-  return paid(req);
+  // Named by its public address in the 402, not the container's own.
+  return paid(
+    new NextRequest(publicUrl(req.url, req.headers), { headers: req.headers, method: req.method }),
+  );
 }

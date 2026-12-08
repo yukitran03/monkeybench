@@ -90,3 +90,19 @@ describe("saleFromPath", () => {
     expect(saleFromPath("/api/x402/calls/x/notanumber")).toBeNull();
   });
 });
+
+describe("publicUrl", () => {
+  it("names the sale by the address buyers use, not the container's", async () => {
+    const { publicUrl } = await import("../src/lib/sale");
+    const headers = new Headers({
+      "x-forwarded-host": "monkeybench.example",
+      "x-forwarded-proto": "https",
+    });
+    expect(publicUrl("http://localhost:8080/api/x402/calls/mb-a/7200", headers)).toBe(
+      "https://monkeybench.example/api/x402/calls/mb-a/7200",
+    );
+    expect(publicUrl("http://localhost:8080/x?y=1", new Headers())).toBe(
+      "http://localhost:8080/x?y=1",
+    );
+  });
+});
