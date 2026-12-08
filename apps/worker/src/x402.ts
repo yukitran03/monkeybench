@@ -11,6 +11,17 @@ const MAX_AMOUNT = 10_000n;
 /** Each request gets this long, so a hung seller or facilitator cannot hold up the worker. */
 const TIMEOUT_MS = 20_000;
 
+/** What the seller said when it refused a payment: the facilitator's reason, when it gives one. */
+async function refusalReason(client: x402HTTPClient, res: Response): Promise<string> {
+  try {
+    const body: unknown = await res.json().catch(() => undefined);
+    const required = client.getPaymentRequiredResponse((name) => res.headers.get(name), body);
+    return required.error ?? "no reason given";
+  } catch {
+    return "no reason given";
+  }
+}
+
 /** x402 payments from the buyers' wallets: request, pay the 402, return the body and settlement. */
 export function x402Pay(
   signers: Record<"skeptic" | "naive", KeyPairSigner>,
@@ -41,11 +52,21 @@ export function x402Pay(
       (name) => first.headers.get(name),
       await first.json().catch(() => undefined),
     );
-    const payload = await client.createPaymentPayload(required);
-    const paid = await fetchFn(url, {
-      headers: client.encodePaymentSignatureHeader(payload),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+    // A refused payment comes back as a 402 naming the reason; one fresh try (a new
+    // transaction, a new blockhash) clears the facilitator's passing refusals.
+    let paid: Response | undefined;
+    let refusal = "";
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const payload = await client.createPaymentPayload(required);
+      paid = await fetchFn(url, {
+        headers: client.encodePaymentSignatureHeader(payload),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (paid.status !== 402) break;
+      refusal = await refusalReason(client, paid);
+    }
+    if (paid === undefined || paid.status === 402)
+      throw new Error(`payment refused twice: ${refusal}`);
     if (!paid.ok) throw new Error(`the paid request answered ${paid.status}`);
     // The settlement first: once it is there the money has moved, whatever the body holds.
     const settled = client.getPaymentSettleResponse((name) => paid.headers.get(name));
