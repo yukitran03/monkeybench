@@ -244,4 +244,17 @@ describe("recentBatches", () => {
     for (const t of [3600, 7200, 10800]) await repo.upsertBatch(t, { status: "pending" });
     expect((await repo.recentBatches(2)).map((b) => b.t)).toEqual([10800, 7200]);
   });
+
+  it("skips the newest `offset` hours, for the later pages", async () => {
+    for (const t of [3600, 7200, 10800]) await repo.upsertBatch(t, { status: "pending" });
+    expect((await repo.recentBatches(2, 2)).map((b) => b.t)).toEqual([3600]);
+  });
+});
+
+describe("countBatches", () => {
+  it("counts every hour on record", async () => {
+    expect(await repo.countBatches()).toBe(0);
+    for (const t of [3600, 7200, 10800]) await repo.upsertBatch(t, { status: "pending" });
+    expect(await repo.countBatches()).toBe(3);
+  });
 });

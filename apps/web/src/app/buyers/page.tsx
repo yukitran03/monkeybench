@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { Pager } from "@/components/pager";
 import { loadBuyers, type BuyerSummary } from "@/lib/buyers";
 import { getRepo } from "@/lib/db";
 import { fmtBrier, shortHash, utcDateHour } from "@/lib/format";
+import { PAGE_SIZE, pageCount, pageParam, pageSlice } from "@/lib/pages";
 import { Sol } from "@/components/brand-marks";
 
 export const dynamic = "force-dynamic";
@@ -66,8 +68,14 @@ function BuyerCard({ s }: { s: BuyerSummary }) {
   );
 }
 
-export default async function BuyersPage() {
+export default async function BuyersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string | string[] }>;
+}) {
   const { summary, decisions, error } = await loadBuyers(getRepo());
+  const pages = pageCount(decisions.length);
+  const page = pageParam((await searchParams).page, pages);
   return (
     <div className="py-12">
       <p className="eyebrow">
@@ -100,7 +108,14 @@ export default async function BuyersPage() {
         .
       </p>
 
-      <h2 className="mt-14 text-2xl text-ink">Every decision</h2>
+      <h2 id="decisions" className="mt-14 scroll-mt-24 text-2xl text-ink">
+        Every decision
+      </h2>
+      {decisions.length > 0 ? (
+        <p className="mt-2 text-sm text-ink-2">
+          Newest hour first; older hours are on the next pages.
+        </p>
+      ) : null}
       {decisions.length === 0 ? (
         <p className="mt-4 text-sm text-ink-3">No hour has been shopped yet.</p>
       ) : (
@@ -116,7 +131,7 @@ export default async function BuyersPage() {
               </tr>
             </thead>
             <tbody>
-              {decisions.slice(0, 120).map((d) => (
+              {pageSlice(decisions, page).map((d) => (
                 <tr key={`${d.t}:${d.buyer}:${d.team}`} className="border-b border-line">
                   <td className="py-2.5 font-mono text-ink-2 tabular-nums">{utcDateHour(d.t)}</td>
                   <td className="py-2.5 text-ink">
@@ -163,6 +178,15 @@ export default async function BuyersPage() {
           </table>
         </div>
       )}
+      <Pager
+        page={page}
+        pages={pages}
+        total={decisions.length}
+        size={PAGE_SIZE}
+        href={(p) => `/buyers${p === 1 ? "" : `?page=${p}`}#decisions`}
+        label="Decision pages"
+        noun="decisions"
+      />
     </div>
   );
 }

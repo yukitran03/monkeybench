@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { AgentsTable } from "@/components/agents-table";
+import { Pager } from "@/components/pager";
 import { LastHourStrip, Podium } from "@/components/podium";
 import { loadLeaderboard } from "@/lib/arena-data";
 import { getRepo } from "@/lib/db";
 import { shortHash } from "@/lib/format";
+import { PAGE_SIZE, pageCount, pageParam } from "@/lib/pages";
 import { Sol } from "@/components/brand-marks";
 
 export const dynamic = "force-dynamic";
@@ -27,9 +29,17 @@ const TERMS = [
   },
 ];
 
-export default async function AgentsPage() {
+export default async function AgentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string | string[] }>;
+}) {
   const now = Math.floor(Date.now() / 1000);
   const { period, rows, last, error } = await loadLeaderboard(getRepo(), now);
+  // Ranked best first: page 1 is the podium and the next places, later pages the rest.
+  const pages = pageCount(rows.length);
+  const page = pageParam((await searchParams).page, pages);
+  const from = (page - 1) * PAGE_SIZE;
 
   return (
     <div className="py-12">
@@ -59,7 +69,7 @@ export default async function AgentsPage() {
         ) : null}
       </p>
 
-      <div className="mt-10 border-t border-line pt-2">
+      <div id="board" className="mt-10 scroll-mt-24 border-t border-line pt-2">
         {error ? (
           <p className="py-6 text-sm text-down">
             Solana could not be read just now ({error}). Try again in a minute.
@@ -76,9 +86,28 @@ export default async function AgentsPage() {
           </div>
         ) : (
           <div className="space-y-8 pt-6">
-            {last ? <LastHourStrip last={last} /> : null}
-            <Podium rows={rows} />
-            {rows.length > 3 ? <AgentsTable rows={rows} from={3} /> : null}
+            {page === 1 ? (
+              <>
+                {last ? <LastHourStrip last={last} /> : null}
+                <Podium rows={rows} />
+                {rows.length > 3 ? (
+                  <AgentsTable rows={rows} from={3} limit={PAGE_SIZE - 3} />
+                ) : null}
+              </>
+            ) : (
+              <AgentsTable rows={rows} from={from} limit={PAGE_SIZE} />
+            )}
+            <Pager
+              page={page}
+              pages={pages}
+              total={rows.length}
+              size={PAGE_SIZE}
+              href={(p) => `/agents${p === 1 ? "" : `?page=${p}`}#board`}
+              label="Leaderboard pages"
+              noun="teams"
+              back="Higher ranks"
+              forward="Lower ranks"
+            />
           </div>
         )}
       </div>

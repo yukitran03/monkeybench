@@ -10,6 +10,7 @@ import {
   type VariantScore,
 } from "@monkeybench/core";
 import { scoreRows, type Batch, type Repo } from "@monkeybench/db";
+import { PAGE_SIZE, pageCount, pageParam } from "./pages";
 
 const REVEALED = new Set(["settled", "lessoned"]);
 const SEALED = new Set(["committed", "settled", "lessoned"]);
@@ -281,8 +282,20 @@ export interface HourRow {
 }
 
 /** The newest hours, including missed and skipped ones with their reason. */
-export async function loadHours(repo: Repo, limit: number): Promise<HourRow[]> {
-  return (await repo.recentBatches(limit)).map((b) => ({
+/** One page of the hours list, newest first; a page past the end serves the oldest hours. */
+export async function loadHourPage(
+  repo: Repo,
+  asked: string | string[] | undefined,
+  size = PAGE_SIZE,
+): Promise<{ hours: HourRow[]; page: number; pages: number; total: number }> {
+  const total = await repo.countBatches();
+  const pages = pageCount(total, size);
+  const page = pageParam(asked, pages);
+  return { hours: await loadHours(repo, size, (page - 1) * size), page, pages, total };
+}
+
+export async function loadHours(repo: Repo, limit: number, offset = 0): Promise<HourRow[]> {
+  return (await repo.recentBatches(limit, offset)).map((b) => ({
     t: b.t,
     status: b.status,
     reason: b.error,

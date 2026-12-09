@@ -2,7 +2,14 @@ import { VARIANTS, parseVariant } from "@monkeybench/core";
 import { createRepo, type Repo } from "@monkeybench/db";
 import { createTestDb } from "@monkeybench/db/migrate";
 import { beforeEach, describe, expect, it } from "vitest";
-import { loadAnalyst, loadAnalystPair, loadHome, loadHour, loadHours } from "../src/lib/data";
+import {
+  loadAnalyst,
+  loadAnalystPair,
+  loadHome,
+  loadHour,
+  loadHourPage,
+  loadHours,
+} from "../src/lib/data";
 
 const INFO = {
   data: {
@@ -286,6 +293,22 @@ describe("loadHours", () => {
       [T + 3600, "skipped", "universe: only 2 tokens passed"],
       [T, "missed", "commit: deadline passed"],
     ]);
+  });
+});
+
+describe("loadHourPage", () => {
+  it("serves the asked page of hours, newest first", async () => {
+    for (let i = 0; i < 5; i++) await repo.upsertBatch(T + i * 3600, { status: "pending" });
+    const second = await loadHourPage(repo, "2", 2);
+    expect(second).toMatchObject({ page: 2, pages: 3, total: 5 });
+    expect(second.hours.map((h) => h.t)).toEqual([T + 2 * 3600, T + 3600]);
+  });
+
+  it("sends a page past the end to the oldest hours", async () => {
+    for (let i = 0; i < 5; i++) await repo.upsertBatch(T + i * 3600, { status: "pending" });
+    const past = await loadHourPage(repo, "9", 2);
+    expect(past.page).toBe(3);
+    expect(past.hours.map((h) => h.t)).toEqual([T]);
   });
 });
 

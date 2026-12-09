@@ -154,8 +154,14 @@ export function createRepo(db: Db) {
     },
 
     /** The newest hours first. */
-    async recentBatches(limit: number): Promise<Batch[]> {
-      return db.select().from(batches).orderBy(desc(batches.t)).limit(limit);
+    /** The newest hours first, after skipping the newest `offset`. */
+    async recentBatches(limit: number, offset = 0): Promise<Batch[]> {
+      return db.select().from(batches).orderBy(desc(batches.t)).limit(limit).offset(offset);
+    },
+
+    async countBatches(): Promise<number> {
+      const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(batches);
+      return row?.n ?? 0;
     },
 
     /** Batches in any of the given states, oldest first. */
