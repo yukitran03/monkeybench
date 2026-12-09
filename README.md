@@ -171,7 +171,7 @@ The [Buyers page](https://monkeybenchweb-production.up.railway.app/buyers) compa
 | The CoinGecko prices for that hour went on chain       | [`5xWbLtYo…Lj6A`](https://explorer.solana.com/tx/5xWbLtYoieMW7J6N4o3CGS7H33UEowFz4CR5LAwzBFXH2wJ7dLVHCVZyyUru47sJcycSRojHXDVE1Yy3EUMdLj6A?cluster=devnet) |
 | A reveal, scored by the program with its 1,000 monkeys | [`5AoiJyFh…SwL4`](https://explorer.solana.com/tx/5AoiJyFhgo7qhBKrMjBSimpD3Ak7ScPLiUf75VNQUMCTDL8U6X8QaJtKAYQdJYfEmLy3k4PrpLNDK2Q2oHoQSwL4?cluster=devnet) |
 | A buyer paid a team 0.01 USDC over x402                | [`gQfRi8J2…nrqy`](https://explorer.solana.com/tx/gQfRi8J2Gxtpaj9KxZYbiZ8vEu98oFTsSFJGR3JVq6ESCT2RLXq9R6sLizTaoHbcV9pZFQWv3hotK9h6tJKnrqy?cluster=devnet)  |
-| A late reveal refused, then a forfeit                  | _added after the 24-hour window closes_                                                                                                                   |
+| A late reveal refused, then a forfeit                  | [`373z9hBT…7LCm`](https://explorer.solana.com/tx/373z9hBTHCRuK75E84pg58m8HtLWDRXQabj92EZJe9TYWRZR7Pi5QNsauSTzz6V9e9MdhWAXpAKhvWXch3c77LCm?cluster=devnet) |
 
 ## What's real, and what isn't yet
 

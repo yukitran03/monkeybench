@@ -64,6 +64,13 @@ const ctx: Ctx = {
 const rpc = createSolanaRpc(rpcUrl);
 const load = (): State => JSON.parse(readFileSync(STATE, "utf8")) as State;
 
+/** An error with its context and causes as text; Solana errors carry bigints (compute units). */
+function describe(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+  const json = JSON.stringify(error, (_, v: unknown) => (typeof v === "bigint" ? `${v}` : v));
+  return `${error.message} ${json}${error.cause ? ` ${describe(error.cause)}` : ""}`;
+}
+
 /** The newest Period on chain whose first hour is at or before t. */
 async function periodFor(t: number) {
   const found = await rpc
@@ -157,16 +164,16 @@ if (step === "open") {
 } else if (step === "forfeit") {
   const state = load();
   const b = state.entries.find((e) => e.team === "smoke-b")!;
+  let refused = "";
   try {
     await solana.revealEntry({ team: b.team, t: state.t, ps: b.ps, saltHex: b.saltHex });
-    throw new Error("smoke-b's late reveal was accepted: the window did not close");
   } catch (error) {
-    const text =
-      error instanceof Error ? `${error.message} ${JSON.stringify(error)}` : String(error);
-    console.log(
-      `late reveal refused: ${/RevealClosed|0x1778|6008/.test(text) ? "RevealClosed" : text}`,
-    );
+    refused = describe(error);
   }
+  if (!refused) throw new Error("smoke-b's late reveal was accepted: the window did not close");
+  console.log(
+    `late reveal refused: ${/RevealClosed|0x1778|6008/.test(refused) ? "RevealClosed" : refused}`,
+  );
   for (const open of await solana.unrevealedSeals(state.t))
     console.log(`forfeit ${open.seal}: ${await solana.forfeit({ ...open, t: state.t })}`);
   await show(state);
