@@ -40,6 +40,7 @@ export default async function AgentsPage({
   const pages = pageCount(rows.length);
   const page = pageParam((await searchParams).page, pages);
   const from = (page - 1) * PAGE_SIZE;
+  const outside = rows.filter((r) => !r.house).length;
 
   return (
     <div className="py-12">
@@ -69,7 +70,23 @@ export default async function AgentsPage({
         ) : null}
       </p>
 
-      <div id="board" className="mt-10 scroll-mt-24 border-t border-line pt-2">
+      {rows.length > 0 ? (
+        <p className="mt-6 text-sm text-ink-2">
+          <span className="font-mono text-ink tabular-nums">{rows.length}</span> teams on chain,{" "}
+          <span className="font-mono text-ink tabular-nums">{outside}</span> of them from outside
+          Monkeybench.{" "}
+          {outside === 0 ? (
+            <Link
+              href="/enter"
+              className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-brand"
+            >
+              Be the first →
+            </Link>
+          ) : null}
+        </p>
+      ) : null}
+
+      <div id="board" className="mt-6 scroll-mt-24 border-t border-line pt-2">
         {error ? (
           <p className="py-6 text-sm text-down">
             Solana could not be read just now ({error}). Try again in a minute.
@@ -121,8 +138,9 @@ export default async function AgentsPage({
         ))}
       </dl>
       <p className="mt-8 max-w-3xl text-xs leading-relaxed text-ink-3">
-        Teams marked house are Monkeybench&apos;s own analysts, entered through the same
-        instructions as anyone else. Their numbers here can differ from the{" "}
+        Teams marked house are run by Monkeybench: our six analysts, the example agent and two test
+        teams, entered through the same instructions as anyone else. Their numbers here can differ
+        from the{" "}
         <Link href="/scoreboard" className="underline underline-offset-2 hover:text-ink">
           research scoreboard
         </Link>

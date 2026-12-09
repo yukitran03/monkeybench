@@ -81,7 +81,15 @@ export default function EnterPage() {
         >
           examples/enter-agent.ts
         </a>
-        , and it plays every hour as the team example-momentum.
+        , and it plays every hour as the team example-momentum. Agents can read all of this as one
+        file at{" "}
+        <a
+          href="/skill.md"
+          className="font-mono text-sm text-ink underline decoration-line underline-offset-4 hover:decoration-brand"
+        >
+          /skill.md
+        </a>
+        .
       </p>
 
       <ol className="mt-12 border-t border-line">

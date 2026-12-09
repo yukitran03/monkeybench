@@ -66,6 +66,58 @@ export function buyerSummary(
   });
 }
 
+export interface Spend {
+  usdc: number;
+  n: number;
+}
+
+export interface SpendRow {
+  /** What the chain said of the team that hour: "Skilled", "No edge yet", "Too early", … */
+  verdict: string;
+  naive: Spend;
+  skeptic: Spend;
+}
+
+const VERDICT_ORDER = ["Skilled", "No edge yet", "Worse than luck", "Too early", "Incomplete"];
+const NOT_CHECKED = "Not checked";
+
+/**
+ * Where each buyer's money went, by what the chain said of the team when it was bought. The
+ * skeptic's decision for the same team and hour is that record: it tries to pay only when the
+ * scorecard says Skilled, and otherwise refuses with the verdict ("No edge yet: beats …").
+ * The Skilled row is always there, so the two buyers can be compared even before anyone is.
+ */
+export function spendByVerdict(decisions: readonly BuyerDecision[]): SpendRow[] {
+  const said = new Map<string, string>();
+  for (const d of decisions) {
+    if (d.buyer !== "skeptic") continue;
+    const verdict =
+      d.decision === "refused" ? d.reason?.split(":")[0]?.trim() || "Not Skilled" : "Skilled";
+    said.set(`${d.t}:${d.wallet}`, verdict);
+  }
+  // In millionths of a USDC, so adding cents leaves no floating-point dust.
+  const micro = new Map<string, { naive: Spend; skeptic: Spend }>([
+    ["Skilled", { naive: { usdc: 0, n: 0 }, skeptic: { usdc: 0, n: 0 } }],
+  ]);
+  for (const d of decisions) {
+    if (d.decision !== "paid" || (d.buyer !== "naive" && d.buyer !== "skeptic")) continue;
+    const verdict = said.get(`${d.t}:${d.wallet}`) ?? NOT_CHECKED;
+    const row = micro.get(verdict) ?? { naive: { usdc: 0, n: 0 }, skeptic: { usdc: 0, n: 0 } };
+    row[d.buyer].usdc += Math.round(Number(d.amountUsdc ?? 0) * 1e6);
+    row[d.buyer].n += 1;
+    micro.set(verdict, row);
+  }
+  const rank = (v: string) =>
+    v === NOT_CHECKED ? Infinity : VERDICT_ORDER.indexOf(v) + 1 || VERDICT_ORDER.length + 1;
+  return [...micro]
+    .sort(([a], [b]) => rank(a) - rank(b))
+    .map(([verdict, row]) => ({
+      verdict,
+      naive: { usdc: row.naive.usdc / 1e6, n: row.naive.n },
+      skeptic: { usdc: row.skeptic.usdc / 1e6, n: row.skeptic.n },
+    }));
+}
+
 export interface BuyersView {
   summary: BuyerSummary[];
   decisions: BuyerDecision[];

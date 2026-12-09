@@ -2,7 +2,7 @@ import type { EntryAccount } from "@monkeybench/chain";
 import type { BuyerDecision } from "@monkeybench/db";
 import type { Address } from "@solana/kit";
 import { describe, expect, it } from "vitest";
-import { buyerSummary } from "../src/lib/buyers";
+import { buyerSummary, spendByVerdict } from "../src/lib/buyers";
 
 const T = 1796673600;
 const a = (s: string) => s as Address;
@@ -133,5 +133,71 @@ describe("loadBuyers", () => {
     const view = await loadBuyers(repo);
     expect(view.decisions).toEqual([]);
     expect(view.summary.map((s) => s.paid)).toEqual([0, 0]);
+  });
+});
+
+describe("spendByVerdict", () => {
+  const skeptic = (over: Partial<BuyerDecision>) =>
+    decision({ buyer: "skeptic", amountUsdc: null, txSig: null, verified: null, ...over });
+
+  it("files each payment under what the chain said of the team that hour", () => {
+    const rows = spendByVerdict([
+      decision({ wallet: "WFlow" }),
+      skeptic({
+        wallet: "WFlow",
+        decision: "refused",
+        reason: "No edge yet: beats 512 of 1,000 monkeys",
+      }),
+      decision({ wallet: "WSafe", team: "mb-safety-mem" }),
+      skeptic({
+        wallet: "WSafe",
+        team: "mb-safety-mem",
+        decision: "refused",
+        reason: "Too early: 3 of 24 hours",
+      }),
+      decision({ t: T + 3600, wallet: "WSafe", team: "mb-safety-mem" }),
+      skeptic({
+        t: T + 3600,
+        wallet: "WSafe",
+        team: "mb-safety-mem",
+        decision: "paid",
+        amountUsdc: "0.01",
+        txSig: "tx2",
+      }),
+    ]);
+    expect(rows).toEqual([
+      { verdict: "Skilled", naive: { usdc: 0.01, n: 1 }, skeptic: { usdc: 0.01, n: 1 } },
+      { verdict: "No edge yet", naive: { usdc: 0.01, n: 1 }, skeptic: { usdc: 0, n: 0 } },
+      { verdict: "Too early", naive: { usdc: 0.01, n: 1 }, skeptic: { usdc: 0, n: 0 } },
+    ]);
+  });
+
+  it("keeps the Skilled row even when nobody was Skilled, so the two buyers can be compared", () => {
+    const rows = spendByVerdict([
+      decision({}),
+      skeptic({ decision: "refused", reason: "Worse than luck: beats 4 of 1,000 monkeys" }),
+    ]);
+    expect(rows[0]).toEqual({
+      verdict: "Skilled",
+      naive: { usdc: 0, n: 0 },
+      skeptic: { usdc: 0, n: 0 },
+    });
+    expect(rows[1]?.verdict).toBe("Worse than luck");
+  });
+
+  it("counts only payments that went through, and says when the skeptic never looked", () => {
+    const rows = spendByVerdict([
+      decision({ decision: "failed", amountUsdc: null }),
+      decision({ t: T + 3600 }),
+    ]);
+    expect(rows).toEqual([
+      { verdict: "Skilled", naive: { usdc: 0, n: 0 }, skeptic: { usdc: 0, n: 0 } },
+      { verdict: "Not checked", naive: { usdc: 0.01, n: 1 }, skeptic: { usdc: 0, n: 0 } },
+    ]);
+  });
+
+  it("adds cents without floating-point dust", () => {
+    const many = Array.from({ length: 7 }, (_, i) => decision({ t: T + i * 3600 }));
+    expect(spendByVerdict(many)[1]?.naive.usdc).toBe(0.07);
   });
 });

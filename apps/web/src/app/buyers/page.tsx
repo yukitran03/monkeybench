@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Pager } from "@/components/pager";
-import { loadBuyers, type BuyerSummary } from "@/lib/buyers";
+import type { BuyerDecision } from "@monkeybench/db";
+import { loadBuyers, spendByVerdict, type BuyerSummary, type Spend } from "@/lib/buyers";
 import { getRepo } from "@/lib/db";
 import { fmtBrier, shortHash, utcDateHour } from "@/lib/format";
 import { PAGE_SIZE, pageCount, pageParam, pageSlice } from "@/lib/pages";
@@ -23,6 +24,63 @@ const ABOUT: Record<BuyerSummary["buyer"], { title: string; rule: string; wallet
     wallet: "9D2KQAyy6u8DHzjLXPtg2F893Ucow7D97eNbrD8Ddxve",
   },
 };
+
+const usdc = (x: number) => `${x.toFixed(2)} USDC`;
+
+/** The two buyers' spending side by side, by what the chain said of each team that hour. */
+function WhereTheMoneyWent({ decisions }: { decisions: readonly BuyerDecision[] }) {
+  const rows = spendByVerdict(decisions);
+  const unproven = rows
+    .filter((r) => r.verdict !== "Skilled")
+    .reduce((s, r) => ({ usdc: s.usdc + r.naive.usdc, n: s.n + r.naive.n }), { usdc: 0, n: 0 });
+  const skeptic = rows.reduce((s, r) => s + r.skeptic.usdc, 0);
+  const cell = (x: Spend) => (
+    <>
+      <span className="font-mono text-ink tabular-nums">{usdc(x.usdc)}</span>
+      <span className="ml-2 text-xs text-ink-3 tabular-nums">
+        {x.n} team-hour{x.n === 1 ? "" : "s"}
+      </span>
+    </>
+  );
+  return (
+    <section className="mt-14">
+      <h2 className="text-2xl text-ink">Where the money went</h2>
+      <p className="mt-2 max-w-3xl text-ink-2">
+        The naive buyer has paid <strong className="text-ink">{usdc(unproven.usdc)}</strong> for{" "}
+        {unproven.n} team-hours the chain had not called Skilled. The skeptic has paid{" "}
+        <strong className="text-ink">{usdc(skeptic)}</strong>
+        {skeptic === 0 ? ": no team has earned it yet." : ", all of it to Skilled teams."}
+      </p>
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[34rem] border-collapse text-sm">
+          <thead>
+            <tr className="border-b border-line text-left">
+              {["What the chain said that hour", "Naive paid", "Skeptic paid"].map((h) => (
+                <th key={h} scope="col" className="eyebrow py-2.5 font-medium">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.verdict} className="border-b border-line">
+                <th
+                  scope="row"
+                  className={`py-2.5 text-left font-semibold ${r.verdict === "Skilled" ? "text-brand" : "text-ink"}`}
+                >
+                  {r.verdict}
+                </th>
+                <td className="py-2.5">{cell(r.naive)}</td>
+                <td className="py-2.5">{cell(r.skeptic)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
 
 function BuyerCard({ s }: { s: BuyerSummary }) {
   const about = ABOUT[s.buyer];
@@ -107,6 +165,8 @@ export default async function BuyersPage({
         </Link>
         .
       </p>
+
+      {decisions.length > 0 ? <WhereTheMoneyWent decisions={decisions} /> : null}
 
       <h2 id="decisions" className="mt-14 scroll-mt-24 text-2xl text-ink">
         Every decision

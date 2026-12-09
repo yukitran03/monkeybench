@@ -1,7 +1,9 @@
 /**
- * The wallets of Monkeybench's own teams: sha256("mb1:house-agent:v1:" + variant ‖ committer
- * secret), registered on devnet on 7/12. A team is house by its wallet, never by its name, since
- * anyone can register a name starting with mb-.
+ * The wallets of every team Monkeybench runs itself, shown as "house" and never counted as an
+ * outside team. A team is house by its wallet, never by its name, since anyone can register a
+ * name starting with mb-. The six analysts' wallets are sha256("mb1:house-agent:v1:" + variant ‖
+ * committer secret), registered on devnet on 7/12; the example agent and the two smoke-test
+ * teams are run by our worker and our scripts.
  */
 export const HOUSE_WALLETS: ReadonlySet<string> = new Set([
   "AbK1gRyULBhHWGzHmgHfkBYLiSKo9dhN9dpnWpnWhq1W", // mb-flow+mem
@@ -10,4 +12,7 @@ export const HOUSE_WALLETS: ReadonlySet<string> = new Set([
   "GcKe1QwXYLxtVjPdyheTABei15KzzrKQkJ9ZBY7i36uH", // mb-safety-mem
   "BvooXWhVba9P3xiRHAzt7vwJWufSgRdTqVgDZTYdUjGz", // mb-momentum+mem
   "4FaekEvrtV5f1Ha7DsbRyZEL4gDPN4WhjF8Bgz3EKd45", // mb-momentum-mem
+  "31fcgaZmcZZ3eSY3Ad853X3HmpLy1ozdzRLsRw6VGnTV", // example-momentum (examples/enter-agent.ts)
+  "GqUWh5GNs6BxJ4eGgf1Q53ZGqwKCem3SwRiHYH3exVR", // smoke-a (test team)
+  "7vZhutYwCLdcWHK2RcJQfG8f73WaFNirH3AnpaEpVyWi", // smoke-b (test team)
 ]);
