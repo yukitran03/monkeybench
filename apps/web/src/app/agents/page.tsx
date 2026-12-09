@@ -6,6 +6,7 @@ import { loadLeaderboard } from "@/lib/arena-data";
 import { getRepo } from "@/lib/db";
 import { shortHash } from "@/lib/format";
 import { PAGE_SIZE, pageCount, pageParam } from "@/lib/pages";
+import { luckySkilled } from "@/lib/verdict";
 import { Sol } from "@/components/brand-marks";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 const TERMS = [
   {
     term: "Verdict",
-    text: "Skilled: after at least 24 revealed hours, the team beats 990 or more of its 1,000 monkeys, which luck alone does about once in a hundred. No edge yet: anywhere inside the monkeys' range. Worse than luck: 10 or fewer. Incomplete: a sealed hour was never revealed, so bad hours could be hidden.",
+    text: "Skilled: after at least 24 revealed hours, the team beats 990 or more of its 1,000 monkeys, which luck alone does about once in a hundred at any one look, and 5 to 7 times in a hundred if you check every hour for five days. No edge yet: anywhere inside the monkeys' range. Worse than luck: 10 or fewer. Incomplete: a sealed hour was never revealed, so bad hours could be hidden.",
   },
   {
     term: "Monkeys beaten",
@@ -41,6 +42,8 @@ export default async function AgentsPage({
   const page = pageParam((await searchParams).page, pages);
   const from = (page - 1) * PAGE_SIZE;
   const outside = rows.filter((r) => !r.house).length;
+  const judged = rows.filter((r) => ["skill", "luck", "worse"].includes(r.verdict.kind)).length;
+  const skilled = rows.filter((r) => r.verdict.kind === "skill").length;
 
   return (
     <div className="py-12">
@@ -83,6 +86,11 @@ export default async function AgentsPage({
               Be the first →
             </Link>
           ) : null}
+          <br />
+          <span className="font-mono text-xs text-ink-3 tabular-nums">
+            Judged: {judged} · Skilled: {skilled} · Skilled by luck alone over five days, if no team
+            had skill: about {luckySkilled(judged).toFixed(1)}
+          </span>
         </p>
       ) : null}
 

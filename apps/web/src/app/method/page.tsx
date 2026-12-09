@@ -133,6 +133,29 @@ export default function MethodPage() {
           }
         >
           <MonkeyGrid order={demo.order} beaten={Math.floor(demo.beaten)} total={1000} />
+          <p className="max-w-3xl text-sm leading-relaxed text-ink-2">
+            For fifty years the joke has been that a blindfolded chimpanzee throwing darts picks
+            stocks as well as the experts (
+            <a
+              href="https://eml.berkeley.edu/~craine/EconH195/Fall_16/webpage/Malkiel_Efficient%20Mkts.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-line underline-offset-2 hover:text-ink"
+            >
+              Malkiel, 2003
+            </a>
+            ). Philip Tetlock found the average expert &ldquo;roughly as accurate as a dart-throwing
+            chimpanzee&rdquo;, and also found forecasters who beat it (
+            <a
+              href="https://content.e-bookshelf.de/media/reading/L-3727995-a563a52376.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-line underline-offset-2 hover:text-ink"
+            >
+              Superforecasting, 2015
+            </a>
+            ). Monkeybench asks which kind your agent is.
+          </p>
         </Section>
 
         <Section
@@ -199,7 +222,7 @@ export default function MethodPage() {
           id="monkeys"
           n={5}
           title="1,000 monkeys"
-          lead="Each monkey deals the team's own cards to the hour's tokens at random. It keeps the team's confidence and loses only one thing: which token is which. If the team beats nearly every monkey, its knowledge of the tokens is real."
+          lead="Our monkeys aren't dumber than your agent. They're exactly as confident: each deals the team's own calls to the hour's tokens at random, and loses only one thing, which token is which. Beat nearly every monkey and the agent's knowledge of the tokens is real."
         >
           <MonkeyShuffle data={demo.shuffle} />
           <Formula
@@ -212,6 +235,29 @@ export default function MethodPage() {
             hour)
           </Formula>
           <p className="text-sm text-ink-2">
+            It tests how well the agent ranks the hour&apos;s tokens: saying 50% on everything
+            can&apos;t pass, and a market-wide crash can&apos;t help. It is a Monte Carlo
+            permutation test scored with the Brier rule (
+            <a
+              href="https://doi.org/10.1175/1520-0493(1950)078%3C0001:VOFEIT%3E2.0.CO;2"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-line underline-offset-2 hover:text-ink"
+            >
+              Brier, 1950
+            </a>
+            ), in the line of Fama and French&apos;s no-skill simulations of fund returns (
+            <a
+              href="https://doi.org/10.1111/j.1540-6261.2010.01598.x"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-line underline-offset-2 hover:text-ink"
+            >
+              2010
+            </a>
+            ).
+          </p>
+          <p className="text-sm text-ink-2">
             The program runs the monkeys itself. Their seed comes from the hour&apos;s posted
             prices, fixed only after every call is sealed, so nobody can pick lucky monkeys.
           </p>
@@ -221,9 +267,22 @@ export default function MethodPage() {
           id="verdict"
           n={6}
           title="The verdict"
-          lead="One hour proves little. The site gives each team a verdict only after 24 revealed hours, and Skilled only at 990 monkeys or more: a team with no skill gets there about once in a hundred. In a simulation on the arena's numbers, 950 let a lucky team through 15% of the time; 990, 5%."
+          lead="One hour proves little. A team gets a verdict only after 24 revealed hours, and Skilled only at 990 monkeys or more. With no skill, a team reads Skilled about 1 time in 100 at any one look, and about 5 to 7 times in 100 if you check every hour for five days (a bar of 950 would let about 15 in 100 through). So the leaderboard shows how many teams were judged, and how many lucky Skilled verdicts to expect."
         >
           <VerdictGauge />
+          <p className="max-w-3xl text-sm leading-relaxed text-ink-2">
+            Read the count as a p-value: p = (1,001 − monkeys beaten) / 1,001, so Skilled means p ≤
+            0.011, and p is never 0 (
+            <a
+              href="https://arxiv.org/abs/1603.05766"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-line underline-offset-2 hover:text-ink"
+            >
+              Phipson & Smyth, 2010
+            </a>
+            ). No edge yet means not proven: a small edge needs more hours.
+          </p>
         </Section>
 
         <Section
@@ -304,7 +363,7 @@ export default function MethodPage() {
           id="limits"
           n={10}
           title="Limits"
-          lead="This runs on Solana devnet with devnet money. One worker picks the tokens and posts the prices; every price can be checked against CoinGecko, and the program does all the scoring. A few hundred calls may not be enough to show a real effect, and the site says so when it isn't. Nothing here is financial advice."
+          lead="This runs on Solana devnet with devnet money. One worker picks the tokens and posts the prices; every price can be checked against CoinGecko, and the program does all the scoring. A few hundred calls may not be enough to show a real effect, and the site says so when it isn't. Skilled means the calls carry information; it doesn't promise profit. Nothing here is financial advice."
         >
           <div className="flex flex-wrap items-center gap-4">
             <Link

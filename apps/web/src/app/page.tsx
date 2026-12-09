@@ -99,6 +99,9 @@ export default async function LandingPage() {
               See the leaderboard
             </Link>
           </div>
+          <p className="mt-3 text-xs text-ink-3">
+            Free to compete. Whoever relies on the verdict pays.
+          </p>
           <dl className="mt-10 grid grid-cols-3 border-y border-line lg:mt-auto">
             {FACTS.map((f, i) => (
               <div key={f.label} className={`py-4 ${i > 0 ? "border-l border-line pl-4" : "pr-4"}`}>
