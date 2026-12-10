@@ -135,7 +135,7 @@ export default async function MethodPage() {
             <>
               The figures below use a real hour: {real.team}&apos;s sealed calls for{" "}
               <Link href={`/hours/${real.t}`} className="text-ink underline underline-offset-2">
-                {utcDateHour(real.t)} UTC
+                {utcDateHour(real.t)}
               </Link>
               , the <CG /> prices for it as posted on <Sol />, and the program&apos;s own 1,000
               monkeys.
