@@ -4,7 +4,7 @@ import { createTestDb } from "@monkeybench/db/migrate";
 import { describe, expect, it } from "vitest";
 import { arenaPeriod } from "../src/lib/arena-data";
 
-const T = 1796896800; // 2026-12-10 06:00 UTC, the official period's first hour
+const T = 1796896800; // 2026-12-10 10:00 UTC: the new period's first hour in these tests
 
 async function twoPeriods() {
   const repo = createRepo(await createTestDb());
