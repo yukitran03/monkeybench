@@ -28,6 +28,12 @@ import {
   monkeyTotals,
   teamTotal,
 } from "@/lib/method-demo";
+import { loadLeaderboard } from "@/lib/arena-data";
+import { getRepo } from "@/lib/db";
+import { utcDateHour } from "@/lib/format";
+import { loadMethodHour } from "@/lib/method-real";
+
+export const dynamic = "force-dynamic";
 
 const SECTIONS = [
   ["question", "The question"],
@@ -92,8 +98,13 @@ function Section({
   );
 }
 
-export default function MethodPage() {
-  const demo = demoData();
+export default async function MethodPage() {
+  const repo = getRepo();
+  const board = await loadLeaderboard(repo, Math.floor(Date.now() / 1000));
+  const real = await loadMethodHour(repo, board.rows.find((r) => r.house)?.name ?? null);
+  const demo = real
+    ? { shuffle: real.shuffle, order: gridOrder(1000), beaten: real.beaten, seal: real.seal }
+    : demoData();
   return (
     <div className="py-12 lg:grid lg:grid-cols-[12rem_1fr] lg:gap-12">
       <nav aria-label="On this page" className="hidden lg:block">
@@ -119,7 +130,19 @@ export default function MethodPage() {
           Every rule here was fixed before the official hours started, and the hash of the rules is
           on <Sol />, so anyone can check they came first. The full text is{" "}
           <code className="rounded bg-wash px-1 py-0.5 text-xs">PREREGISTRATION.md</code> in the
-          repository. The figures below use one made-up hour, scored with the real code.
+          repository.{" "}
+          {real ? (
+            <>
+              The figures below use a real hour: {real.team}&apos;s sealed calls for{" "}
+              <Link href={`/hours/${real.t}`} className="text-ink underline underline-offset-2">
+                {utcDateHour(real.t)} UTC
+              </Link>
+              , the <CG /> prices for it as posted on <Sol />, and the program&apos;s own 1,000
+              monkeys.
+            </>
+          ) : (
+            "The figures below use one made-up hour, scored with the real code."
+          )}
         </p>
 
         <Section

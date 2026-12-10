@@ -1,4 +1,5 @@
 import { entryCommitment } from "@monkeybench/chain";
+import { address } from "@solana/kit";
 import { describe, expect, it } from "vitest";
 import {
   DEMO,
@@ -57,7 +58,7 @@ describe("demoSeal", () => {
     expect(seal.commitment).toBe(
       entryCommitment({
         t: seal.t,
-        entrant: seal.entrant,
+        entrant: address(seal.entrant),
         ps: seal.ps,
         saltHex: seal.parts.find((p) => p.key === "salt")!.hex,
       }),

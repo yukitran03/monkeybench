@@ -63,21 +63,15 @@ export type SealPart = { key: SealPartKey; size: number; hex: string };
 const sha256 = (data: string | Uint8Array) => createHash("sha256").update(data).digest();
 const hexOf = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
 
-/**
- * The demo team's seal for the demo hour, piece by piece: the bytes that go into
- * sha256("mb1:entry:v1" ‖ t ‖ entrant ‖ n ‖ calls ‖ salt), and the hash itself. The wallet and
- * the salt are made up from fixed strings, so the figure never changes.
- */
-export function demoSeal(): {
+/** A seal piece by piece: the bytes of sha256("mb1:entry:v1" ‖ t ‖ entrant ‖ n ‖ calls ‖ salt). */
+export function sealView(input: { t: number; entrant: string; ps: number[]; saltHex: string }): {
   t: number;
-  entrant: Address;
+  entrant: string;
   ps: number[];
   parts: SealPart[];
   commitment: string;
 } {
-  const t = 1_796_713_200; // 2026-12-08 07:00 UTC
-  const entrant = getAddressDecoder().decode(sha256("monkeybench-method-demo:wallet"));
-  const ps = DEMO.tokens.map((tok) => Math.round(tok.p * 10_000));
+  const { t, entrant, ps } = input;
   const tBytes = Buffer.alloc(8);
   tBytes.writeBigInt64LE(BigInt(t));
   const calls = Buffer.alloc(2 * ps.length);
@@ -85,10 +79,10 @@ export function demoSeal(): {
   const bytes: [SealPartKey, Uint8Array][] = [
     ["tag", new TextEncoder().encode("mb1:entry:v1")],
     ["t", tBytes],
-    ["entrant", Uint8Array.from(getAddressEncoder().encode(entrant))],
+    ["entrant", Uint8Array.from(getAddressEncoder().encode(entrant as Address))],
     ["n", Uint8Array.of(ps.length)],
     ["calls", calls],
-    ["salt", sha256("monkeybench-method-demo:salt")],
+    ["salt", Buffer.from(input.saltHex, "hex")],
   ];
   return {
     t,
@@ -97,4 +91,17 @@ export function demoSeal(): {
     parts: bytes.map(([key, b]) => ({ key, size: b.length, hex: hexOf(b) })),
     commitment: hexOf(sha256(Buffer.concat(bytes.map(([, b]) => b)))),
   };
+}
+
+/**
+ * The demo team's seal for the demo hour. The wallet and the salt are made up from fixed
+ * strings, so the figure never changes.
+ */
+export function demoSeal(): ReturnType<typeof sealView> {
+  return sealView({
+    t: 1_796_713_200, // 2026-12-08 07:00 UTC
+    entrant: getAddressDecoder().decode(sha256("monkeybench-method-demo:wallet")),
+    ps: DEMO.tokens.map((tok) => Math.round(tok.p * 10_000)),
+    saltHex: hexOf(sha256("monkeybench-method-demo:salt")),
+  });
 }

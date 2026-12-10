@@ -283,6 +283,15 @@ export function MonkeyShuffle({ data }: { data: ShuffleData }) {
         ? "better"
         : "tied";
   const maxCount = Math.max(...data.histogram.map((h) => h.count));
+  // A column holds one total, or a range of them on a real hour: mark the one nearest.
+  const nearest = (v: number) =>
+    data.histogram.reduce(
+      (best, h, i) =>
+        Math.abs(h.total - v) < Math.abs(data.histogram[best]!.total - v) ? i : best,
+      0,
+    );
+  const teamColumn = nearest(data.teamTotal);
+  const nowColumn = nearest(monkey.total);
 
   return (
     <div ref={ref} className="space-y-6">
@@ -369,9 +378,9 @@ export function MonkeyShuffle({ data }: { data: ShuffleData }) {
 
       <figure>
         <div className="flex h-36 items-end gap-1.5 border-b border-line">
-          {data.histogram.map((h) => {
-            const isTeam = Math.abs(h.total - data.teamTotal) < 1e-9;
-            const isNow = Math.abs(h.total - monkey.total) < 1e-9;
+          {data.histogram.map((h, i) => {
+            const isTeam = i === teamColumn;
+            const isNow = i === nowColumn;
             return (
               <div key={h.total} className="flex flex-1 flex-col items-center justify-end gap-1">
                 <span className="font-mono text-[10px] text-ink-3">{h.count}</span>

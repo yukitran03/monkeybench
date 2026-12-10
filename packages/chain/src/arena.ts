@@ -161,18 +161,39 @@ export function scoreHour(input: {
     Y.push(((input.upMask >> i) & 1) === 1 ? P_MAX : 0);
   });
   const sum = (xs: readonly number[]) => xs.reduce((s, p, k) => s + (p - Y[k]!) ** 2, 0);
-  const next = sfc32(input.seedHex);
   const monkeyHour: bigint[] = [];
+  for (const perm of shuffles(P, input.seedHex, MONKEYS)) monkeyHour.push(BigInt(sum(perm)));
+  return { scored: P.length, brier: BigInt(sum(P)), monkeyHour };
+}
+
+/** Monkeys 0…count−1 in turn, on one PRNG stream: each a Fisher–Yates shuffle of P. */
+function* shuffles(P: readonly number[], seedHex: string, count: number): Generator<number[]> {
+  const next = sfc32(seedHex);
   const perm = new Array<number>(P.length);
-  for (let m = 0; m < MONKEYS; m++) {
+  for (let m = 0; m < count; m++) {
     for (let k = 0; k < P.length; k++) perm[k] = P[k]!;
     for (let i = P.length - 1; i > 0; i--) {
       const j = Math.floor((next() * (i + 1)) / 2 ** 32);
       [perm[i], perm[j]] = [perm[j]!, perm[i]!];
     }
-    monkeyHour.push(BigInt(sum(perm)));
+    yield perm;
   }
-  return { scored: P.length, brier: BigInt(sum(P)), monkeyHour };
+}
+
+/**
+ * The first `count` monkeys' shuffles of the team's scored calls (void tokens dropped), exactly
+ * as the program deals them: for drawing what a monkey does with an hour.
+ */
+export function monkeyShuffles(
+  input: { ps: readonly number[]; voidMask: number; seedHex: string },
+  count: number,
+): number[][] {
+  checkPs(input.ps);
+  const P = input.ps.filter((_, i) => ((input.voidMask >> i) & 1) === 0);
+  // The generator reuses one array, so each shuffle is copied as it comes.
+  const out: number[][] = [];
+  for (const perm of shuffles(P, input.seedHex, Math.min(count, MONKEYS))) out.push([...perm]);
+  return out;
 }
 
 /** A team's scorecard for one period, as the program keeps it. */

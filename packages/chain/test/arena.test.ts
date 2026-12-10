@@ -9,6 +9,7 @@ import {
   emptyCard,
   entryCommitment,
   monkeySeed,
+  monkeyShuffles,
   scoreHour,
   upMask,
   type Card,
@@ -253,5 +254,28 @@ describe("golden vector", () => {
         totals: card.monkeyTotals.slice(0, 3).map(String),
       },
     }).toEqual(vector.expected);
+  });
+});
+
+describe("monkeyShuffles", () => {
+  it("gives the first monkeys' shuffles from the same stream the program scores", () => {
+    const ps = [7000, 1000, 4200, 8800, 300, 6100];
+    const voidMask = 0b000100;
+    const seedHex = "5c".repeat(32);
+    const upMask = 0b101001;
+    const hour = scoreHour({ ps, upMask, voidMask, seedHex });
+    const shuffles = monkeyShuffles({ ps, voidMask, seedHex }, 24);
+    expect(shuffles).toHaveLength(24);
+    const Y = [1, 0, 1, 0, 1].map((u) => u * 10_000); // scored tokens: 0, 1, 3, 4, 5
+    const scoredUp = [0, 1, 3, 4, 5].map((i) => ((upMask >> i) & 1) * 10_000);
+    expect(scoredUp.length).toBe(Y.length);
+    shuffles.forEach((perm, m) => {
+      expect([...perm].sort((a, b) => a - b)).toEqual(
+        [7000, 1000, 8800, 300, 6100].sort((a, b) => a - b),
+      );
+      expect(BigInt(perm.reduce((sum, p, k) => sum + (p - scoredUp[k]!) ** 2, 0))).toBe(
+        hour.monkeyHour[m],
+      );
+    });
   });
 });
