@@ -11,6 +11,29 @@ export const CallsSchema = z.object({
 
 const MAX_REASON = 200;
 
+/**
+ * Puts the mint address back where a reply named a token by its symbol (any case). A symbol two of
+ * the hour's tokens share is left as written, so the check below rejects it.
+ */
+function withMints(
+  reply: z.infer<typeof CallsSchema>,
+  tokens: readonly TokenInput[],
+): z.infer<typeof CallsSchema> {
+  const mints = new Set(tokens.map((t) => t.token));
+  const bySymbol = new Map<string, string | null>();
+  for (const t of tokens) {
+    const key = t.symbol.trim().toLowerCase();
+    bySymbol.set(key, bySymbol.has(key) ? null : t.token);
+  }
+  return {
+    calls: reply.calls.map((call) => {
+      if (mints.has(call.token)) return call;
+      const mint = bySymbol.get(call.token.trim().toLowerCase());
+      return mint ? { ...call, token: mint } : call;
+    }),
+  };
+}
+
 /** Checks coverage and range; returns the reason it is invalid, or undefined. */
 function invalidReason(
   reply: z.infer<typeof CallsSchema>,
@@ -54,9 +77,10 @@ export async function runVariant(
       if (!parsed.success) {
         lastProblem = "reply does not match the schema";
       } else {
-        const problem = invalidReason(parsed.data, tokens);
+        const reply = withMints(parsed.data, tokens);
+        const problem = invalidReason(reply, tokens);
         if (problem === undefined) {
-          const byToken = new Map(parsed.data.calls.map((c) => [c.token, c]));
+          const byToken = new Map(reply.calls.map((c) => [c.token, c]));
           return tokens.map(({ token }) => {
             const call = byToken.get(token)!;
             return {

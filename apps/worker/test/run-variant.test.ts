@@ -69,6 +69,39 @@ describe("runVariant", () => {
     expect(provider.calls).toBe(3);
   });
 
+  it("accepts a call that names its token by symbol", async () => {
+    // Seen live on 10 Dec 12:00 UTC: Claude kept writing the symbol "TWO" for a mint address.
+    const bySymbol = {
+      calls: [
+        { token: "tokA", p: 0.3, reason: "x" },
+        { token: "bbb", p: 0.6, reason: "y" },
+      ],
+    };
+    const provider = scripted([bySymbol]);
+    const calls = await runVariant(provider, "flow-mem", T, tokens, [], opts);
+    expect(calls.map((c) => [c.token, c.p])).toEqual([
+      ["tokA", 0.3],
+      ["tokB", 0.6],
+    ]);
+    expect(provider.calls).toBe(1);
+  });
+
+  it("rejects a symbol that two tokens share", async () => {
+    const twins = [
+      { token: "tokA", symbol: "DUP", c: 0.009, features: {} },
+      { token: "tokB", symbol: "DUP", c: 0.012, features: {} },
+    ];
+    const ambiguous = {
+      calls: [
+        { token: "tokA", p: 0.3, reason: "x" },
+        { token: "DUP", p: 0.6, reason: "y" },
+      ],
+    };
+    const provider = scripted([ambiguous, good]);
+    await runVariant(provider, "flow-mem", T, twins, [], opts);
+    expect(provider.calls).toBe(2);
+  });
+
   it("gives up once the deadline has passed", async () => {
     let now = T - 5 * 60;
     const late = { nowSec: () => (now += 60) };
