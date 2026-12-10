@@ -100,6 +100,8 @@ export interface Solana {
 export type PayFn = (
   buyer: "skeptic" | "naive",
   url: string,
+  /** The team's wallet: the only address the buyer will pay. */
+  payTo: string,
 ) => Promise<{ body: unknown; txSig: string }>;
 
 /** Everything a worker step needs. */

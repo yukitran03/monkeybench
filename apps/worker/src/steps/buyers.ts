@@ -95,7 +95,7 @@ export async function buyArenaCalls(ctx: Ctx, T: number): Promise<void> {
       const url = `${ctx.cfg.X402_SELLER_URL}/api/x402/calls/${encodeURIComponent(team)}/${T}`;
       let bought: { body: unknown; txSig: string };
       try {
-        bought = await pay(buyer, url);
+        bought = await pay(buyer, url, entry.authority);
       } catch (error) {
         console.error(`buyer ${buyer} ${team} ${T}: ${message(error)}`);
         await ctx.repo.insertBuyerDecision({ ...row, decision: "failed", reason: message(error) });

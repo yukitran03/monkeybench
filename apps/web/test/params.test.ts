@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseVariantParam } from "../src/lib/analysts";
 import { pinX } from "../src/lib/galton";
 import { initialHour } from "../src/lib/verify";
+import { walletParam } from "../src/lib/arena-data";
 
 describe("parseVariantParam", () => {
   it("accepts encoded and plain variants and rejects anything else without throwing", () => {
@@ -41,5 +42,20 @@ describe("pinX", () => {
     expect(pinX(0.25, range, 120)).toBeCloseTo(60, 9);
     expect(pinX(0.1, range, 120)).toBe(10);
     expect(pinX(0.9, range, 120)).toBe(110);
+  });
+});
+
+describe("walletParam", () => {
+  it("accepts a Solana address and nothing else, before any RPC is asked", () => {
+    expect(walletParam("5Vp6uyDgUo37a1GzJGt9axkExgZ9P45nr7wHFwWbYErA")).toBe(
+      "5Vp6uyDgUo37a1GzJGt9axkExgZ9P45nr7wHFwWbYErA",
+    );
+    for (const raw of [
+      "nope",
+      "",
+      "0OIl".repeat(11),
+      "5Vp6uyDgUo37a1GzJGt9axkExgZ9P45nr7wHFwWbYErA1",
+    ])
+      expect(walletParam(raw)).toBeNull();
   });
 });

@@ -4,19 +4,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MonkeysBeaten } from "@/components/agents-table";
 import { VerdictBadge, verdictSentence } from "@/components/verdict-badge";
-import { loadAgent } from "@/lib/arena-data";
+import { loadAgent, walletParam } from "@/lib/arena-data";
 import { getRepo } from "@/lib/db";
 import { fmtBrier, shortHash, utcDateHour } from "@/lib/format";
 import { CG } from "@/components/brand-marks";
 
 export const dynamic = "force-dynamic";
 
-const WALLET = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const explorer = (a: string) => `https://explorer.solana.com/address/${a}?cluster=devnet`;
 
 export default async function AgentPage({ params }: { params: Promise<{ wallet: string }> }) {
-  const wallet = (await params).wallet;
-  if (!WALLET.test(wallet)) notFound();
+  const wallet = walletParam((await params).wallet);
+  if (wallet === null) notFound();
   const { period, card, error } = await loadAgent(getRepo(), wallet, Math.floor(Date.now() / 1000));
   if (error) {
     return (

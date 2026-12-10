@@ -10,6 +10,12 @@ import {
   type LastHour,
 } from "./arena";
 import { cached } from "./db";
+import { isAddress } from "@solana/kit";
+
+/** A team's wallet from the URL, or null: nothing else reaches the RPC. */
+export function walletParam(raw: string): string | null {
+  return isAddress(raw) ? raw : null;
+}
 
 /** The Solana RPC the site reads the arena from. */
 export const RPC_URL = process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.devnet.solana.com";

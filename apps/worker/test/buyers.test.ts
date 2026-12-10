@@ -5,6 +5,7 @@ import { address } from "@solana/kit";
 import { describe, expect, it } from "vitest";
 import type { PayFn } from "../src/ctx";
 import { buyArenaCalls } from "../src/steps/buyers";
+import { toTeamWallet } from "../src/x402";
 import { fakeAddress, fakeSolana, testCtx } from "./helpers";
 
 const T = 1796673600;
@@ -53,9 +54,9 @@ const chainSeals = {
 
 /** Sells what the seller route would: the team's stored calls. Records every purchase. */
 function seller(repo: Repo, tamper = false) {
-  const bought: { buyer: string; url: string }[] = [];
-  const pay: PayFn = async (buyer, url) => {
-    bought.push({ buyer, url });
+  const bought: { buyer: string; url: string; payTo: string }[] = [];
+  const pay: PayFn = async (buyer, url, payTo) => {
+    bought.push({ buyer, url, payTo });
     const team = decodeURIComponent(url.split("/").at(-2)!).replace(/^mb-/, "");
     const e = (await repo.arenaEntriesFor(T)).find((x) => x.team === team)!;
     const ps = tamper ? [9900, 100] : (e.ps as number[]);
@@ -163,9 +164,9 @@ describe("buyArenaCalls", () => {
     const repo = await setup();
     let now = at(8.9);
     const good = seller(repo).pay;
-    const pay: PayFn = async (buyer, url) => {
+    const pay: PayFn = async (buyer, url, payTo) => {
       now = at(9.5); // the first purchase took long
-      return good(buyer, url);
+      return good(buyer, url, payTo);
     };
     await buyArenaCalls(
       testCtx({ repo, solana: fakeSolana({ chainSeals }), nowSec: () => now, pay }),
@@ -177,9 +178,9 @@ describe("buyArenaCalls", () => {
   it("records a failed payment and goes on to the next team", async () => {
     const repo = await setup();
     const good = seller(repo).pay;
-    const pay: PayFn = async (buyer, url) => {
+    const pay: PayFn = async (buyer, url, payTo) => {
       if (url.includes("flow")) throw new Error("facilitator down");
-      return good(buyer, url);
+      return good(buyer, url, payTo);
     };
     await buyArenaCalls(
       testCtx({ repo, solana: fakeSolana({ chainSeals }), nowSec: at(5), pay }),
@@ -222,5 +223,33 @@ describe("buyArenaCalls", () => {
       );
     expect(bought).toEqual([]);
     expect(await repo.buyerDecisionsFor(T)).toEqual([]);
+  });
+});
+
+describe("toTeamWallet", () => {
+  const offer = (payTo: string) => ({ scheme: "exact", payTo, amount: "10000" });
+
+  it("keeps only the offers that pay the team's own wallet", () => {
+    const required = { x402Version: 2, accepts: [offer("Other"), offer("Team")] };
+    expect(toTeamWallet(required, "Team").accepts).toEqual([offer("Team")]);
+  });
+
+  it("refuses a sale that would pay anyone but the team", () => {
+    expect(() => toTeamWallet({ accepts: [offer("Other")] }, "Team")).toThrow(
+      "the sale asks to be paid to Other, not the team's wallet Team",
+    );
+  });
+});
+
+describe("buyArenaCalls pays the team's wallet", () => {
+  it("tells the payment which wallet must receive it: the team's, from its seal record", async () => {
+    const repo = await setup();
+    const { pay, bought } = seller(repo);
+    const solana = fakeSolana({ chainSeals, cards: { "flow+mem": early, "safety-mem": early } });
+    await buyArenaCalls(testCtx({ repo, solana, nowSec: at(5), pay }), T);
+    expect(bought.filter((b) => b.buyer === "naive").map((b) => b.payTo)).toEqual([
+      fakeAddress("wallet-flow+mem"),
+      fakeAddress("wallet-safety-mem"),
+    ]);
   });
 });

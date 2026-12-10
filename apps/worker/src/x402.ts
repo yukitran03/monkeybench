@@ -42,6 +42,19 @@ async function refusalReason(res: Response): Promise<string> {
   return text.trim().slice(0, 160) || "no reason given";
 }
 
+/** Only the offers that pay the team's own wallet: a buyer never pays anyone else, whatever a sale asks. */
+export function toTeamWallet<T extends { accepts: { payTo: string }[] }>(
+  required: T,
+  payTo: string,
+): T {
+  const accepts = required.accepts.filter((r) => r.payTo === payTo);
+  if (accepts.length === 0)
+    throw new Error(
+      `the sale asks to be paid to ${required.accepts.map((r) => r.payTo).join(", ") || "nobody"}, not the team's wallet ${payTo}`,
+    );
+  return { ...required, accepts };
+}
+
 /** x402 payments from the buyers' wallets: request, pay the 402, return the body and settlement. */
 export function x402Pay(
   signers: Record<"skeptic" | "naive", KeyPairSigner>,
@@ -65,16 +78,19 @@ export function x402Pay(
   ) as Record<"skeptic" | "naive", x402HTTPClient>;
 
   const lastPaid = new Map<string, number>();
-  return async (buyer, url) => {
+  return async (buyer, url, payTo) => {
     const client = clients[buyer];
     const wait = (lastPaid.get(buyer) ?? 0) + SPACING_MS - Date.now();
     if (wait > 0) await sleep(wait);
     lastPaid.set(buyer, Date.now());
     const first = await fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (first.status !== 402) throw new Error(`the sale answered ${first.status}, not 402`);
-    const required = client.getPaymentRequiredResponse(
-      (name) => first.headers.get(name),
-      await first.json().catch(() => undefined),
+    const required = toTeamWallet(
+      client.getPaymentRequiredResponse(
+        (name) => first.headers.get(name),
+        await first.json().catch(() => undefined),
+      ),
+      payTo,
     );
     // A refused payment comes back as a 402 naming the reason; one fresh try (a new
     // transaction, a new blockhash) clears the facilitator's passing refusals.
