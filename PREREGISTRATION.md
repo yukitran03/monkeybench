@@ -92,4 +92,7 @@ Two buyer agents act on the arena's scorecards with real payments.
 
 ## Anchored at
 
-Filled in when the memo is written: the memo signature, the config hash and the first official hour.
+- Pre-registration SHA-256: `d4f2bd5f17e94cdca9f2bce4c0e45dc677b0952cef778690537a8c2325cfaafa`
+- Period opened on chain: https://explorer.solana.com/tx/5d8PHzupbPzmc9PTxddLRwTWYneq59uurnruD1RtRm79jHuQyk3QdvNT7xARA4WZdHvzk8qNysCR12E8m4k3xctt?cluster=devnet
+- Config hash: `617b36613176fd34fd8352bd801a7d94bc313ed62cb4acc48dfce02040746df8`
+- Official period 2 starts with the hour 2026-12-10T06:00:00.000Z

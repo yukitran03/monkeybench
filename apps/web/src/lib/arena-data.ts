@@ -27,9 +27,21 @@ export interface ArenaPeriod {
   startT: number;
 }
 
-/** The period the arena pages show: the newest one with a first hour on chain. */
-export async function arenaPeriod(repo: Repo | null): Promise<ArenaPeriod | null> {
-  const period = repo ? await repo.currentPeriod() : undefined;
+/** Outcomes go up at T+65′: the newest hour that can have revealed entries. */
+const SETTLED_AFTER_SEC = 65 * 60;
+
+/**
+ * The period the arena pages show: the one that owns the newest settled hour, so a new period's
+ * board takes over once its first hour has outcomes instead of standing empty until then. A lone
+ * period shows at once.
+ */
+export async function arenaPeriod(
+  repo: Repo | null,
+  nowSec = Math.floor(Date.now() / 1000),
+): Promise<ArenaPeriod | null> {
+  if (repo === null) return null;
+  const settled = Math.floor((nowSec - SETTLED_AFTER_SEC) / 3600) * 3600;
+  const period = (await repo.periodForHour(settled)) ?? (await repo.currentPeriod());
   if (period === undefined || period.startT == null) return null;
   return {
     address: await periodPda(period.configHash, period.startT),
@@ -48,7 +60,7 @@ export interface ArenaBoard {
 }
 
 export async function loadLeaderboard(repo: Repo | null, nowSec: number): Promise<ArenaBoard> {
-  const period = await arenaPeriod(repo);
+  const period = await arenaPeriod(repo, nowSec);
   if (period === null) return { period, rows: [], last: null, error: null };
   try {
     const reader = arenaReader(RPC_URL);
@@ -76,7 +88,7 @@ export async function loadAgent(
   card: { row: AgentRow; hours: AgentHour[] } | null;
   error: string | null;
 }> {
-  const period = await arenaPeriod(repo);
+  const period = await arenaPeriod(repo, nowSec);
   if (period === null) return { period, card: null, error: null };
   try {
     const card = await cached(`agent:${period.address}:${wallet}`, TTL_MS, () =>

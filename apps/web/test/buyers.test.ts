@@ -128,6 +128,7 @@ describe("loadBuyers", () => {
       buyerDecisionsSince: async () => {
         throw new Error('relation "buyer_decisions" does not exist');
       },
+      periodForHour: async () => undefined,
       currentPeriod: async () => undefined,
     } as unknown as Parameters<typeof loadBuyers>[0];
     const view = await loadBuyers(repo);
