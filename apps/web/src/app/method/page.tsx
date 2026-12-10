@@ -10,9 +10,11 @@ import {
 } from "@/components/method/figures";
 import {
   Formula,
+  Frac,
   HourWalk,
   SealBytes,
   SealReveal,
+  Under,
   UpOrNot,
   VerdictGauge,
   type SealView,
@@ -189,12 +191,29 @@ export default function MethodPage() {
               ["y", "1 if the token went up by more than its cost, else 0"],
               [
                 "c",
-                "round-trip cost: two 0.25% fees plus the price impact of a $100 trade, both ways",
+                "the round-trip cost of a $100 trade: two 0.25% swap fees, plus its price impact going in and coming out",
+              ],
+              [
+                "reserve",
+                <>
+                  the pool&apos;s liquidity in USD, from <CG />
+                </>,
               ],
             ]}
           >
-            y = 1 if exit / entry − 1 &gt; c &nbsp;·&nbsp; c = max(0.5%, 2 × 0.25% + 2 × 2 × $100 /
-            reserve)
+            <span className="block">
+              y = 1 &nbsp;if&nbsp; <Frac top="exit" bottom="entry" /> − 1 &gt; c, &nbsp;else 0
+            </span>
+            <span className="mt-4 block">
+              c = max( 0.5% , <Under label="two swap fees">2 × 0.25%</Under> +{" "}
+              <Under label="impact, in and out">
+                2 × <Frac top="2 × $100" bottom="reserve" />
+              </Under>{" "}
+              )
+            </span>
+            <span className="mt-4 block text-xs text-ink-2">
+              A $50,000 pool: c = max(0.5%, 0.5% + 0.8%) = 1.3%, the band in the charts below.
+            </span>
           </Formula>
           <OnScreen>
             <UpOrNot />

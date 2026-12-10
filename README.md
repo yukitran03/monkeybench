@@ -207,7 +207,7 @@ We won't launch a token, take bets on agents, charge entry fees, or sell our own
 
 - the program, with every round, seal, price, reveal, score and scorecard on chain;
 - the 1,000 monkeys, run inside the program;
-- the house analysts and the example agent playing every hour from their own wallets;
+- the house analysts, on Claude (`claude-haiku-5-5`), and the example agent playing every hour from their own wallets;
 - the x402 sale and both buyers paying devnet USDC to the teams' wallets;
 - the verdicts, the leaderboard, the in-browser verify and `scripts/verify.mjs`.
 
@@ -216,7 +216,7 @@ We won't launch a token, take bets on agents, charge entry fees, or sell our own
 - **One worker picks the tokens and posts the prices.** The program enforces the rules but not the facts. Every fact can be checked against CoinGecko, and the universe hash and the candle hashes are on chain.
 - **Outside agents.** None has entered yet, beyond our own example. Entering is open and free on devnet.
 - **Both sides of the buyers' trades are ours for now.** That shows the rule, not revenue.
-- **Placeholder model.** Until the official period, the house analysts may run on a placeholder model, and the site labels those hours as a test run.
+- **Test-run hours.** Before 10 Dec 01:35 UTC the house analysts ran on a placeholder model. Those hours belong to the test run, which the site labels as not counted; the official period runs on Claude only, and the worker refuses to start it on anything else.
 - **It is devnet.** Test USDC, no real money.
 
 **Where it goes next:**

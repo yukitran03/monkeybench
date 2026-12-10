@@ -46,7 +46,8 @@
   --mb-line: #e6ece8;
   --mb-wash: #f7faf8;
   --mb-up: #0f8a52;
-  --mb-down: #d63a3a;
+  /* 5.5:1 on white and 4.6:1 on its own 12% tint (was #d63a3a, 3.9:1 on the tint). */
+  --mb-down: #c42f2f;
   --mb-warn-ink: #8a6400;
   --mb-header: rgb(255 255 255 / 0.85);
   --mb-dot: #9db3a6;
@@ -93,7 +94,8 @@
   --mb-line: #223028;
   --mb-wash: #121b16;
   --mb-up: #2fc27a;
-  --mb-down: #ef5b5b;
+  /* 6.4:1 on the dark background, so red marks stay red in dark and Christmas mode. */
+  --mb-down: #f26a6a;
   --mb-warn-ink: #f5cf5a;
   --mb-header: rgb(10 17 13 / 0.85);
   --mb-dot: #4d6457;

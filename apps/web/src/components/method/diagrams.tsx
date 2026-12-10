@@ -10,6 +10,7 @@ import {
 } from "@/components/icons";
 import type { SealPart, SealPartKey } from "@/lib/method-demo";
 import { Mark } from "@/components/mark";
+import { CHART_HI, CHART_LO, VOID_GAP, upOrNotCases, type CaseKey } from "@/lib/price-paths";
 
 /** A formula set apart, with what each symbol means. */
 export function Formula({
@@ -33,6 +34,30 @@ export function Formula({
         </dl>
       ) : null}
     </div>
+  );
+}
+
+/** A stacked fraction inside a formula; screen readers hear "a divided by b". */
+export function Frac({ top, bottom }: { top: React.ReactNode; bottom: React.ReactNode }) {
+  return (
+    <span className="mx-1 inline-flex flex-col items-center align-middle text-[0.82em] leading-tight">
+      <span className="px-1">{top}</span>
+      <span className="sr-only"> divided by </span>
+      <span aria-hidden className="h-px w-full bg-current" />
+      <span className="px-1">{bottom}</span>
+    </span>
+  );
+}
+
+/** A term of a formula with what it stands for written under it. */
+export function Under({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <span className="inline-flex flex-col items-center">
+      <span>{children}</span>
+      <span className="mt-1 w-full border-t border-ink-3 pt-1 text-center font-sans text-[10px] leading-none whitespace-nowrap text-ink-3">
+        {label}
+      </span>
+    </span>
   );
 }
 
@@ -311,110 +336,242 @@ export function SealBytes({ seal }: { seal: SealView }) {
   );
 }
 
+const PLOT = { left: 8, right: 196, top: 18, bottom: 104, width: 240, height: 124 };
+const px = (k: number) => PLOT.left + ((PLOT.right - PLOT.left) * k) / 60;
+const py = (r: number) =>
+  PLOT.bottom - ((r - CHART_LO) / (CHART_HI - CHART_LO)) * (PLOT.bottom - PLOT.top);
+const pct = (r: number) => `${r >= 0 ? "+" : "−"}${Math.abs(r * 100).toFixed(1)}%`;
+
+/** The line through each run of minutes that had a candle; a gap starts a new run. */
+function runs(returns: (number | null)[]): [number, number][][] {
+  const out: [number, number][][] = [];
+  returns.forEach((r, k) => {
+    if (r === null) return;
+    if (k === 0 || returns[k - 1] === null) out.push([]);
+    out.at(-1)!.push([px(k), py(r)]);
+  });
+  return out;
+}
+
+const TONE: Record<CaseKey, { line: string; chip: string; verdict: string }> = {
+  up: {
+    line: "var(--color-up)",
+    chip: "bg-up/12 text-brand-dark dark:text-up",
+    verdict: "y = 1",
+  },
+  short: { line: "var(--color-down)", chip: "bg-down/12 text-down", verdict: "y = 0" },
+  void: { line: "var(--color-ink-3)", chip: "bg-wash text-ink-2", verdict: "not scored" },
+};
+
 /**
- * Three small charts, from T (left) to T+60′ (right): the entry price, the band the cost adds
- * on top, and where the price ends.
+ * Three hours of minute closes from T to T+60′, settled by the real `settleCall`: the entry, the
+ * band the cost c adds on top, and where the price ends. Only the exit counts, and an hour with
+ * 10 or more minutes without a candle is not scored at all.
  */
 export function UpOrNot() {
-  const cases = [
-    {
-      title: "Up",
-      note: "Ends above entry + c: y = 1",
-      path: "M8 74 L40 70 L72 62 L104 66 L136 44 L168 36 L192 30",
-      ok: true,
-    },
-    {
-      title: "Not enough",
-      note: "Ends above entry but inside c: y = 0",
-      path: "M8 74 L40 78 L72 70 L104 72 L136 64 L168 62 L192 60",
-      ok: false,
-    },
-    {
-      title: "Void",
-      note: "10+ minutes without a candle: not scored",
-      path: "M8 74 L40 70 L60 72 M112 66 L136 70 L168 64 L192 68",
-      ok: null,
-    },
-  ] as const;
+  const cases = upOrNotCases();
+  const c = cases[0]!.c;
   return (
     <div className="grid gap-4 sm:grid-cols-3">
-      {cases.map((c, i) => (
-        <figure key={c.title} className="rounded-md border border-line p-3">
-          <svg
-            viewBox="0 0 200 110"
-            className="h-auto w-full"
-            role="img"
-            aria-label={`${c.title}: ${c.note}`}
-          >
-            <rect
-              x="8"
-              y="48"
-              width="184"
-              height="26"
-              fill="var(--color-brand)"
-              fillOpacity="0.08"
-            />
-            <line
-              x1="8"
-              x2="192"
-              y1="74"
-              y2="74"
-              stroke="var(--color-ink-3)"
-              strokeDasharray="3 3"
-            />
-            <line
-              x1="8"
-              x2="192"
-              y1="48"
-              y2="48"
-              stroke="var(--color-brand)"
-              strokeDasharray="3 3"
-            />
-            <text x="190" y="86" textAnchor="end" fontSize="9" fill="var(--color-ink-3)">
-              entry
-            </text>
-            <text x="190" y="44" textAnchor="end" fontSize="9" fill="var(--color-brand)">
-              entry + c
-            </text>
-            {c.ok === null ? (
+      {cases.map((k, i) => {
+        const tone = TONE[k.key];
+        const s = k.settlement;
+        const last = k.returns.at(-1) ?? 0;
+        const lines = runs(k.returns);
+        const half = (PLOT.right - PLOT.left) / 120;
+        const gap = k.key === "void" ? [px(VOID_GAP[0]) - half, px(VOID_GAP[1]) + half] : null;
+        return (
+          <figure key={k.key} className="flex flex-col rounded-md border border-line p-3">
+            <figcaption className="flex items-baseline justify-between gap-2">
+              <span className="font-display text-lg leading-none text-ink">{k.title}</span>
+              <span className={`rounded px-1.5 py-0.5 font-mono text-[11px] ${tone.chip}`}>
+                {tone.verdict}
+              </span>
+            </figcaption>
+            <svg
+              viewBox={`0 0 ${PLOT.width} ${PLOT.height}`}
+              className="mt-2 h-auto w-full font-mono"
+              role="img"
+              aria-label={`${k.title}: ${k.note}. ${
+                s.void
+                  ? `${s.missingMinutes} of 61 minutes had no candle, so the call is not scored.`
+                  : `The price ends ${pct(s.ret!)} against a cost of ${pct(c)}, so y = ${s.y}.`
+              }`}
+            >
+              <defs>
+                <linearGradient id={`uon-fill-${k.key}`} x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0" stopColor={tone.line} stopOpacity="0.22" />
+                  <stop offset="1" stopColor={tone.line} stopOpacity="0" />
+                </linearGradient>
+                <pattern
+                  id={`uon-hatch-${k.key}`}
+                  width="5"
+                  height="5"
+                  patternUnits="userSpaceOnUse"
+                  patternTransform="rotate(45)"
+                >
+                  <line x1="0" x2="0" y1="0" y2="5" stroke="var(--color-down)" strokeWidth="1.4" />
+                </pattern>
+              </defs>
+              {[15, 30, 45].map((m) => (
+                <line
+                  key={m}
+                  x1={px(m)}
+                  x2={px(m)}
+                  y1={PLOT.top}
+                  y2={PLOT.bottom}
+                  stroke="var(--color-line)"
+                />
+              ))}
               <rect
-                x="64"
-                y="20"
-                width="44"
-                height="76"
-                fill="var(--color-down)"
-                fillOpacity="0.07"
+                x={PLOT.left}
+                y={py(c)}
+                width={PLOT.right - PLOT.left}
+                height={py(0) - py(c)}
+                fill="var(--color-brand)"
+                fillOpacity="0.1"
               />
-            ) : null}
-            <path
-              d={c.path}
-              fill="none"
-              stroke={
-                c.ok === false
-                  ? "var(--color-ink-2)"
-                  : c.ok
-                    ? "var(--color-brand)"
-                    : "var(--color-ink-3)"
-              }
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="mb-draw"
-              style={{ ["--wait" as string]: `${i * 250}ms` }}
-            />
-            <text x="8" y="104" fontSize="9" fill="var(--color-ink-3)">
-              T
-            </text>
-            <text x="192" y="104" textAnchor="end" fontSize="9" fill="var(--color-ink-3)">
-              T+60′
-            </text>
-          </svg>
-          <figcaption className="mt-2">
-            <p className="text-sm font-semibold text-ink">{c.title}</p>
-            <p className="text-xs text-ink-2">{c.note}</p>
-          </figcaption>
-        </figure>
-      ))}
+              <line
+                x1={PLOT.left}
+                x2={PLOT.right}
+                y1={py(0)}
+                y2={py(0)}
+                stroke="var(--color-ink-3)"
+                strokeDasharray="3 3"
+              />
+              <line
+                x1={PLOT.left}
+                x2={PLOT.right}
+                y1={py(c)}
+                y2={py(c)}
+                stroke="var(--color-brand)"
+                strokeDasharray="3 3"
+              />
+              <text x={PLOT.right + 4} y={py(0) + 3} fontSize="8" fill="var(--color-ink-3)">
+                entry
+              </text>
+              <text x={PLOT.right + 4} y={py(c) + 3} fontSize="8" fill="var(--color-brand)">
+                +c {pct(c).slice(1)}
+              </text>
+              {gap ? (
+                <g>
+                  <rect
+                    x={gap[0]}
+                    y={PLOT.top}
+                    width={gap[1]! - gap[0]!}
+                    height={PLOT.bottom - PLOT.top}
+                    fill={`url(#uon-hatch-${k.key})`}
+                    fillOpacity="0.5"
+                  />
+                  {gap.map((x) => (
+                    <line
+                      key={x}
+                      x1={x}
+                      x2={x}
+                      y1={PLOT.top}
+                      y2={PLOT.bottom}
+                      stroke="var(--color-down)"
+                      strokeWidth="1.2"
+                    />
+                  ))}
+                  <text
+                    x={(gap[0]! + gap[1]!) / 2}
+                    y={PLOT.top - 5}
+                    textAnchor="middle"
+                    fontSize="8"
+                    fill="var(--color-down)"
+                  >
+                    no candle · {VOID_GAP[1] - VOID_GAP[0] + 1} min
+                  </text>
+                </g>
+              ) : null}
+              {lines.map((pts, j) => (
+                <path
+                  key={`a${j}`}
+                  d={`M${pts[0]![0]} ${PLOT.bottom} ${pts.map(([x, y]) => `L${x.toFixed(1)} ${y.toFixed(1)}`).join(" ")} L${pts.at(-1)![0]} ${PLOT.bottom}Z`}
+                  fill={`url(#uon-fill-${k.key})`}
+                />
+              ))}
+              <path
+                d={lines
+                  .map((pts) =>
+                    pts
+                      .map(([x, y], j) => `${j ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`)
+                      .join(" "),
+                  )
+                  .join(" ")}
+                pathLength={400}
+                fill="none"
+                stroke={tone.line}
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="mb-draw"
+                style={{ ["--wait" as string]: `${i * 250}ms` }}
+              />
+              <circle cx={px(0)} cy={py(0)} r="2.2" fill="var(--color-ink-2)" />
+              <circle
+                cx={px(60)}
+                cy={py(last)}
+                r="3"
+                fill="var(--background)"
+                stroke={tone.line}
+                strokeWidth="1.6"
+              />
+              {k.key === "void" ? null : (
+                <text
+                  x={PLOT.right + 4}
+                  y={py(last) + 3}
+                  fontSize="8.5"
+                  fontWeight="700"
+                  fill={tone.line}
+                >
+                  {pct(last)}
+                </text>
+              )}
+              <text x={PLOT.left} y={PLOT.height - 6} fontSize="8" fill="var(--color-ink-3)">
+                T
+              </text>
+              {[15, 30, 45].map((m) => (
+                <text
+                  key={m}
+                  x={px(m)}
+                  y={PLOT.height - 6}
+                  textAnchor="middle"
+                  fontSize="8"
+                  fill="var(--color-ink-3)"
+                >
+                  +{m}′
+                </text>
+              ))}
+              <text
+                x={PLOT.right}
+                y={PLOT.height - 6}
+                textAnchor="end"
+                fontSize="8"
+                fill="var(--color-ink-3)"
+              >
+                T+60′
+              </text>
+            </svg>
+            <p className="mt-2 text-xs text-ink-2">{k.note}</p>
+            <p className="mt-1 font-mono text-[11px] text-ink">
+              {s.void ? (
+                <>
+                  {s.missingMinutes} of 61 minutes empty ≥ 10 → <b className="text-ink-2">void</b>
+                </>
+              ) : (
+                <>
+                  {pct(s.ret!)} {s.y === 1 ? ">" : "≤"} c {pct(c).slice(1)} →{" "}
+                  <b className={s.y === 1 ? "text-brand-dark dark:text-up" : "text-down"}>
+                    y = {s.y}
+                  </b>
+                </>
+              )}
+            </p>
+          </figure>
+        );
+      })}
     </div>
   );
 }

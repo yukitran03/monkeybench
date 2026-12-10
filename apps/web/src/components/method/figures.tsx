@@ -1,5 +1,6 @@
 "use client";
 
+import { Label, Slider, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { useEffect, useRef, useState } from "react";
 import { IconMonkey } from "@/components/icons";
 
@@ -397,60 +398,108 @@ export function MonkeyShuffle({ data }: { data: ShuffleData }) {
   );
 }
 
+/** Where a Brier score sits on the 0–1 line, labelled at the three readings that matter. */
+const BRIER_TICKS = [
+  { at: 0, label: "0 perfect" },
+  { at: 0.25, label: "0.25 coin flip" },
+  { at: 1, label: "1 sure and wrong" },
+];
+
 /** Try a call: pick the probability and what happened, and see its Brier. */
 export function BrierDemo() {
   const [p, setP] = useState(70);
   const [up, setUp] = useState(true);
   const y = up ? 1 : 0;
   const b = (p / 100 - y) ** 2;
+  const better = b < 0.25;
+  const verdict =
+    b === 0.25
+      ? "exactly a coin flip"
+      : better
+        ? "better than a coin flip"
+        : "worse than a coin flip";
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-4">
-        <label className="flex items-center gap-3 text-sm text-ink-2">
-          Your call
-          <input
-            type="range"
-            min={1}
-            max={99}
-            value={p}
-            onChange={(e) => setP(Number(e.target.value))}
-            className="w-40 accent-[var(--color-brand)]"
-            aria-label="Probability that the token goes up"
-          />
-          <b className="w-10 font-mono text-ink">{p}%</b>
-        </label>
-        <div
-          className="inline-flex rounded-md border border-line p-0.5 text-sm"
-          role="group"
-          aria-label="What happened"
+    <div className="grid gap-6 rounded-md border border-line p-4 sm:p-5 md:grid-cols-[1fr_1fr] md:gap-10">
+      <div className="space-y-6">
+        <Slider
+          value={p}
+          onChange={(v) => {
+            if (typeof v === "number") setP(v);
+          }}
+          minValue={0}
+          maxValue={100}
+          step={1}
+          className="w-full"
         >
-          {[true, false].map((v) => (
-            <button
-              key={String(v)}
-              type="button"
-              onClick={() => setUp(v)}
-              aria-pressed={up === v}
-              className={`rounded px-3 py-1 font-semibold ${up === v ? "bg-brand text-accent-foreground" : "text-ink-2"}`}
-            >
-              {v ? "went up" : "did not"}
-            </button>
-          ))}
+          <Label className="eyebrow">Your call: chance it goes up</Label>
+          <Slider.Output className="font-mono text-2xl leading-none text-ink">
+            {({ state }) => `${state.values[0]}%`}
+          </Slider.Output>
+          <Slider.Track className="mt-2">
+            <Slider.Fill />
+            <Slider.Thumb />
+          </Slider.Track>
+          <Slider.Marks className="font-mono">
+            <Slider.Mark value={0}>0%</Slider.Mark>
+            <Slider.Mark value={50}>50%</Slider.Mark>
+            <Slider.Mark value={100}>100%</Slider.Mark>
+          </Slider.Marks>
+        </Slider>
+        <div>
+          <p id="brier-outcome" className="eyebrow">
+            What happened
+          </p>
+          <ToggleButtonGroup
+            aria-labelledby="brier-outcome"
+            selectionMode="single"
+            disallowEmptySelection
+            selectedKeys={new Set([up ? "up" : "down"])}
+            onSelectionChange={(keys) => setUp(keys.has("up"))}
+            size="sm"
+            className="mt-2"
+          >
+            <ToggleButton id="up">Went up</ToggleButton>
+            <ToggleButton id="down">
+              <ToggleButtonGroup.Separator />
+              Did not
+            </ToggleButton>
+          </ToggleButtonGroup>
         </div>
       </div>
-      <p className="font-mono text-lg text-ink">
-        ({(p / 100).toFixed(2)} − {y})² = <b className="text-brand">{b.toFixed(3)}</b>
-      </p>
-      <div className="relative h-3 rounded-full bg-wash">
-        <div
-          className="absolute inset-y-0 left-0 rounded-full bg-brand transition-[width] duration-300"
-          style={{ width: `${b * 100}%` }}
-        />
-        <div className="absolute -top-1 h-5 w-px bg-ink-3" style={{ left: "25%" }} />
-      </div>
-      <div className="flex justify-between font-mono text-[11px] text-ink-3">
-        <span>0 perfect</span>
-        <span style={{ marginLeft: "18%" }}>0.25 a coin flip</span>
-        <span className="ml-auto">1 sure and wrong</span>
+      <div className="flex flex-col justify-between gap-5">
+        <div>
+          <p className="eyebrow">Its Brier</p>
+          <p className="mt-2 font-mono text-lg text-ink tabular-nums">
+            ({(p / 100).toFixed(2)} − {y})² ={" "}
+            <b className={`text-2xl ${better ? "text-brand-dark dark:text-up" : "text-down"}`}>
+              {b.toFixed(3)}
+            </b>
+          </p>
+          <p className="mt-1 text-sm text-ink-2" aria-live="polite">
+            {verdict}
+          </p>
+        </div>
+        <div aria-hidden>
+          <div className="relative h-2 rounded-full bg-wash">
+            <div className="absolute inset-y-0 left-0 w-1/4 rounded-l-full bg-up/25" />
+            <div className="absolute inset-y-0 right-0 left-1/4 rounded-r-full bg-down/20" />
+            <span
+              className={`absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background shadow-sm transition-[left] duration-300 motion-reduce:transition-none ${better ? "bg-up" : "bg-down"}`}
+              style={{ left: `${b * 100}%` }}
+            />
+          </div>
+          <div className="relative mt-2 h-4 font-mono text-[11px] text-ink-3">
+            {BRIER_TICKS.map((t) => (
+              <span
+                key={t.at}
+                className={`absolute whitespace-nowrap ${t.at === 0 ? "left-0" : t.at === 1 ? "right-0" : "-translate-x-1/2"}`}
+                style={t.at > 0 && t.at < 1 ? { left: `${t.at * 100}%` } : undefined}
+              >
+                {t.label}
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );
