@@ -469,21 +469,40 @@ h3 {
 html:not(.xmas) .xmas-only {
   display: none !important;
 }
+/* Snow: each flake falls (outer), drifts (inner) and slowly turns (the crystal itself). */
 .mb-flake {
   position: absolute;
-  top: -12px;
+  top: -20px;
   animation: mb-fall var(--fall) linear var(--wait) infinite;
 }
 .mb-flake > span {
   display: block;
-  border-radius: 9999px;
-  background: #ffffff;
-  box-shadow: 0 0 6px rgb(255 255 255 / 0.5);
   animation: mb-sway calc(var(--fall) / 3) ease-in-out var(--wait) infinite alternate;
+}
+.mb-flake > span::before {
+  content: "";
+  display: block;
+  width: var(--size);
+  height: var(--size);
+  opacity: var(--o);
+  background: #eef6ff;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  animation: mb-spin var(--spin) linear infinite var(--turn);
+}
+.mb-crystal-0 > span::before {
+  mask-image: url("/brand/snowflake-0.svg");
+}
+.mb-crystal-1 > span::before {
+  mask-image: url("/brand/snowflake-1.svg");
+}
+.mb-crystal-2 > span::before {
+  mask-image: url("/brand/snowflake-2.svg");
 }
 @keyframes mb-fall {
   to {
-    transform: translateY(calc(100vh + 24px));
+    transform: translateY(calc(100vh + 40px));
   }
 }
 @keyframes mb-sway {
@@ -494,39 +513,98 @@ html:not(.xmas) .xmas-only {
     transform: translateX(calc(var(--sway) * 0.5));
   }
 }
-/* The wire dips once every 40px, and each dip holds one bulb. */
-.mb-wire {
-  background: #46604f;
-  mask-image: url("/brand/wire.svg");
-  mask-repeat: repeat-x;
-  mask-size: 40px 12px;
+@keyframes mb-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
+/* An old-fashioned bulb: a ridged socket, a glass cone with a highlight, and a glow behind it
+   that brightens as the chase passes. Tilted with the cable at the point it clips on. */
 .mb-bulb {
-  width: 7px;
-  height: 10px;
-  border-radius: 45% 45% 50% 50% / 40% 40% 60% 60%;
-  background: var(--bulb);
-  box-shadow: 0 0 8px 1px var(--bulb);
-  animation: mb-twinkle 2.4s ease-in-out var(--wait, 0s) infinite alternate;
+  position: absolute;
+  width: 9px;
+  height: 18px;
+  margin-left: -4.5px;
+  transform: rotate(var(--tilt));
+  transform-origin: 50% 0;
 }
 .mb-bulb::before {
   content: "";
   position: absolute;
-  top: -3px;
-  left: 1.5px;
-  width: 4px;
-  height: 4px;
+  top: 0;
+  left: 2px;
+  width: 5px;
+  height: 5px;
   border-radius: 1px;
-  background: #2c3a33;
+  background: repeating-linear-gradient(to bottom, #24402f 0 1.2px, #3e6b4e 1.2px 1.8px);
 }
-@keyframes mb-twinkle {
+.mb-bulb::after {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: 50%;
+  z-index: -1;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--bulb) 75%, transparent) 0,
+    transparent 70%
+  );
+  opacity: 0.3;
+  animation: mb-chase 6.72s ease-in-out var(--wait) infinite;
+}
+.mb-bulb > span {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  width: 9px;
+  height: 13px;
+  background:
+    radial-gradient(circle at 36% 26%, #fff 0 0.9px, transparent 1.7px),
+    radial-gradient(
+      ellipse at 50% 62%,
+      color-mix(in srgb, var(--bulb), #fff 35%) 0,
+      var(--bulb) 55%,
+      color-mix(in srgb, var(--bulb), #000 30%) 100%
+    );
+  mask: url("/brand/bulb.svg") center / 100% 100% no-repeat;
+  opacity: 0.8;
+  animation: mb-chase-glass 6.72s ease-in-out var(--wait) infinite;
+}
+@keyframes mb-chase {
   0%,
-  55% {
+  30%,
+  100% {
+    opacity: 0.3;
+  }
+  12% {
     opacity: 1;
   }
+}
+@keyframes mb-chase-glass {
+  0%,
+  30%,
   100% {
-    opacity: 0.35;
-    box-shadow: 0 0 0 0 var(--bulb);
+    opacity: 0.8;
+  }
+  12% {
+    opacity: 1;
+  }
+}
+/* The ornaments on the string swing a little, from their hook. */
+.mb-swing {
+  transform-origin: 50% 0;
+  animation: mb-swing 3.6s ease-in-out var(--wait, 0s) infinite alternate;
+}
+@keyframes mb-swing {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(6deg);
   }
 }
 .mb-glow {
@@ -540,11 +618,20 @@ html:not(.xmas) .xmas-only {
 @media (prefers-reduced-motion: reduce) {
   .mb-flake,
   .mb-flake > span,
-  .mb-bulb,
+  .mb-flake > span::before,
+  .mb-bulb::after,
+  .mb-bulb > span,
+  .mb-swing,
   .mb-glow {
     animation: none;
   }
   .mb-flake {
     top: var(--y);
+  }
+  .mb-bulb::after {
+    opacity: 0.55;
+  }
+  .mb-bulb > span {
+    opacity: 1;
   }
 }

@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { XMAS_CLASS, XMAS_KEY, XMAS_SCRIPT, flakes, modeOf, settingsFor } from "../src/lib/xmas";
+import {
+  BULB_COLORS,
+  CHASE_SECONDS,
+  XMAS_CLASS,
+  XMAS_KEY,
+  XMAS_SCRIPT,
+  flakes,
+  lightString,
+  modeOf,
+  settingsFor,
+} from "../src/lib/xmas";
 
 /** Runs the pre-paint script against a stand-in page and storage. */
 function runScript(stored: string | null, storageThrows = false) {
@@ -48,19 +58,78 @@ describe("flakes", () => {
     expect(new Set(flakes(40).map((f) => f.x)).size).toBeGreaterThan(30);
   });
 
-  it("keeps every flake small, on screen and on its own beat", () => {
+  it("keeps every flake a small crystal, on screen and on its own beat", () => {
     for (const f of flakes(40)) {
       expect(f.x).toBeGreaterThanOrEqual(0);
       expect(f.x).toBeLessThan(100);
       expect(f.y).toBeGreaterThanOrEqual(0);
       expect(f.y).toBeLessThan(100);
-      expect(f.size).toBeGreaterThanOrEqual(2);
-      expect(f.size).toBeLessThanOrEqual(6);
+      // Big enough to show its six arms, small enough to stay snow.
+      expect(f.size).toBeGreaterThanOrEqual(8);
+      expect(f.size).toBeLessThanOrEqual(16);
+      expect([0, 1, 2]).toContain(f.shape);
+      expect(f.spin).toBeGreaterThanOrEqual(8);
+      expect(f.spin).toBeLessThanOrEqual(20);
       expect(f.fall).toBeGreaterThanOrEqual(9);
       expect(f.fall).toBeLessThanOrEqual(18);
       // Already part-way down when the page opens: no wall of snow arriving at once.
       expect(f.wait).toBeLessThanOrEqual(0);
       expect(f.wait).toBeGreaterThan(-f.fall);
     }
+  });
+
+  it("uses all three crystals and turns both ways", () => {
+    const snow = flakes(32);
+    expect(new Set(snow.map((f) => f.shape))).toEqual(new Set([0, 1, 2]));
+    expect(new Set(snow.map((f) => f.turn))).toEqual(new Set(["normal", "reverse"]));
+  });
+});
+
+describe("lightString", () => {
+  const string = lightString(2560);
+
+  it("hangs the same way on every render, so server and browser agree", () => {
+    expect(lightString(2560)).toEqual(string);
+  });
+
+  it("spans the width, from a hook off the left edge, with uneven swags", () => {
+    expect(string.hooks[0]?.x).toBeLessThan(0);
+    expect(string.hooks.at(-1)?.x).toBeLessThan(2560);
+    const gaps = string.hooks.slice(1).map((h, i) => h.x - (string.hooks[i]?.x ?? 0));
+    expect(new Set(gaps).size).toBeGreaterThan(3);
+    expect(string.cable.startsWith("M-40 ")).toBe(true);
+  });
+
+  it("clips three bulbs to every swag, left to right, below the hooks and inside the strip", () => {
+    expect(string.bulbs).toHaveLength(string.hooks.length * 3);
+    for (const [i, b] of string.bulbs.entries()) {
+      if (i > 0) expect(b.x).toBeGreaterThan(string.bulbs[i - 1]!.x);
+      expect(b.y).toBeGreaterThan(3);
+      expect(b.y).toBeLessThan(24);
+      expect(Math.abs(b.tilt)).toBeLessThan(40);
+      expect(BULB_COLORS).toContain(b.color);
+    }
+  });
+
+  it("uses all four colours, never the same twice in a row", () => {
+    expect(new Set(string.bulbs.map((b) => b.color))).toEqual(new Set(BULB_COLORS));
+    for (const [i, b] of string.bulbs.entries())
+      if (i > 0) expect(b.color).not.toBe(string.bulbs[i - 1]!.color);
+  });
+
+  it("tilts the bulbs with the cable: down the left slope, level in the middle, up the right", () => {
+    const [left, middle, right] = string.bulbs;
+    expect(left!.tilt).toBeGreaterThan(5);
+    expect(Math.abs(middle!.tilt)).toBeLessThan(3);
+    expect(right!.tilt).toBeLessThan(-5);
+  });
+
+  it("runs the chase left to right: each bulb lights a step after its left neighbour", () => {
+    for (const b of string.bulbs) {
+      expect(b.wait).toBeLessThanOrEqual(0);
+      expect(b.wait).toBeGreaterThan(-CHASE_SECONDS);
+    }
+    const [a, b] = string.bulbs;
+    expect(((b!.wait - a!.wait + CHASE_SECONDS) % CHASE_SECONDS).toFixed(2)).toBe("0.28");
   });
 });

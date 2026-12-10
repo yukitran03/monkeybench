@@ -3,6 +3,7 @@ import { address } from "@solana/kit";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MonkeysBeaten } from "@/components/agents-table";
+import { GaltonHero } from "@/components/galton-hero";
 import { VerdictBadge, verdictSentence } from "@/components/verdict-badge";
 import { loadAgent, walletParam } from "@/lib/arena-data";
 import { getRepo } from "@/lib/db";
@@ -84,6 +85,27 @@ export default async function AgentPage({ params }: { params: Promise<{ wallet: 
           </div>
         ))}
       </dl>
+
+      {row.pile ? (
+        <figure className="mt-12 max-w-3xl">
+          <div className="rounded-md border border-line p-4 sm:p-5">
+            <GaltonHero
+              counts={row.pile.counts}
+              pin={{
+                at: row.pile.at,
+                label: row.name,
+                beaten: Math.round((row.percentile ?? 0) * 1000),
+              }}
+              scale={{ lo: row.pile.lo, hi: row.pile.hi }}
+            />
+          </div>
+          <figcaption className="mt-3 text-xs leading-relaxed text-ink-3">
+            Each grey ball is one of this team&apos;s 1,000 monkeys: its own calls, shuffled across
+            each hour&apos;s tokens and summed over every revealed hour. The green ball is the team;
+            the monkeys it beats turn green. All 1,001 totals are read from the scorecard above.
+          </figcaption>
+        </figure>
+      ) : null}
 
       <h2 className="mt-12 text-2xl text-ink">Hour by hour</h2>
       <p className="mt-2 max-w-2xl text-sm text-ink-2">

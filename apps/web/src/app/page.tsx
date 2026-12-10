@@ -1,4 +1,3 @@
-import { histogram, parseVariant, type Variant } from "@monkeybench/core";
 import Link from "next/link";
 import { AgentsTable } from "@/components/agents-table";
 import { GaltonHero, type GaltonHeroProps } from "@/components/galton-hero";
@@ -6,37 +5,32 @@ import { Highlights } from "@/components/highlights";
 import { EnterTerminal, HourTimeline, Ledger, SectionHead, TwoSources } from "@/components/landing";
 import { PeriodBadge } from "@/components/period-badge";
 import { LastHourStrip, Podium } from "@/components/podium";
-import { loadLeaderboard } from "@/lib/arena-data";
-import { loadHome, type HomeView } from "@/lib/data";
+import { loadLeaderboard, type ArenaBoard } from "@/lib/arena-data";
+import { loadHome } from "@/lib/data";
 import { cached, getRepo } from "@/lib/db";
-import { analystLabel, fmtPercentile } from "@/lib/format";
 import { CG, Sol } from "@/components/brand-marks";
 
 export const dynamic = "force-dynamic";
 
-const BINS = 15;
-/** Until real hours settle: a binomial pile, labelled as an illustration on the board. */
+/** Until a team has a scored hour: a binomial pile, labelled as an illustration on the board. */
 const ILLUSTRATION = [1, 14, 91, 364, 1001, 2002, 3003, 3432, 3003, 2002, 1001, 364, 91, 14, 1];
 
-/** The leading analyst's monkeys as a histogram, and where the analyst itself lands. */
-function board(home: HomeView | null): GaltonHeroProps {
-  const leader = [...(home?.scoreboard?.variants ?? [])]
-    .filter((v) => v.monkeyPercentile !== null && v.madeBrier !== null)
-    .sort((a, b) => (b.monkeyPercentile ?? 0) - (a.monkeyPercentile ?? 0))[0];
-  const monkeys = leader ? (home?.scoreboard?.monkeys[leader.variant] ?? []) : [];
-  if (!leader || monkeys.length === 0)
-    return { counts: ILLUSTRATION, pin: null, illustration: true };
-  const values = [...monkeys, leader.madeBrier!];
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const { analyst, memory } = parseVariant(leader.variant as Variant);
+/**
+ * The leading team's 1,000 monkeys and the team, as the program keeps them on its scorecard on
+ * Solana: the same numbers the verdict comes from.
+ */
+function board(arena: ArenaBoard): GaltonHeroProps & { team: string | null } {
+  const leader = arena.rows.find((r) => r.pile !== null);
+  if (!leader?.pile) return { counts: ILLUSTRATION, pin: null, illustration: true, team: null };
   return {
-    counts: histogram(monkeys, BINS, min, max),
+    counts: leader.pile.counts,
     pin: {
-      at: (leader.madeBrier! - min) / (max - min || 1),
-      label: `${analystLabel(analyst)}${memory ? " · with memory" : ""}`,
-      note: `beats ${fmtPercentile(leader.monkeyPercentile)} of its monkeys`,
+      at: leader.pile.at,
+      label: leader.name,
+      beaten: Math.round((leader.percentile ?? 0) * 1000),
     },
+    scale: { lo: leader.pile.lo, hi: leader.pile.hi },
+    team: leader.name,
   };
 }
 
@@ -62,6 +56,7 @@ export default async function LandingPage() {
   ]);
   const live = home?.strip.workerLive ?? false;
   const tokens = (home?.latestHour?.tokens ?? []).filter((t) => t.image !== null);
+  const { team, ...figure } = board(arena);
 
   return (
     <>
@@ -113,13 +108,23 @@ export default async function LandingPage() {
         </div>
         <figure>
           <div className="rounded-md border border-line p-4 sm:p-5">
-            <GaltonHero {...board(home)} />
+            <GaltonHero {...figure} />
           </div>
           <figcaption className="mt-3 text-xs leading-relaxed text-ink-3">
             <span className="eyebrow mr-2 text-ink-2">Fig. 1</span>
-            Each grey ball is a monkey: the analyst&apos;s own calls, shuffled across the
-            hour&apos;s tokens. The green ball is the analyst. Left of the pile means it knows
-            something the shuffle doesn&apos;t.
+            {team ? (
+              <>
+                Each grey ball is one of {team}&apos;s 1,000 monkeys: the team&apos;s own calls,
+                shuffled across each hour&apos;s tokens. The green ball is the team; the monkeys it
+                beats turn green. Both are read from its scorecard on <Sol />.
+              </>
+            ) : (
+              <>
+                Each grey ball is a monkey: a team&apos;s own calls, shuffled across the hour&apos;s
+                tokens. The green ball is the team. Left of the pile means it knows something the
+                shuffle doesn&apos;t.
+              </>
+            )}
           </figcaption>
           {tokens.length > 0 ? (
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-4">

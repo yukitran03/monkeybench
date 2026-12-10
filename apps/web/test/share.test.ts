@@ -19,6 +19,7 @@ function row(hours: number, percentile: number | null, missedHours = 0): AgentRo
     firstT: 0,
     lastT: 0,
     verdict: verdict({ hours, percentile, missedHours }),
+    pile: null,
   };
 }
 

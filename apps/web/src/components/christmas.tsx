@@ -1,11 +1,12 @@
-// Christmas mode's decorations: snow, a string of lights under the header, and a winter scene in
-// the footer. They are always in the page but shown only under html.xmas (see globals.css), so
-// nothing has to load or mount when a reader picks the mode, and a reader who already chose it
-// sees them from the first paint. Decoration only: hidden from screen readers, and still for
-// people who ask for less motion. Christmas mode is the dark palette, so the colours are fixed.
+// Christmas mode's decorations: snow crystals, a string of lights under the header, and a
+// winter scene in the footer. They are always in the page but shown only under html.xmas (see
+// globals.css), so nothing has to load or mount when a reader picks the mode, and a reader who
+// already chose it sees them from the first paint. Decoration only: hidden from screen readers,
+// and still for people who ask for less motion. Christmas mode is the dark palette, so the
+// colours are fixed.
 
 import type { CSSProperties } from "react";
-import { flakes } from "@/lib/xmas";
+import { flakes, lightString } from "@/lib/xmas";
 import { Banana } from "./jungle";
 import { Mark } from "./mark";
 
@@ -13,7 +14,7 @@ const RED = "#D63A3A";
 const GOLD = "#F5CF5A";
 const SNOW = "#E6EEF3";
 
-const FLAKES = flakes(44);
+const FLAKES = flakes(32);
 
 /** Snow falling over every page, in front of the content but never in the way of a click. */
 export function Snow() {
@@ -22,7 +23,7 @@ export function Snow() {
       {FLAKES.map((f, i) => (
         <span
           key={i}
-          className="mb-flake"
+          className={`mb-flake mb-crystal-${f.shape}`}
           style={
             {
               left: `${f.x}%`,
@@ -33,38 +34,112 @@ export function Snow() {
             } as CSSProperties
           }
         >
-          <span style={{ width: f.size, height: f.size, opacity: f.opacity }} />
+          <span
+            style={
+              {
+                "--size": `${f.size}px`,
+                "--spin": `${f.spin}s`,
+                "--turn": f.turn,
+                "--o": f.opacity,
+              } as CSSProperties
+            }
+          />
         </span>
       ))}
     </div>
   );
 }
 
-const BULBS = ["#FF5A5F", GOLD, "#5FE3A1", "#6CC4FF"];
+/** Wide enough for any screen; the strip crops it to the page's width. */
+const STRING_WIDTH = 2560;
+const STRING = lightString(STRING_WIDTH);
+/** Hooks that hold an ornament: our monkey in its Santa hat, and two bananas. */
+const ORNAMENTS: { hook: number; kind: "monkey" | "banana"; wait: number }[] = [
+  { hook: 2, kind: "monkey", wait: 0 },
+  { hook: 5, kind: "banana", wait: -1.3 },
+  { hook: 11, kind: "banana", wait: -2.1 },
+];
 
-/** A string of lights slung under the header, one bulb in each dip of the wire. */
+/**
+ * A string of old-fashioned bulbs draped from hooks under the header: uneven swags of twisted
+ * green cable, the bulbs tilted with it, a slow chase running left to right, and our monkey and
+ * two bananas hanging among them.
+ */
 export function Lights() {
   return (
     <div
       aria-hidden
-      className="xmas-only pointer-events-none absolute inset-x-0 top-full h-6 overflow-hidden"
+      className="xmas-only pointer-events-none absolute inset-x-0 top-full h-12 overflow-hidden"
     >
-      <span className="mb-wire absolute inset-x-0 top-0 h-3" />
-      <div className="flex">
-        {Array.from({ length: 64 }, (_, i) => (
-          <span key={i} className="relative h-6 w-10 shrink-0">
-            <span
-              className="mb-bulb absolute top-1.5 left-1/2 -translate-x-1/2"
-              style={
-                {
-                  "--bulb": BULBS[i % BULBS.length],
-                  "--wait": `${-((i * 0.37) % 2.4).toFixed(2)}s`,
-                } as CSSProperties
-              }
-            />
-          </span>
+      <svg
+        width={STRING_WIDTH}
+        height="48"
+        viewBox={`0 0 ${STRING_WIDTH} 48`}
+        focusable="false"
+        className="absolute top-0 left-0"
+      >
+        <path
+          d={STRING.cable}
+          fill="none"
+          stroke="#183626"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+        <path
+          d={STRING.cable}
+          fill="none"
+          stroke="#3b7553"
+          strokeWidth="1.1"
+          strokeDasharray="2.2 2.6"
+          strokeLinecap="round"
+        />
+        {STRING.hooks.map((h) => (
+          <circle
+            key={h.x}
+            cx={h.x}
+            cy={h.y}
+            r="1.8"
+            fill="none"
+            stroke="#8a9a8f"
+            strokeWidth="1"
+          />
         ))}
-      </div>
+      </svg>
+      {ORNAMENTS.map(({ hook, kind, wait }) => {
+        const h = STRING.hooks[hook];
+        if (h === undefined) return null;
+        return (
+          <span
+            key={hook}
+            className="mb-swing absolute flex flex-col items-center"
+            style={{ left: h.x - 10, top: h.y, "--wait": `${wait}s` } as CSSProperties}
+          >
+            <span className="h-2.5 w-px bg-[#8a9a8f]" />
+            {kind === "monkey" ? (
+              <Mark className="size-5" />
+            ) : (
+              <Banana className="-mt-0.5 size-5 rotate-[100deg]" />
+            )}
+          </span>
+        );
+      })}
+      {STRING.bulbs.map((b) => (
+        <span
+          key={b.x}
+          className="mb-bulb"
+          style={
+            {
+              left: b.x,
+              top: b.y,
+              "--bulb": b.color,
+              "--tilt": `${b.tilt}deg`,
+              "--wait": `${b.wait}s`,
+            } as CSSProperties
+          }
+        >
+          <span />
+        </span>
+      ))}
     </div>
   );
 }

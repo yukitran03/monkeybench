@@ -9,7 +9,14 @@ import {
 } from "@monkeybench/chain";
 import type { Address } from "@solana/kit";
 import { describe, expect, it } from "vitest";
-import { agentCard, lastHour, leaderboard, toJson, type ArenaReader } from "../src/lib/arena";
+import {
+  agentCard,
+  lastHour,
+  leaderboard,
+  pileOf,
+  toJson,
+  type ArenaReader,
+} from "../src/lib/arena";
 
 const T = 1_796_623_200;
 const PERIOD = "PeriodAddr";
@@ -250,5 +257,36 @@ describe("lastHour", () => {
 describe("toJson", () => {
   it("writes bigints as strings", () => {
     expect(JSON.parse(toJson({ a: 1n, b: [2n] }))).toEqual({ a: "1", b: ["2"] });
+  });
+});
+
+describe("pileOf", () => {
+  const totals = (f: (m: number) => number) => Array.from({ length: 1000 }, (_, m) => BigInt(f(m)));
+
+  it("bins all 1,000 monkey totals and puts the team on the same scale", () => {
+    const pile = pileOf(
+      { monkeyTotals: totals((m) => 200_000_000 + m * 100_000), brierSum: 150_000_000n, calls: 10 },
+      10,
+    )!;
+    expect(pile.counts).toHaveLength(10);
+    expect(pile.counts.reduce((a, b) => a + b, 0)).toBe(1000);
+    expect(pile.at).toBe(0);
+    expect(pile.lo).toBeCloseTo(0.15);
+    expect(pile.hi).toBeCloseTo((200_000_000 + 999 * 100_000) / 10 / 1e8);
+  });
+
+  it("puts a team in the middle of its monkeys when it beats half of them", () => {
+    const pile = pileOf({ monkeyTotals: totals((m) => m), brierSum: 499n, calls: 1 }, 10)!;
+    expect(pile.at).toBeCloseTo(0.5, 2);
+  });
+
+  it("piles every monkey in the middle when all score alike", () => {
+    const pile = pileOf({ monkeyTotals: totals(() => 7), brierSum: 7n, calls: 1 }, 5)!;
+    expect(pile.counts).toEqual([0, 0, 1000, 0, 0]);
+    expect(pile.at).toBe(0.5);
+  });
+
+  it("has nothing to draw before the first scored call", () => {
+    expect(pileOf({ monkeyTotals: totals(() => 0), brierSum: 0n, calls: 0 })).toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+import { histogram } from "@monkeybench/core";
 import {
   ACCOUNT,
   PROGRAM_ID,
@@ -57,6 +58,48 @@ export interface AgentRow {
   lastT: number;
   /** What the record says in words: skilled, no edge yet, worse than luck, too early, incomplete. */
   verdict: Verdict;
+  /** The team's 1,000 monkeys and the team, as a histogram; null before the first scored call. */
+  pile: Pile | null;
+}
+
+/** A team's 1,000 monkeys as a histogram, and where the team itself lands on the same scale. */
+export interface Pile {
+  /** Monkeys per bin, lowest (best) Brier on the left. */
+  counts: number[];
+  /** The team's place on the axis, 0 (left edge) to 1 (right edge). */
+  at: number;
+  /** Brier per call at the axis's two ends. */
+  lo: number;
+  hi: number;
+}
+
+const BRIER_UNIT = 100_000_000;
+
+/**
+ * The program's own comparison, drawn: each monkey's Brier sum against the team's, over the same
+ * scored calls (a missed call is in neither). Null before the first scored call.
+ */
+export function pileOf(
+  card: { monkeyTotals: readonly bigint[]; brierSum: bigint; calls: number },
+  bins = 15,
+): Pile | null {
+  if (card.calls === 0 || card.monkeyTotals.length === 0) return null;
+  const monkeys = card.monkeyTotals.map(Number);
+  const team = Number(card.brierSum);
+  const min = Math.min(team, ...monkeys);
+  const max = Math.max(team, ...monkeys);
+  const perCall = (v: number) => v / card.calls / BRIER_UNIT;
+  if (max === min) {
+    const counts = new Array<number>(bins).fill(0);
+    counts[Math.floor(bins / 2)] = monkeys.length;
+    return { counts, at: 0.5, lo: perCall(min), hi: perCall(max) };
+  }
+  return {
+    counts: histogram(monkeys, bins, min, max),
+    at: (team - min) / (max - min),
+    lo: perCall(min),
+    hi: perCall(max),
+  };
 }
 
 export interface AgentHour {
@@ -105,6 +148,7 @@ function rowFor(
     firstT: card.firstT,
     lastT: card.lastT,
     verdict: verdict({ hours: card.hours, percentile, missedHours: card.missedHours }),
+    pile: pileOf(card),
   };
 }
 

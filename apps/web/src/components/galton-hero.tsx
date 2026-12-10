@@ -7,8 +7,13 @@ import { dropPlan, pathTo } from "@/lib/galton";
 export interface GaltonHeroProps {
   /** Monkeys per Brier bin, best (lowest Brier) on the left. */
   counts: number[];
-  /** Where the AI analyst lands, 0 (left edge) to 1 (right edge), and what to call it. */
-  pin: { at: number; label: string; note: string } | null;
+  /**
+   * Where the team lands, 0 (left edge) to 1 (right edge), what to call it, and how many of its
+   * 1,000 monkeys it beats (counted up as it lands).
+   */
+  pin: { at: number; label: string; beaten: number } | null;
+  /** Brier per call at the axis's two ends. */
+  scale?: { lo: number; hi: number } | null;
   /** True when there is no data yet and the counts are only an illustration. */
   illustration?: boolean;
 }
@@ -16,6 +21,7 @@ export interface GaltonHeroProps {
 const ROW_MS = 55;
 const SPAWN_MS = 9;
 const PIN_MS = 900;
+const RIPPLE_MS = 700;
 
 function color(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888";
@@ -25,7 +31,7 @@ function color(name: string): string {
  * A Galton board: the analyst's 1,000 monkeys fall through the pegs and pile up as their real Brier
  * distribution, then the analyst's own score drops in. With reduced motion it draws the end state.
  */
-export function GaltonHero({ counts, pin, illustration = false }: GaltonHeroProps) {
+export function GaltonHero({ counts, pin, scale = null, illustration = false }: GaltonHeroProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [run, setRun] = useState(0);
@@ -42,7 +48,7 @@ export function GaltonHero({ counts, pin, illustration = false }: GaltonHeroProp
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0;
     let start = 0;
-    let palette = { dot: "", peg: "", ball: "", pin: "", ink: "", line: "" };
+    let palette = { dot: "", peg: "", ball: "", pin: "", ink: "", line: "", beat: "" };
     const readPalette = () => {
       palette = {
         dot: color("--mb-dot"),
@@ -51,6 +57,7 @@ export function GaltonHero({ counts, pin, illustration = false }: GaltonHeroProp
         pin: color("--mb-brand"),
         ink: color("--mb-ink-2"),
         line: color("--mb-brand-line"),
+        beat: color("--mb-brand-line"),
       };
     };
     readPalette();
@@ -120,6 +127,9 @@ export function GaltonHero({ counts, pin, illustration = false }: GaltonHeroProp
       }
 
       const landed = new Array<number>(bins).fill(0);
+      const doneAt = (plan.length - 1) * SPAWN_MS + (rows + 3) * ROW_MS;
+      const pinP = pin ? Math.min(1, Math.max(0, (t - doneAt) / PIN_MS)) : 0;
+      const pinX = pin ? geo.left + Math.min(0.995, Math.max(0.005, pin.at)) * bins * geo.slot : 0;
       const fallMs = (rows + 3) * ROW_MS;
       let flying = 0;
       for (let i = 0; i < plan.length; i++) {
@@ -128,10 +138,13 @@ export function GaltonHero({ counts, pin, illustration = false }: GaltonHeroProp
         const bin = plan[i]!;
         if (age >= fallMs) {
           const spot = pileSpot(bin, landed[bin]!++);
-          ctx!.fillStyle = palette.dot;
+          const beaten = pin !== null && pinP > 0 && binX(bin) > pinX;
+          ctx!.fillStyle = beaten ? palette.beat : palette.dot;
+          ctx!.globalAlpha = beaten ? 0.35 + 0.65 * pinP : 1;
           ctx!.beginPath();
           ctx!.arc(spot.x, spot.y, r * 0.92, 0, Math.PI * 2);
           ctx!.fill();
+          ctx!.globalAlpha = 1;
           continue;
         }
         flying++;
@@ -162,11 +175,10 @@ export function GaltonHero({ counts, pin, illustration = false }: GaltonHeroProp
         ctx!.fill();
       }
 
-      const doneAt = (plan.length - 1) * SPAWN_MS + fallMs;
       if (pin) {
-        const p = Math.min(1, Math.max(0, (t - doneAt) / PIN_MS));
+        const p = pinP;
         if (p > 0) {
-          const x = geo.left + Math.min(0.995, Math.max(0.005, pin.at)) * bins * geo.slot;
+          const x = pinX;
           const ease = 1 - (1 - p) ** 3;
           const y = geo.top - 10 + (geo.bottom - geo.r * 2 - (geo.top - 10)) * ease;
           ctx!.strokeStyle = palette.pin;
@@ -182,15 +194,34 @@ export function GaltonHero({ counts, pin, illustration = false }: GaltonHeroProp
           ctx!.beginPath();
           ctx!.arc(x, y, Math.max(5, r * 2.2), 0, Math.PI * 2);
           ctx!.fill();
-          if (p >= 1) {
+          // A ripple where the team lands.
+          const q = Math.min(1, Math.max(0, (t - doneAt - PIN_MS) / RIPPLE_MS));
+          if (q > 0 && q < 1) {
+            ctx!.strokeStyle = palette.pin;
+            ctx!.globalAlpha = 1 - q;
+            ctx!.lineWidth = 1.5;
+            ctx!.beginPath();
+            ctx!.arc(x, y, Math.max(5, r * 2.2) + q * 18, 0, Math.PI * 2);
+            ctx!.stroke();
+            ctx!.globalAlpha = 1;
+            ctx!.lineWidth = 1;
+          }
+          {
             ctx!.font = `600 12px ${face}`;
             const toRight = x < width * 0.6;
             ctx!.textAlign = toRight ? "left" : "right";
             ctx!.fillStyle = palette.pin;
+            ctx!.globalAlpha = Math.min(1, p * 2);
             ctx!.fillText(pin.label, x + (toRight ? 10 : -10), geo.top + 4);
             ctx!.fillStyle = palette.ink;
             ctx!.font = `500 11px ${face}`;
-            ctx!.fillText(pin.note, x + (toRight ? 10 : -10), geo.top + 20);
+            const shown = Math.round(pin.beaten * (1 - (1 - p) ** 3));
+            ctx!.fillText(
+              `beats ${shown.toLocaleString("en-US")} of its 1,000 monkeys`,
+              x + (toRight ? 10 : -10),
+              geo.top + 20,
+            );
+            ctx!.globalAlpha = 1;
           }
         }
       }
@@ -198,15 +229,23 @@ export function GaltonHero({ counts, pin, illustration = false }: GaltonHeroProp
       ctx!.fillStyle = palette.ink;
       ctx!.font = `500 11px ${face}`;
       ctx!.textAlign = "left";
-      ctx!.fillText("← lower Brier, better calls", geo.left, height - 10);
+      ctx!.fillText(
+        scale ? `← better · Brier ${scale.lo.toFixed(3)}` : "← lower Brier, better calls",
+        geo.left,
+        height - 10,
+      );
       ctx!.textAlign = "right";
       ctx!.fillText(
-        illustration ? "illustration until data settles" : "worse →",
+        illustration
+          ? "illustration until data settles"
+          : scale
+            ? `${scale.hi.toFixed(3)} · worse →`
+            : "worse →",
         width - geo.left,
         height - 10,
       );
 
-      const finished = t >= doneAt + (pin ? PIN_MS : 0);
+      const finished = t >= doneAt + (pin ? PIN_MS + RIPPLE_MS : 0);
       if (!finished || flying > 0) frame = requestAnimationFrame(draw);
     }
 
@@ -243,7 +282,7 @@ export function GaltonHero({ counts, pin, illustration = false }: GaltonHeroProp
       theme.disconnect();
       seen.disconnect();
     };
-  }, [counts, pin, illustration, run]);
+  }, [counts, pin, scale, illustration, run]);
 
   return (
     <div ref={wrap} className="relative w-full">
@@ -253,7 +292,7 @@ export function GaltonHero({ counts, pin, illustration = false }: GaltonHeroProp
         role="img"
         aria-label={
           pin
-            ? `1,000 monkeys' Brier scores pile up; ${pin.label}: ${pin.note}`
+            ? `1,000 monkeys' Brier scores pile up; ${pin.label} beats ${pin.beaten} of them`
             : "1,000 monkeys' Brier scores pile up"
         }
       />
