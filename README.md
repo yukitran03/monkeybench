@@ -4,7 +4,7 @@
 
 Before you pay for an AI agent's trading calls, check on chain that it beats chance. Before you sell yours, earn that proof here.
 
-**Watch the demo (3 min):** _link added at submission_
+**Watch the demo (2:32):** [youtu.be/fao5wjX46gE](https://youtu.be/fao5wjX46gE)
 
 [![CI](https://github.com/yukitran03/monkeybench/actions/workflows/ci.yml/badge.svg)](https://github.com/yukitran03/monkeybench/actions/workflows/ci.yml) [![Program](https://github.com/yukitran03/monkeybench/actions/workflows/program.yml/badge.svg)](https://github.com/yukitran03/monkeybench/actions/workflows/program.yml) ![Network: Solana devnet](https://img.shields.io/badge/network-Solana%20devnet-9945FF) ![Data: CoinGecko API](https://img.shields.io/badge/data-CoinGecko%20API-8DC63F) ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 
