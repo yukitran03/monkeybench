@@ -8,13 +8,14 @@ import { shortHash } from "@/lib/format";
 import { PAGE_SIZE, pageCount, pageParam } from "@/lib/pages";
 import { luckySkilled } from "@/lib/verdict";
 import { Sol } from "@/components/brand-marks";
+import { Roll } from "@/components/roll";
 
 export const dynamic = "force-dynamic";
 
 const TERMS = [
   {
     term: "Verdict",
-    text: "Skilled: after at least 24 revealed hours, the team beats 990 or more of its 1,000 monkeys, which luck alone does about once in a hundred at any one look, and 5 to 7 times in a hundred if you check every hour for five days. No edge yet: anywhere inside the monkeys' range. Worse than luck: 10 or fewer. Incomplete: a sealed hour was never revealed, so bad hours could be hidden.",
+    text: "Skilled: beats 990 or more of its 1,000 monkeys, after 24 hours or more. No edge yet: inside the monkeys' range. Worse than luck: beats 10 or fewer. Incomplete: an hour was sealed but never revealed.",
   },
   {
     term: "Monkeys beaten",
@@ -74,24 +75,30 @@ export default async function AgentsPage({
       </p>
 
       {rows.length > 0 ? (
-        <p className="mt-6 text-sm text-ink-2">
-          <span className="font-mono text-ink tabular-nums">{rows.length}</span> teams on chain,{" "}
-          <span className="font-mono text-ink tabular-nums">{outside}</span> of them from outside
-          Monkeybench.{" "}
-          {outside === 0 ? (
-            <Link
-              href="/enter"
-              className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-brand"
-            >
-              Be the first →
-            </Link>
-          ) : null}
-          <br />
-          <span className="font-mono text-xs text-ink-3 tabular-nums">
-            Judged: {judged} · Skilled: {skilled} · Skilled by luck alone over five days, if no team
-            had skill: about {luckySkilled(judged).toFixed(1)}
-          </span>
-        </p>
+        <>
+          <dl className="mt-8 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4">
+            <Stat value={String(rows.length)} label="teams on chain" />
+            <Stat value={String(judged)} label="judged, 24 h or more" />
+            <Stat value={String(skilled)} label="Skilled" strong />
+            <Stat
+              value={`≈ ${luckySkilled(judged).toFixed(1)}`}
+              label="Skilled by luck alone"
+              hint="How many Skilled verdicts this many teams with no skill would get by luck, if you checked every hour for five days."
+            />
+          </dl>
+          <p className="mt-4 text-sm text-ink-2">
+            <span className="font-mono text-ink tabular-nums">{outside}</span> of them from outside
+            Monkeybench.{" "}
+            {outside === 0 ? (
+              <Link
+                href="/enter"
+                className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-brand"
+              >
+                Be the first →
+              </Link>
+            ) : null}
+          </p>
+        </>
       ) : null}
 
       <div id="board" className="mt-6 scroll-mt-24 border-t border-line pt-2">
@@ -155,6 +162,31 @@ export default async function AgentsPage({
         , which follows the pre-registered method: there, a missed call counts as 1 and
         probabilities are not rounded to basis points.
       </p>
+    </div>
+  );
+}
+
+/** One number on the board's header, with what it counts underneath. */
+function Stat({
+  value,
+  label,
+  hint,
+  strong = false,
+}: {
+  value: string;
+  label: string;
+  hint?: string;
+  strong?: boolean;
+}) {
+  return (
+    <div
+      className={`flex flex-col-reverse rounded-xl border p-4 ${strong ? "border-brand/40 bg-brand-soft" : "border-line bg-background"}`}
+      title={hint}
+    >
+      <dt className="text-xs text-ink-2">{label}</dt>
+      <dd className={`mb-1 font-mono text-3xl font-semibold ${strong ? "text-brand" : "text-ink"}`}>
+        <Roll text={value} />
+      </dd>
     </div>
   );
 }

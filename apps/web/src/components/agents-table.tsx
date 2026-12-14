@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { AgentRow } from "@/lib/arena";
 import { fmtBrier, shortHash } from "@/lib/format";
+import { teamLabel } from "@/lib/team-names";
 import { TONE, VerdictBadge } from "./verdict-badge";
 
 /** "873 / 1,000" with a thin bar: how many of the team's 1,000 monkeys it beats. */
@@ -71,12 +72,7 @@ export function AgentsTable({
             <tr key={row.entrant} className="border-b border-line last:border-0 hover:bg-wash">
               <td className="py-3 font-mono text-ink-3 tabular-nums">{from + i + 1}</td>
               <td className="py-3">
-                <Link
-                  href={`/agents/${row.wallet}`}
-                  className="font-semibold text-ink hover:text-brand"
-                >
-                  {row.name}
-                </Link>
+                <TeamName row={row} />
                 <span className="ml-2 font-mono text-xs text-ink-3">{shortHash(row.wallet)}</span>
                 {row.house ? (
                   <span className="ml-2 rounded-sm border border-line px-1.5 py-px font-mono text-[10px] tracking-wider text-ink-3 uppercase">
@@ -107,5 +103,18 @@ export function AgentsTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** A team's plain name, linked to its page, with what kind of team it is. */
+function TeamName({ row }: { row: AgentRow }) {
+  const label = teamLabel(row.name, row.house);
+  return (
+    <>
+      <Link href={`/agents/${row.wallet}`} className="font-semibold text-ink hover:text-brand">
+        {label.title}
+      </Link>
+      {label.tag ? <span className="ml-2 text-xs text-ink-2">{label.tag}</span> : null}
+    </>
   );
 }

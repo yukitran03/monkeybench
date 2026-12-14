@@ -8,6 +8,7 @@ import { VerdictBadge, verdictSentence } from "@/components/verdict-badge";
 import { loadAgent, walletParam } from "@/lib/arena-data";
 import { getRepo } from "@/lib/db";
 import { fmtBrier, shortHash, utcDateHour } from "@/lib/format";
+import { teamLabel } from "@/lib/team-names";
 import { CG } from "@/components/brand-marks";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +28,7 @@ export default async function AgentPage({ params }: { params: Promise<{ wallet: 
   }
   if (card === null || period === null) notFound();
   const { row, hours } = card;
+  const label = teamLabel(row.name, row.house);
   const scorecard = await scorecardPda(address(period.address), await entrantPda(address(wallet)));
   const stats = [
     { label: "Monkeys beaten", value: <MonkeysBeaten row={row} /> },
@@ -47,7 +49,11 @@ export default async function AgentPage({ params }: { params: Promise<{ wallet: 
         </Link>{" "}
         / {row.house ? "house team" : "team"}
       </p>
-      <h1 className="mt-3 text-5xl break-all text-ink">{row.name}</h1>
+      <h1 className="mt-3 text-5xl break-all text-ink">{label.title}</h1>
+      <p className="mt-2 text-sm text-ink-2">
+        {label.tag ? `${label.tag} · ` : ""}
+        registered on chain as <span className="font-mono text-ink">{row.name}</span>
+      </p>
       <p className="mt-4 flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-2 text-ink-2">
         <VerdictBadge verdict={row.verdict} hours={row.hours} />
         <span>{verdictSentence(row.verdict, row.hours)}</span>
@@ -93,7 +99,7 @@ export default async function AgentPage({ params }: { params: Promise<{ wallet: 
               counts={row.pile.counts}
               pin={{
                 at: row.pile.at,
-                label: row.name,
+                label: label.full,
                 beaten: Math.round((row.percentile ?? 0) * 1000),
               }}
               scale={{ lo: row.pile.lo, hi: row.pile.hi }}

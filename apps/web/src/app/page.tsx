@@ -6,6 +6,7 @@ import { EnterTerminal, HourTimeline, Ledger, SectionHead, TwoSources } from "@/
 import { PeriodBadge } from "@/components/period-badge";
 import { LastHourStrip, Podium } from "@/components/podium";
 import { loadLeaderboard, type ArenaBoard } from "@/lib/arena-data";
+import { teamLabel } from "@/lib/team-names";
 import { loadHome } from "@/lib/data";
 import { cached, getRepo } from "@/lib/db";
 import { CG, Sol } from "@/components/brand-marks";
@@ -26,11 +27,11 @@ function board(arena: ArenaBoard): GaltonHeroProps & { team: string | null } {
     counts: leader.pile.counts,
     pin: {
       at: leader.pile.at,
-      label: leader.name,
+      label: teamLabel(leader.name, leader.house).full,
       beaten: Math.round((leader.percentile ?? 0) * 1000),
     },
     scale: { lo: leader.pile.lo, hi: leader.pile.hi },
-    team: leader.name,
+    team: teamLabel(leader.name, leader.house).full,
   };
 }
 

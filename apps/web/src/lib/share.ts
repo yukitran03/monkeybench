@@ -1,4 +1,5 @@
 import type { AgentRow } from "./arena";
+import { teamLabel } from "./team-names";
 
 export interface ShareCard {
   name: string;
@@ -11,7 +12,7 @@ export interface ShareCard {
 /** What a team's share card says. An early or unofficial record says so on the card itself. */
 export function shareCard(row: AgentRow, official: boolean): ShareCard {
   return {
-    name: row.name,
+    name: teamLabel(row.name, row.house).full,
     verdict:
       row.verdict.kind === "early"
         ? `${row.verdict.label} · ${row.verdict.detail}`

@@ -26,7 +26,7 @@ function row(hours: number, percentile: number | null, missedHours = 0): AgentRo
 describe("shareCard", () => {
   it("leads with the verdict and the monkeys beaten for a judged team", () => {
     expect(shareCard(row(41, 0.9935), true)).toEqual({
-      name: "mb-safety+mem",
+      name: "Safety Check (memory)",
       verdict: "Skilled",
       beats: "994",
       note: "41 hours revealed on Solana, scored by the program on CoinGecko prices",

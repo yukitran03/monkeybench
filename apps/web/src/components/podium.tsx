@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { AgentRow, LastHour } from "@/lib/arena";
 import { fmtBrier, utcHour } from "@/lib/format";
+import { labelFor, teamLabel } from "@/lib/team-names";
 import { Roll } from "./roll";
 import { TONE, VerdictBadge } from "./verdict-badge";
 
@@ -51,7 +52,9 @@ export function Podium({ rows }: { rows: AgentRow[] }) {
                 {PLACES[i]}
                 {row.house ? " · house" : ""}
               </span>
-              <span className="mt-1 block truncate text-lg font-semibold text-ink">{row.name}</span>
+              <span className="mt-1 block truncate text-lg font-semibold text-ink">
+                {teamLabel(row.name, row.house).full}
+              </span>
               <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <VerdictBadge verdict={row.verdict} hours={row.hours} />
                 <span className="font-mono text-xs text-ink-3">Brier {fmtBrier(row.brier)}</span>
@@ -87,7 +90,9 @@ export function LastHourStrip({ last }: { last: LastHour }) {
           >
             {r.forfeited ? "missed" : r.monkeysWorse}
           </span>
-          <span className="text-xs font-semibold text-ink-2">{r.name}</span>
+          <span className="text-xs font-semibold text-ink-2">
+            {labelFor(r.name, r.wallet).full}
+          </span>
         </Link>
       ))}
     </div>

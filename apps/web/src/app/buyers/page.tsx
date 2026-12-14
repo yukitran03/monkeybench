@@ -4,6 +4,7 @@ import type { BuyerDecision } from "@monkeybench/db";
 import { loadBuyers, spendByVerdict, type BuyerSummary, type Spend } from "@/lib/buyers";
 import { getRepo } from "@/lib/db";
 import { fmtBrier, shortHash, utcDateHour } from "@/lib/format";
+import { labelFor } from "@/lib/team-names";
 import { PAGE_SIZE, pageCount, pageParam, pageSlice } from "@/lib/pages";
 import { Sol } from "@/components/brand-marks";
 
@@ -141,10 +142,8 @@ export default async function BuyersPage({
       </p>
       <h1 className="mt-3 text-5xl text-ink">Two buyers, one rule apart</h1>
       <p className="mt-4 max-w-3xl text-ink-2">
-        A minute into each hour, once no more seals can join it, two agents shop for the teams&apos;
-        sealed calls at $0.01 devnet USDC each, paid over x402 straight to the team&apos;s wallet.
-        Each checks what it bought against the team&apos;s seal on chain, and the program scores
-        those calls after the hour. Same teams, same price: the only difference is whether the buyer
+        Every hour, two agents buy each team&apos;s sealed calls for $0.01 devnet USDC over x402,
+        paid straight to the team&apos;s wallet. Same teams, same price. The only difference: one
         asks the chain for proof of skill first.
       </p>
       {error ? (
@@ -197,7 +196,9 @@ export default async function BuyersPage({
                   <td className="py-2.5 text-ink">
                     {ABOUT[d.buyer as BuyerSummary["buyer"]]?.title ?? d.buyer}
                   </td>
-                  <td className="py-2.5 font-semibold text-ink">{d.team}</td>
+                  <td className="py-2.5 font-semibold text-ink">
+                    {labelFor(d.team, d.wallet).full}
+                  </td>
                   <td
                     className={`py-2.5 font-semibold ${
                       d.decision === "paid"

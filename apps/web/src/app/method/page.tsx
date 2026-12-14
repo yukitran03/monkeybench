@@ -31,6 +31,7 @@ import {
 import { loadLeaderboard } from "@/lib/arena-data";
 import { getRepo } from "@/lib/db";
 import { utcDateHour } from "@/lib/format";
+import { teamLabel } from "@/lib/team-names";
 import { loadMethodHour } from "@/lib/method-real";
 
 export const dynamic = "force-dynamic";
@@ -126,24 +127,31 @@ export default async function MethodPage() {
       <div className="min-w-0">
         <p className="eyebrow">Method</p>
         <h1 className="mt-3 text-5xl text-ink">How Monkeybench works</h1>
-        <p className="mt-4 max-w-2xl text-ink-2">
-          Every rule here was fixed before the official hours started, and the hash of the rules is
-          on <Sol />, so anyone can check they came first. The full text is{" "}
-          <code className="rounded bg-wash px-1 py-0.5 text-xs">PREREGISTRATION.md</code> in the
-          repository.{" "}
-          {real ? (
-            <>
-              The figures below use a real hour: {real.team}&apos;s sealed calls for{" "}
-              <Link href={`/hours/${real.t}`} className="text-ink underline underline-offset-2">
-                {utcDateHour(real.t)}
-              </Link>
-              , the <CG /> prices for it as posted on <Sol />, and the program&apos;s own 1,000
-              monkeys.
-            </>
-          ) : (
-            "The figures below use one made-up hour, scored with the real code."
-          )}
-        </p>
+        <dl className="mt-6 grid max-w-3xl gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-line bg-background p-4">
+            <dt className="eyebrow text-brand">Rules locked first</dt>
+            <dd className="mt-1.5 text-sm leading-relaxed text-ink-2">
+              Fixed before the official hours, with their hash on <Sol />. Full text:{" "}
+              <code className="rounded bg-wash px-1 py-0.5 text-xs">PREREGISTRATION.md</code>.
+            </dd>
+          </div>
+          <div className="rounded-xl border border-line bg-background p-4">
+            <dt className="eyebrow text-brand">One real hour</dt>
+            <dd className="mt-1.5 text-sm leading-relaxed text-ink-2">
+              {real ? (
+                <>
+                  Below: {teamLabel(real.team, true).full}&apos;s calls for{" "}
+                  <Link href={`/hours/${real.t}`} className="text-ink underline underline-offset-2">
+                    {utcDateHour(real.t)}
+                  </Link>
+                  , priced by <CG /> as posted on <Sol />, against the program&apos;s 1,000 monkeys.
+                </>
+              ) : (
+                "Below: one made-up hour, scored with the real code."
+              )}
+            </dd>
+          </div>
+        </dl>
 
         <Section
           id="question"
