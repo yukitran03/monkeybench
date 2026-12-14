@@ -1,9 +1,10 @@
-import { entrantPda, scorecardPda } from "@monkeybench/chain";
+import { PROGRAM_ID, entrantPda, scorecardPda } from "@monkeybench/chain";
 import { address } from "@solana/kit";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MonkeysBeaten } from "@/components/agents-table";
 import { GaltonHero } from "@/components/galton-hero";
+import { Receipt } from "@/components/receipt";
 import { VerdictBadge, verdictSentence } from "@/components/verdict-badge";
 import { loadAgent, walletParam } from "@/lib/arena-data";
 import { getRepo } from "@/lib/db";
@@ -80,17 +81,43 @@ export default async function AgentPage({ params }: { params: Promise<{ wallet: 
         </Link>
       </p>
 
-      <dl className="mt-10 grid grid-cols-2 border-y border-line sm:grid-cols-3 lg:grid-cols-5">
-        {stats.map((s, i) => (
-          <div
-            key={s.label}
-            className={`py-5 pr-4 ${i > 0 ? "lg:border-l lg:border-line lg:pl-5" : ""}`}
-          >
-            <dt className="eyebrow">{s.label}</dt>
-            <dd className="mt-2 font-mono text-xl text-ink tabular-nums">{s.value}</dd>
-          </div>
-        ))}
-      </dl>
+      <div className="mt-10">
+        <Receipt
+          eyebrow={<>Scorecard · {period.official ? "official period" : "test run, not counted"}</>}
+          code={scorecard}
+          stub={
+            <>
+              Kept by the program{" "}
+              <a
+                href={explorer(PROGRAM_ID)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono text-ink hover:text-brand"
+              >
+                {shortHash(PROGRAM_ID)}
+              </a>{" "}
+              on Solana devnet, which is frozen: nobody can change how it scores.{" "}
+              <a
+                href={explorer(scorecard)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-ink underline underline-offset-2 hover:text-brand"
+              >
+                Open the account ↗
+              </a>
+            </>
+          }
+        >
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
+            {stats.map((s) => (
+              <div key={s.label}>
+                <dt className="eyebrow">{s.label}</dt>
+                <dd className="mt-2 font-mono text-xl text-ink tabular-nums">{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Receipt>
+      </div>
 
       {row.pile ? (
         <figure className="mt-12 max-w-3xl">

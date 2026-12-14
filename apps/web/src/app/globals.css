@@ -251,11 +251,114 @@ h3 {
   transition: transform 900ms var(--mb-glide) var(--wait, 0ms);
 }
 
+/* Behind the hero: what the monkeys type, seen through a circle that follows the pointer. */
+.monkey-field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  padding: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.7;
+  word-break: break-all;
+  color: color-mix(in oklab, var(--mb-brand) 55%, transparent);
+  opacity: 0;
+  transition: opacity 400ms var(--mb-glide);
+  -webkit-mask-image: radial-gradient(
+    circle 210px at var(--mx, -999px) var(--my, -999px),
+    #000 0%,
+    rgb(0 0 0 / 0.35) 45%,
+    transparent 75%
+  );
+  mask-image: radial-gradient(
+    circle 210px at var(--mx, -999px) var(--my, -999px),
+    #000 0%,
+    rgb(0 0 0 / 0.35) 45%,
+    transparent 75%
+  );
+}
+.monkey-field[data-on="true"] {
+  opacity: 1;
+}
+
+/* A specimen frame: corner brackets that close in when the card is hovered. */
+.specimen-corner {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: var(--mb-ink-3);
+  border-style: solid;
+  border-width: 0;
+  transition:
+    inset 160ms var(--mb-glide),
+    border-color 160ms var(--mb-glide);
+}
+.specimen-corner[data-c="tl"] {
+  top: 7px;
+  left: 7px;
+  border-top-width: 1.5px;
+  border-left-width: 1.5px;
+}
+.specimen-corner[data-c="tr"] {
+  top: 7px;
+  right: 7px;
+  border-top-width: 1.5px;
+  border-right-width: 1.5px;
+}
+.specimen-corner[data-c="bl"] {
+  bottom: 7px;
+  left: 7px;
+  border-bottom-width: 1.5px;
+  border-left-width: 1.5px;
+}
+.specimen-corner[data-c="br"] {
+  bottom: 7px;
+  right: 7px;
+  border-bottom-width: 1.5px;
+  border-right-width: 1.5px;
+}
+@media (hover: hover) {
+  .lift:hover .specimen-corner {
+    border-color: var(--mb-brand);
+  }
+  .lift:hover .specimen-corner[data-c="tl"] {
+    top: 3px;
+    left: 3px;
+  }
+  .lift:hover .specimen-corner[data-c="tr"] {
+    top: 3px;
+    right: 3px;
+  }
+  .lift:hover .specimen-corner[data-c="bl"] {
+    bottom: 3px;
+    left: 3px;
+  }
+  .lift:hover .specimen-corner[data-c="br"] {
+    bottom: 3px;
+    right: 3px;
+  }
+}
+/* The specimen's tag: a tilted mono label that straightens on hover. */
+.specimen-tag {
+  transform: rotate(-4deg);
+  transition: transform 160ms var(--mb-glide);
+}
+@media (hover: hover) {
+  .lift:hover .specimen-tag {
+    transform: rotate(0deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .enter,
   .press,
   .lift,
-  .roll-digit > span {
+  .roll-digit > span,
+  .specimen-corner,
+  .specimen-tag,
+  .monkey-field {
     animation: none !important;
     transition: none !important;
   }

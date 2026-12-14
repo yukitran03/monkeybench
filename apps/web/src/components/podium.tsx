@@ -32,6 +32,7 @@ export function BeatsPill({
 }
 
 const PLACES = ["1st", "2nd", "3rd"];
+const CORNERS = ["tl", "tr", "bl", "br"] as const;
 
 /** The top three teams as cards that lift on hover; the rest of the table follows below. */
 export function Podium({ rows }: { rows: AgentRow[] }) {
@@ -41,8 +42,17 @@ export function Podium({ rows }: { rows: AgentRow[] }) {
         <li key={row.entrant} className="enter" style={{ ["--wait" as string]: `${i * 70}ms` }}>
           <Link
             href={`/agents/${row.wallet}`}
-            className="lift flex items-center gap-4 rounded-xl bg-background p-4"
+            className="lift relative flex items-center gap-4 rounded-xl bg-background p-4 pt-5"
           >
+            {CORNERS.map((c) => (
+              <span key={c} aria-hidden className="specimen-corner" data-c={c} />
+            ))}
+            <span
+              aria-hidden
+              className={`specimen-tag absolute -top-2.5 right-5 rounded-sm px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-[0.12em] uppercase ${TONE[row.verdict.kind].pill}`}
+            >
+              No.{i + 1} · {row.hours}h on chain
+            </span>
             <BeatsPill
               beats={row.percentile === null ? null : Math.round(row.percentile * 1000)}
               tone={TONE[row.verdict.kind].pill}
