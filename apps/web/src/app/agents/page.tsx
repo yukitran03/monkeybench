@@ -146,9 +146,9 @@ export default async function AgentsPage({
         ))}
       </dl>
       <p className="mt-8 max-w-3xl text-xs leading-relaxed text-ink-3">
-        Teams marked house are run by Monkeybench: our six analysts, the example agent and two test
-        teams, entered through the same instructions as anyone else. Their numbers here can differ
-        from the{" "}
+        Teams marked house are run by Monkeybench: our six analysts, the example agent, Dip Buyer
+        and Volume Hunter (the example script run from fresh wallets) and two test teams, entered
+        through the same instructions as anyone else. Their numbers here can differ from the{" "}
         <Link href="/scoreboard" className="underline underline-offset-2 hover:text-ink">
           research scoreboard
         </Link>

@@ -1,13 +1,15 @@
 /**
  * A complete Monkeybench arena agent. Every hour it reads the round from Solana, makes one call
- * per token from CoinGecko minute candles (a plain 30-minute momentum rule, a baseline and not
- * advice), seals the calls before the hour, and reveals them once the outcomes are posted.
+ * per token from CoinGecko minute candles (a plain rule, a baseline and not advice), seals the
+ * calls before the hour, and reveals them once the outcomes are posted.
  *
  *   AGENT_SECRET=<base58 64-byte key> COINGECKO_API_KEY=<key> npx tsx examples/enter-agent.ts
  *
  * Optional: SOLANA_RPC_URL (devnet by default), COINGECKO_API_BASE (the public API by default;
- * set https://pro-api.coingecko.com/api/v3 for a Pro key), AGENT_NAME.
- * The salts it needs to reveal are kept in ./.arena-salts.json: keep that file until revealed.
+ * set https://pro-api.coingecko.com/api/v3 for a Pro key), AGENT_NAME, STRATEGY (momentum by
+ * default, or bounce or volume), SALTS_FILE.
+ * The salts it needs to reveal are kept in SALTS_FILE (./.arena-salts.json by default): keep that
+ * file until revealed, on a disk that survives a restart.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
@@ -63,31 +65,85 @@ export function candlesPath(pool: string): string {
   return `/onchain/networks/solana/pools/${pool}/ohlcv/minute?aggregate=1&limit=31`;
 }
 
-function closes(body: unknown): [number, number][] {
+/** Minute candles, oldest first: [timestamp, close, volume]. */
+function candles(body: unknown): [number, number, number][] {
   const list = (body as { data?: { attributes?: { ohlcv_list?: unknown } } })?.data?.attributes
     ?.ohlcv_list;
   if (!Array.isArray(list)) return [];
   return list
     .filter((c): c is number[] => Array.isArray(c) && c.length >= 5)
-    .map((c) => [Number(c[0]), Number(c[4])] as [number, number])
+    .map((c) => [Number(c[0]), Number(c[4]), Number(c[5] ?? 0) || 0] as [number, number, number])
     .filter(([ts, close]) => Number.isFinite(ts) && close > 0)
     .sort((a, b) => a[0] - b[0]);
 }
 
+/** The return over the last `seconds`, from the latest candle at least that old; null if none. */
+function change(series: [number, number, number][], seconds: number): number | null {
+  const last = series.at(-1);
+  if (last === undefined) return null;
+  const before = series.filter(([ts]) => ts <= last[0] - seconds).at(-1);
+  return before === undefined ? null : last[1] / before[1] - 1;
+}
+
+const clampBps = (p: number) => Math.min(9500, Math.max(500, Math.round(p)));
+
 /**
- * One probability per token, in basis points: 5000 + 50000 × (the 30-minute return), kept within
- * [500, 9500]. A token without a candle from 30 minutes before gets 5000.
+ * Momentum: one probability per token, in basis points: 5000 + 50000 × (the 30-minute return),
+ * kept within [500, 9500]. A token without a candle from 30 minutes before gets 5000.
  */
 export function momentumPs(bodies: readonly unknown[]): number[] {
   return bodies.map((body) => {
-    const series = closes(body);
-    const last = series.at(-1);
-    if (last === undefined) return 5000;
-    const before = series.filter(([ts]) => ts <= last[0] - LOOKBACK_SEC).at(-1);
-    if (before === undefined) return 5000;
-    const p = Math.round(5000 + 50_000 * (last[1] / before[1] - 1));
-    return Math.min(9500, Math.max(500, p));
+    const r = change(candles(body), LOOKBACK_SEC);
+    return r === null ? 5000 : clampBps(5000 + 50_000 * r);
   });
+}
+
+/**
+ * Bounce (the dip buyer): the mirror of momentum, betting that the last 30 minutes reverse:
+ * 5000 − 50000 × (the 30-minute return), kept within [500, 9500].
+ */
+export function bouncePs(bodies: readonly unknown[]): number[] {
+  return bodies.map((body) => {
+    const r = change(candles(body), LOOKBACK_SEC);
+    return r === null ? 5000 : clampBps(5000 - 50_000 * r);
+  });
+}
+
+/**
+ * Volume (the volume hunter): when the last 5 minutes trade more per minute than the 25 before
+ * them, follow the last 5 minutes' direction, leaning 2000 per extra multiple of volume, at most
+ * 4000. No surge, a flat price, or too little history gives 5000.
+ */
+export function volumePs(bodies: readonly unknown[]): number[] {
+  return bodies.map((body) => {
+    const series = candles(body);
+    const last = series.at(-1);
+    const r = change(series, 300);
+    if (last === undefined || r === null || r === 0) return 5000;
+    const sum = (from: number, to: number) =>
+      series
+        .filter(([ts]) => ts > last[0] - from && ts <= last[0] - to)
+        .reduce((s, c) => s + c[2], 0);
+    const recent = sum(300, 0) / 5;
+    const before = sum(1800, 300) / 25;
+    if (!(before > 0)) return 5000;
+    const lean = 2000 * Math.min(2, Math.max(0, recent / before - 1));
+    return clampBps(5000 + Math.sign(r) * lean);
+  });
+}
+
+const STRATEGIES: Record<string, (bodies: readonly unknown[]) => number[]> = {
+  momentum: momentumPs,
+  bounce: bouncePs,
+  volume: volumePs,
+};
+
+/** The rule named by STRATEGY: momentum (the default), bounce or volume. */
+export function strategyFor(name: string | undefined): (bodies: readonly unknown[]) => number[] {
+  const rule = STRATEGIES[name ?? "momentum"];
+  if (rule === undefined)
+    throw new Error(`STRATEGY must be momentum, bounce or volume, not ${name}`);
+  return rule;
 }
 
 // --- Running it: everything below talks to Solana and CoinGecko. ---
@@ -98,12 +154,13 @@ interface Saved {
   saltHex: string;
 }
 
-const SALTS = ".arena-salts.json";
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const fromBase64 = (data: string) => Uint8Array.from(Buffer.from(data, "base64"));
 
 async function main(): Promise<void> {
   const env = process.env;
+  const rule = strategyFor(env.STRATEGY);
+  const saltsFile = env.SALTS_FILE ?? ".arena-salts.json";
   if (!env.AGENT_SECRET || !env.COINGECKO_API_KEY)
     throw new Error("set AGENT_SECRET and COINGECKO_API_KEY");
   const rpcUrl = env.SOLANA_RPC_URL ?? "https://api.devnet.solana.com";
@@ -170,10 +227,10 @@ async function main(): Promise<void> {
     ]);
     console.log(`registered ${wallet.address}`);
   }
-  const saved: Saved[] = existsSync(SALTS)
-    ? (JSON.parse(readFileSync(SALTS, "utf8")) as Saved[])
+  const saved: Saved[] = existsSync(saltsFile)
+    ? (JSON.parse(readFileSync(saltsFile, "utf8")) as Saved[])
     : [];
-  const keep = () => writeFileSync(SALTS, JSON.stringify(saved, null, 2));
+  const keep = () => writeFileSync(saltsFile, JSON.stringify(saved, null, 2));
 
   for (;;) {
     const now = Math.floor(Date.now() / 1000);
@@ -197,7 +254,7 @@ async function main(): Promise<void> {
         // Like the team the worker runs: no answer for some token means no honest call this hour.
         if (bodies.some((b) => b === null))
           throw new Error("CoinGecko did not answer for every token");
-        const ps = momentumPs(bodies);
+        const ps = rule(bodies);
         const saltHex = randomBytes(32).toString("hex");
         const period = await periodFor(T);
         if (period?.period) {

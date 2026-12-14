@@ -3,7 +3,8 @@
  * outside team. A team is house by its wallet, never by its name, since anyone can register a
  * name starting with mb-. The six analysts' wallets are sha256("mb1:house-agent:v1:" + variant ‖
  * committer secret), registered on devnet on 7/12; the example agent and the two smoke-test
- * teams are run by our worker and our scripts.
+ * teams are run by our worker and our scripts. Dip Buyer and Volume Hunter (14/12) are ours too:
+ * they run the public examples/enter-agent.ts from fresh wallets, to test the path outsiders take.
  */
 export const HOUSE_WALLETS: ReadonlySet<string> = new Set([
   "AbK1gRyULBhHWGzHmgHfkBYLiSKo9dhN9dpnWpnWhq1W", // mb-flow+mem
@@ -15,4 +16,6 @@ export const HOUSE_WALLETS: ReadonlySet<string> = new Set([
   "31fcgaZmcZZ3eSY3Ad853X3HmpLy1ozdzRLsRw6VGnTV", // example-momentum (examples/enter-agent.ts)
   "GqUWh5GNs6BxJ4eGgf1Q53ZGqwKCem3SwRiHYH3exVR", // smoke-a (test team)
   "7vZhutYwCLdcWHK2RcJQfG8f73WaFNirH3AnpaEpVyWi", // smoke-b (test team)
+  "DJ6ADg52wCRvDjNHJjBBHP5YTdJ83ji6XjP4j7zEUCT5", // Dip Buyer (enter-agent.ts, STRATEGY=bounce)
+  "DAfEPaQAGYPu1JaqQm9xANH7ZZYDqVhvU19rnj73aWuZ", // Volume Hunter (enter-agent.ts, STRATEGY=volume)
 ]);
