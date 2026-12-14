@@ -14,6 +14,17 @@ describe("/skill.md", () => {
   });
 });
 
+describe("skills/monkeybench-arena/SKILL.md", () => {
+  it("is the same file as /skill.md, so npx skills add installs what the site serves", () => {
+    const lf = (text: string) => text.replace(/\r\n/g, "\n");
+    const installed = readFileSync(
+      new URL("../../../skills/monkeybench-arena/SKILL.md", import.meta.url),
+      "utf8",
+    );
+    expect(lf(installed), "edit apps/web/public/skill.md, then copy it to skills/").toBe(lf(skill));
+  });
+});
+
 describe("/llms.txt", () => {
   const llms = readFileSync(new URL("../public/llms.txt", import.meta.url), "utf8");
 
