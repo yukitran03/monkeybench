@@ -1,6 +1,9 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 export const config = defineConfig({
+  // The web app's own import alias, so its components can be rendered in tests.
+  resolve: { alias: { "@": fileURLToPath(new URL("./apps/web/src", import.meta.url)) } },
   test: {
     include: [
       "packages/*/test/**/*.test.ts",

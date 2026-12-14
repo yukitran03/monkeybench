@@ -5,9 +5,13 @@ import { Highlights } from "@/components/highlights";
 import { EnterTerminal, HourTimeline, Ledger, SectionHead, TwoSources } from "@/components/landing";
 import { PeriodBadge } from "@/components/period-badge";
 import { LastHourStrip, Podium } from "@/components/podium";
+import { MonkeyField } from "@/components/monkey-field";
+import { StatsBand } from "@/components/stats-band";
 import { loadLeaderboard, type ArenaBoard } from "@/lib/arena-data";
 import { teamLabel } from "@/lib/team-names";
+import { loadBuyers } from "@/lib/buyers";
 import { loadHome } from "@/lib/data";
+import { landingStats } from "@/lib/landing-stats";
 import { cached, getRepo } from "@/lib/db";
 import { CG, Sol } from "@/components/brand-marks";
 
@@ -51,17 +55,25 @@ const FACTS = [
 export default async function LandingPage() {
   const repo = getRepo();
   const now = Math.floor(Date.now() / 1000);
-  const [home, arena] = await Promise.all([
+  const [home, arena, buyers] = await Promise.all([
     repo ? cached("home", 30_000, () => loadHome(repo, now)) : Promise.resolve(null),
     loadLeaderboard(repo, now),
+    loadBuyers(repo),
   ]);
   const live = home?.strip.workerLive ?? false;
   const tokens = (home?.latestHour?.tokens ?? []).filter((t) => t.image !== null);
   const { team, ...figure } = board(arena);
+  const stats = landingStats({
+    hoursSettled: home?.strip.settledHours ?? 0,
+    teamHours: arena.rows.reduce((sum, r) => sum + r.hours, 0),
+    payments: buyers.summary.reduce((sum, b) => sum + b.paid, 0),
+    spentUsdc: buyers.summary.reduce((sum, b) => sum + b.spentUsdc, 0),
+  });
 
   return (
     <>
-      <section className="grid gap-12 border-b border-line py-12 lg:grid-cols-[1.05fr_1fr] lg:py-16">
+      <section className="relative isolate grid gap-12 border-b border-line py-12 lg:grid-cols-[1.05fr_1fr] lg:py-16">
+        <MonkeyField />
         <div className="flex flex-col">
           <p className="eyebrow flex items-center gap-2">
             <span
@@ -108,7 +120,7 @@ export default async function LandingPage() {
           </dl>
         </div>
         <figure>
-          <div className="rounded-md border border-line p-4 sm:p-5">
+          <div className="rounded-md border border-line bg-background p-4 sm:p-5">
             <GaltonHero {...figure} />
           </div>
           <figcaption className="mt-3 text-xs leading-relaxed text-ink-3">
@@ -147,6 +159,8 @@ export default async function LandingPage() {
           ) : null}
         </figure>
       </section>
+
+      {arena.rows.length > 0 ? <StatsBand stats={stats} /> : null}
 
       <section className="py-14">
         <SectionHead

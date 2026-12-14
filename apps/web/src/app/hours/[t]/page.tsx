@@ -9,6 +9,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Attribution } from "@/components/attribution";
 import { CallsTable } from "@/components/calls-table";
+import { Receipt } from "@/components/receipt";
 import { Countdown } from "@/components/countdown";
 import { Empty } from "@/components/empty";
 import { StatusChip } from "@/components/status-chip";
@@ -98,30 +99,42 @@ export default async function HourPage({ params }: { params: Promise<{ t: string
         })}
       </ol>
 
-      <div className="mt-6 grid gap-4 rounded-2xl border border-line p-4 sm:grid-cols-3">
-        <Field label="Batch hash (sha256 of the record)" value={batch.batchHash} />
-        <Field label="Calls Merkle root" value={batch.callsRoot} />
-        <Field label="CoinGecko inputs Merkle root" value={batch.snapshotRoot} />
-        <Field
-          label="Batch memo on Solana"
-          value={batch.memoSig}
-          href={batch.memoSig ? explorerTx(batch.memoSig) : undefined}
-        />
-        <Field
-          label="Settle memo on Solana"
-          value={batch.settleSig}
-          href={batch.settleSig ? explorerTx(batch.settleSig) : undefined}
-        />
-        {batch.memoSig ? (
-          <div className="flex items-end">
-            <Link
-              href={`/verify?t=${t}`}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2 text-xs font-semibold text-accent-foreground hover:bg-brand-dark"
-            >
-              <IconShieldCheck className="size-4" aria-hidden /> Verify this hour
-            </Link>
+      <div className="mt-6">
+        <Receipt
+          eyebrow={<>The hour&apos;s record · {utcDateHour(t)} UTC</>}
+          code={batch.batchHash ?? batch.callsRoot ?? `hour ${t}`}
+          stub={
+            batch.memoSig ? (
+              <>
+                <p>Sealed on Solana before the hour. Anyone can hash the record again.</p>
+                <Link
+                  href={`/verify?t=${t}`}
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2 text-xs font-semibold text-accent-foreground hover:bg-brand-dark"
+                >
+                  <IconShieldCheck className="size-4" aria-hidden /> Verify this hour
+                </Link>
+              </>
+            ) : (
+              <p>Not sealed on Solana yet.</p>
+            )
+          }
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Batch hash (sha256 of the record)" value={batch.batchHash} />
+            <Field label="Calls Merkle root" value={batch.callsRoot} />
+            <Field label="CoinGecko inputs Merkle root" value={batch.snapshotRoot} />
+            <Field
+              label="Batch memo on Solana"
+              value={batch.memoSig}
+              href={batch.memoSig ? explorerTx(batch.memoSig) : undefined}
+            />
+            <Field
+              label="Settle memo on Solana"
+              value={batch.settleSig}
+              href={batch.settleSig ? explorerTx(batch.settleSig) : undefined}
+            />
           </div>
-        ) : null}
+        </Receipt>
       </div>
 
       <h2 className="mt-10 mb-3 text-xl font-bold tracking-tight">Tokens</h2>
