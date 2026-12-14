@@ -4,10 +4,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MonkeysBeaten } from "@/components/agents-table";
 import { GaltonHero } from "@/components/galton-hero";
+import { Pager } from "@/components/pager";
 import { Receipt } from "@/components/receipt";
 import { VerdictBadge, verdictSentence } from "@/components/verdict-badge";
 import { loadAgent, walletParam } from "@/lib/arena-data";
 import { getRepo } from "@/lib/db";
+import { PAGE_SIZE, pageCount, pageParam, pageSlice } from "@/lib/pages";
 import { fmtBrier, shortHash, utcDateHour } from "@/lib/format";
 import { teamLabel } from "@/lib/team-names";
 import { CG } from "@/components/brand-marks";
@@ -16,7 +18,13 @@ export const dynamic = "force-dynamic";
 
 const explorer = (a: string) => `https://explorer.solana.com/address/${a}?cluster=devnet`;
 
-export default async function AgentPage({ params }: { params: Promise<{ wallet: string }> }) {
+export default async function AgentPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ wallet: string }>;
+  searchParams: Promise<{ page?: string | string[] }>;
+}) {
   const wallet = walletParam((await params).wallet);
   if (wallet === null) notFound();
   const { period, card, error } = await loadAgent(getRepo(), wallet, Math.floor(Date.now() / 1000));
@@ -30,6 +38,10 @@ export default async function AgentPage({ params }: { params: Promise<{ wallet: 
   if (card === null || period === null) notFound();
   const { row, hours } = card;
   const label = teamLabel(row.name, row.house);
+  // The hour table pages like the other long lists: newest hours first, 15 a page.
+  const pages = pageCount(hours.length);
+  const page = pageParam((await searchParams).page, pages);
+  const shown = pageSlice(hours, page);
   const scorecard = await scorecardPda(address(period.address), await entrantPda(address(wallet)));
   const stats = [
     { label: "Monkeys beaten", value: <MonkeysBeaten row={row} /> },
@@ -140,7 +152,9 @@ export default async function AgentPage({ params }: { params: Promise<{ wallet: 
         </figure>
       ) : null}
 
-      <h2 className="mt-12 text-2xl text-ink">Hour by hour</h2>
+      <h2 id="hours" className="mt-12 scroll-mt-24 text-2xl text-ink">
+        Hour by hour
+      </h2>
       <p className="mt-2 max-w-2xl text-sm text-ink-2">
         For every revealed hour we recompute the program&apos;s score ourselves, from the posted
         <CG /> prices and the 1,000-monkey seed, with code written apart from the program. A
@@ -149,61 +163,74 @@ export default async function AgentPage({ params }: { params: Promise<{ wallet: 
       {hours.length === 0 ? (
         <p className="mt-6 text-sm text-ink-3">No hour revealed in this period yet.</p>
       ) : (
-        <div className="mt-6 overflow-x-auto">
-          <table className="w-full min-w-[44rem] border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-line text-left">
-                {["Hour (UTC)", "Calls (bp)", "Scored", "Brier", "Monkeys worse", "Recheck"].map(
-                  (h, i) => (
-                    <th
-                      key={h}
-                      scope="col"
-                      className={`eyebrow py-2.5 font-medium ${i >= 2 ? "text-right" : ""}`}
-                    >
-                      {h}
-                    </th>
-                  ),
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {hours.map((h) => (
-                <tr key={h.t} className="border-b border-line last:border-0">
-                  <td className="py-2.5">
-                    <Link href={`/hours/${h.t}`} className="font-mono text-ink hover:text-brand">
-                      {utcDateHour(h.t)}
-                    </Link>
-                  </td>
-                  <td className="py-2.5 font-mono text-xs text-ink-2">
-                    {h.forfeited ? (
-                      <span className="text-down">never revealed</span>
-                    ) : (
-                      h.ps.join(" ")
-                    )}
-                  </td>
-                  <td className="py-2.5 text-right font-mono tabular-nums">{h.scored}</td>
-                  <td className="py-2.5 text-right font-mono tabular-nums">
-                    {h.forfeited || h.scored === 0
-                      ? "—"
-                      : fmtBrier(h.brierHour / h.scored / 100_000_000)}
-                  </td>
-                  <td className="py-2.5 text-right font-mono tabular-nums">
-                    {h.forfeited ? "—" : `${h.monkeysWorseHour} / 1,000`}
-                  </td>
-                  <td className="py-2.5 text-right font-mono">
-                    {h.recheck === "ok" ? (
-                      <span className="text-brand">matches</span>
-                    ) : h.recheck === "mismatch" ? (
-                      <span className="font-semibold text-down">mismatch</span>
-                    ) : (
-                      <span className="text-ink-3">—</span>
-                    )}
-                  </td>
+        <>
+          <div className="mt-6 overflow-x-auto">
+            <table className="w-full min-w-[44rem] border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-line text-left">
+                  {["Hour (UTC)", "Calls (bp)", "Scored", "Brier", "Monkeys worse", "Recheck"].map(
+                    (h, i) => (
+                      <th
+                        key={h}
+                        scope="col"
+                        className={`eyebrow py-2.5 font-medium ${i >= 2 ? "text-right" : ""}`}
+                      >
+                        {h}
+                      </th>
+                    ),
+                  )}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {shown.map((h) => (
+                  <tr key={h.t} className="border-b border-line last:border-0">
+                    <td className="py-2.5">
+                      <Link href={`/hours/${h.t}`} className="font-mono text-ink hover:text-brand">
+                        {utcDateHour(h.t)}
+                      </Link>
+                    </td>
+                    <td className="py-2.5 font-mono text-xs text-ink-2">
+                      {h.forfeited ? (
+                        <span className="text-down">never revealed</span>
+                      ) : (
+                        h.ps.join(" ")
+                      )}
+                    </td>
+                    <td className="py-2.5 text-right font-mono tabular-nums">{h.scored}</td>
+                    <td className="py-2.5 text-right font-mono tabular-nums">
+                      {h.forfeited || h.scored === 0
+                        ? "—"
+                        : fmtBrier(h.brierHour / h.scored / 100_000_000)}
+                    </td>
+                    <td className="py-2.5 text-right font-mono tabular-nums">
+                      {h.forfeited ? "—" : `${h.monkeysWorseHour} / 1,000`}
+                    </td>
+                    <td className="py-2.5 text-right font-mono">
+                      {h.recheck === "ok" ? (
+                        <span className="text-brand">matches</span>
+                      ) : h.recheck === "mismatch" ? (
+                        <span className="font-semibold text-down">mismatch</span>
+                      ) : (
+                        <span className="text-ink-3">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-6">
+            <Pager
+              page={page}
+              pages={pages}
+              total={hours.length}
+              size={PAGE_SIZE}
+              href={(p) => `/agents/${wallet}${p === 1 ? "" : `?page=${p}`}#hours`}
+              label="Hour pages"
+              noun="hours"
+            />
+          </div>
+        </>
       )}
     </div>
   );
