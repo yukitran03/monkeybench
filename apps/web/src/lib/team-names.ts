@@ -1,3 +1,4 @@
+import { analystLabel } from "./format";
 import { HOUSE_WALLETS } from "./house";
 
 /**
@@ -14,12 +15,6 @@ export interface TeamLabel {
   full: string;
 }
 
-const ANALYSTS: Record<string, string> = {
-  flow: "Money Flow",
-  safety: "Safety Check",
-  momentum: "Trend Reader",
-};
-
 const SCRIPTS: Record<string, { title: string; tag: string }> = {
   "example-momentum": { title: "Example Bot", tag: "script · follows the trend" },
   "Dip Buyer": { title: "Dip Buyer", tag: "script · buys the dip" },
@@ -34,7 +29,7 @@ export function teamLabel(name: string, house: boolean): TeamLabel {
     const analyst = /^(?:mb-)?(flow|safety|momentum)([+-])mem$/.exec(name);
     if (analyst) {
       const [, kind = "", sign] = analyst;
-      const title = ANALYSTS[kind] ?? kind;
+      const title = analystLabel(kind);
       const memory = sign === "+" ? "memory" : "no memory";
       return { title, tag: `AI · ${memory}`, full: `${title} (${memory})` };
     }

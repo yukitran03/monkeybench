@@ -72,9 +72,9 @@ export function explorerTx(sig: string): string {
 }
 
 const ANALYST_LABEL: Record<string, string> = {
-  flow: "Flow",
-  safety: "Safety",
-  momentum: "Momentum",
+  flow: "Money Flow",
+  safety: "Safety Check",
+  momentum: "Trend Reader",
 };
 
 export function analystLabel(analyst: string): string {

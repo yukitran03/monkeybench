@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { analystLabel } from "../src/lib/format";
 import { teamLabel } from "../src/lib/team-names";
 
 describe("teamLabel", () => {
@@ -34,5 +35,15 @@ describe("teamLabel", () => {
       tag: null,
       full: "mb-flow+mem",
     });
+  });
+});
+
+describe("analystLabel", () => {
+  it("uses the same plain names on the research pages as on the board", () => {
+    expect(["flow", "safety", "momentum"].map(analystLabel)).toEqual([
+      "Money Flow",
+      "Safety Check",
+      "Trend Reader",
+    ]);
   });
 });
