@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Podium } from "../src/components/podium";
 import { Receipt } from "../src/components/receipt";
+import { PnlNotProof } from "../src/components/pnl-not-proof";
 import { StatsBand } from "../src/components/stats-band";
 import type { AgentRow } from "../src/lib/arena";
 import { barcodeBars } from "../src/lib/barcode";
@@ -73,5 +74,35 @@ describe("StatsBand", () => {
       expect(html).toContain(`aria-label="${s.value}"`);
       expect(html).toContain(s.label.replace("$", "$"));
     }
+  });
+});
+
+describe("PnlNotProof", () => {
+  it("renders nothing without data", () => {
+    expect(renderToStaticMarkup(h(PnlNotProof, { panel: null }))).toBe("");
+  });
+
+  it("shows each wallet's PnL with when it was read and CoinGecko's attribution", () => {
+    const html = renderToStaticMarkup(
+      h(PnlNotProof, {
+        panel: {
+          asOf: 1_797_256_800,
+          rows: [
+            {
+              wallet: "FakeWa11et1111111111111111111111111111111111",
+              pool: "p",
+              realizedUsd: 20167.11,
+              unrealizedUsd: -202.3,
+              tokens: 276,
+            },
+          ],
+        },
+      }),
+    );
+    expect(html).toContain("PnL is not proof");
+    expect(html).toContain("+$20,167");
+    expect(html).toContain("−$202");
+    expect(html).toContain("as of 2026-12-14 14:00 UTC");
+    expect(html).toContain("https://www.coingecko.com/en/api");
   });
 });
