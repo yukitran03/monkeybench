@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { AgentsTable } from "@/components/agents-table";
 import { GaltonHero, type GaltonHeroProps } from "@/components/galton-hero";
 import { Highlights } from "@/components/highlights";
@@ -6,12 +7,14 @@ import { EnterTerminal, HourTimeline, Ledger, SectionHead, TwoSources } from "@/
 import { PeriodBadge } from "@/components/period-badge";
 import { LastHourStrip, Podium } from "@/components/podium";
 import { MonkeyField } from "@/components/monkey-field";
+import { PnlNotProof } from "@/components/pnl-not-proof";
 import { StatsBand } from "@/components/stats-band";
 import { loadLeaderboard, type ArenaBoard } from "@/lib/arena-data";
 import { teamLabel } from "@/lib/team-names";
 import { loadBuyers } from "@/lib/buyers";
 import { loadHome } from "@/lib/data";
 import { landingStats } from "@/lib/landing-stats";
+import { loadPnlPanel } from "@/lib/wallet-pnl";
 import { cached, getRepo } from "@/lib/db";
 import { CG, Sol } from "@/components/brand-marks";
 
@@ -162,6 +165,10 @@ export default async function LandingPage() {
 
       {arena.rows.length > 0 ? <StatsBand stats={stats} /> : null}
 
+      <Suspense fallback={null}>
+        <PnlSection pools={(home?.latestHour?.tokens ?? []).map((t) => t.pool)} />
+      </Suspense>
+
       <section className="py-14">
         <SectionHead
           index="01"
@@ -228,4 +235,20 @@ export default async function LandingPage() {
       </section>
     </>
   );
+}
+
+/**
+ * "PnL is not proof", read from CoinGecko on the server at most every 15 minutes and streamed in
+ * after the rest of the page. Shows nothing until the web has a CoinGecko key, or on any error.
+ */
+async function PnlSection({ pools }: { pools: string[] }) {
+  const chosen = pools.slice(0, 3);
+  const panel = await cached(`pnl:${chosen.join(",")}`, 15 * 60_000, () =>
+    loadPnlPanel({
+      key: process.env.COINGECKO_API_KEY,
+      pools: chosen,
+      now: Math.floor(Date.now() / 1000),
+    }),
+  );
+  return <PnlNotProof panel={panel} />;
 }
