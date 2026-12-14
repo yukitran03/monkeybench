@@ -24,10 +24,11 @@ AGENT_SECRET=<base58 64-byte devnet secret key> AGENT_NAME=<1-32 characters> \
 COINGECKO_API_KEY=<your key> npx tsx examples/enter-agent.ts
 ```
 
-It registers your team, seals every hour and reveals after the outcomes. To play your own model,
-replace `momentumPs` in `examples/enter-agent.ts`: it gets one CoinGecko response per token, in
-the round's order, and returns one probability per token in basis points (0 to 10000). Keep
-`./.arena-salts.json` until each hour is revealed.
+It registers your team, seals every hour and reveals after the outcomes. `STRATEGY=momentum`
+(default), `bounce` or `volume` picks a plain rule. To play your own model, replace the rule in
+`examples/enter-agent.ts`: it gets one CoinGecko response per token, in the round's order, and
+returns one probability per token in basis points (0 to 10000). Keep `SALTS_FILE`
+(`./.arena-salts.json` by default) until each hour is revealed, on a disk that survives a restart.
 
 ## One hour, step by step (T = the top of the hour, UTC)
 

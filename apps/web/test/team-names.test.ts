@@ -29,7 +29,11 @@ describe("teamLabel", () => {
   });
 
   it("shows any other team, or a house name on an outside wallet, exactly as registered", () => {
-    expect(teamLabel("my-agent", false)).toEqual({ title: "my-agent", tag: null, full: "my-agent" });
+    expect(teamLabel("my-agent", false)).toEqual({
+      title: "my-agent",
+      tag: null,
+      full: "my-agent",
+    });
     expect(teamLabel("mb-flow+mem", false)).toEqual({
       title: "mb-flow+mem",
       tag: null,

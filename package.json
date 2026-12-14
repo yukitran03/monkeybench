@@ -16,7 +16,8 @@
     "typecheck": "tsc -p tsconfig.json && npm run typecheck -w @monkeybench/web",
     "lint": "eslint .",
     "format": "prettier --check .",
-    "verify": "node scripts/verify.mjs"
+    "verify": "node scripts/verify.mjs",
+    "check-env": "node scripts/check-env.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
