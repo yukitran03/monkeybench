@@ -17,6 +17,7 @@ const RPC = arg("--rpc", process.env.SOLANA_RPC_URL ?? "https://api.devnet.solan
 const PROGRAM = "3SBvwXxrG5HFr8rP5MavKcEjxtsMLXZJTiSvybmwV4La";
 const USDC = "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU";
 const DISC = {
+  period: [238, 24, 19, 43, 114, 210, 252, 212],
   round: [87, 127, 165, 51, 73, 78, 116, 174],
   outcomes: [121, 149, 210, 40, 236, 181, 183, 46],
   entry: [63, 18, 152, 113, 215, 246, 221, 250],
@@ -84,6 +85,14 @@ function base58(buf) {
 }
 
 // Account layouts (with the 8-byte discriminator), as in programs/monkeybench/src/state.rs.
+function readPeriod(d) {
+  return {
+    startT: Number(d.readBigInt64LE(72)),
+    official: d[80] === 1,
+    openedSlot: d.readBigUInt64LE(89),
+  };
+}
+
 function readRound(d) {
   const n = d[16];
   return {
@@ -191,12 +200,33 @@ function scoreHour(e, o) {
 async function main() {
   console.log(`Monkeybench claims, checked against ${RPC} and ${SITE}\n`);
 
-  // 1. The program.
+  // 1. The program: frozen, and not redeployed since the official period opened.
   const prog = await rpc("getAccountInfo", [PROGRAM, { encoding: "base64" }]);
   check(
     prog?.value?.executable === true &&
       prog.value.owner === "BPFLoaderUpgradeab1e11111111111111111111111",
-    `program ${short(PROGRAM)} is an executable upgradeable program on devnet`,
+    `program ${short(PROGRAM)} is an executable program on devnet`,
+  );
+  // The loader's Program account holds the address of its ProgramData: `u32 2`, then the key.
+  const programData = base58(Buffer.from(prog.value.data[0], "base64").subarray(4, 36));
+  // ProgramData starts `u32 3`, the slot of the last deploy, then an optional upgrade authority.
+  const header = await rpc("getAccountInfo", [
+    programData,
+    { encoding: "base64", dataSlice: { offset: 0, length: 45 } },
+  ]);
+  const pd = Buffer.from(header.value.data[0], "base64");
+  const deploySlot = pd.readBigUInt64LE(4);
+  check(
+    pd[12] === 0,
+    `program ${short(PROGRAM)} is frozen: it has no upgrade authority, so no one can change it`,
+  );
+  const [period] = (await accounts(98, DISC.period))
+    .map((a) => readPeriod(a.data))
+    .filter((p) => p.official)
+    .sort((a, b) => b.startT - a.startT);
+  check(
+    period !== undefined && deploySlot < period.openedSlot,
+    `its code was last deployed at slot ${deploySlot}, before the official period opened at slot ${period?.openedSlot}`,
   );
 
   // 2. The latest settled hour: the program's own up/down, re-derived from its posted prices.

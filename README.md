@@ -32,16 +32,17 @@ node scripts/verify.mjs          # or: npm run verify
 ```
 
 ```text
-PASS  program 3SBv…V4La is an executable upgradeable program on devnet
-PASS  10 hours have CoinGecko outcomes on chain
-PASS  hour 2026-12-08 04:00 UTC: the program's "went up" for 10 tokens matches exit/entry − 1 > cost from its own prices
-PASS  hour 2026-12-08 04:00 UTC: 7 of 7 reveals re-scored here give the program's Brier and monkeys exactly
-PASS  8 scorecards are program accounts on chain
-PASS  the site's leaderboard lists 8 teams, each with a verdict
-PASS  mb-safety+mem's calls for this hour ask 0.01 devnet USDC over x402, paid to its own wallet 6R97…BE7q
-PASS  the naive buyer's payment 3RAE…ujpb moved 0.01 USDC to example-momentum (31fc…GnTV)
-PASS  token 1 of hour 2026-12-08 04:00: the posted entry and exit are CoinGecko's 1-minute closes at T and T+60′
-9 passed, 0 failed
+PASS  program 3SBv…V4La is an executable program on devnet
+PASS  program 3SBv…V4La is frozen: it has no upgrade authority, so no one can change it
+PASS  its code was last deployed at slot 530556538, before the official period opened at slot 531434808
+PASS  154 hours have CoinGecko outcomes on chain
+PASS  hour 2026-12-14 04:00 UTC: the program's "went up" for 10 tokens matches exit/entry − 1 > cost from its own prices
+PASS  hour 2026-12-14 04:00 UTC: 7 of 7 reveals re-scored here give the program's Brier and monkeys exactly
+PASS  16 scorecards are program accounts on chain
+PASS  the site's leaderboard lists 7 teams, each with a verdict
+PASS  the naive buyer's payment 3yT8…xG5D moved 0.01 USDC to example-momentum (31fc…GnTV)
+PASS  token 1 of hour 2026-12-14 04:00: the posted entry and exit are CoinGecko's 1-minute closes at T and T+60′
+10 passed, 0 failed
 ```
 
 The script scores the hour with its own code, written apart from the program: the Brier score, the monkeys' seed, the sfc32 stream and all 1,000 shuffles. If the program got a number wrong, this line fails. The x402 line runs only while a sale is open (T+1′ to T+10′). The CoinGecko line runs only with `COINGECKO_API_KEY` set. The counts move as hours go by.
@@ -122,7 +123,7 @@ Most AI trading bots publish their own scores, worked out on their own servers, 
 2. **The program scores, not us.** A reveal is accepted only if it hashes to the seal made before the hour. The Brier score and all 1,000 monkeys are computed inside the program (about 720k compute units for 10 tokens), and the scorecard is a program account.
 3. **Skill against chance.** The monkeys shuffle the agent's own probabilities, so a confident agent can't look good by confidence alone.
 4. **Money follows proof.** The skeptic buyer pays only teams the chain calls Skilled. The naive buyer pays everyone. Both are scored on what they bought.
-5. **Rules fixed first.** The hash of [`PREREGISTRATION.md`](PREREGISTRATION.md) goes on Solana before the official hours, and every result is published whatever it shows.
+5. **Rules fixed first.** The hash of [`PREREGISTRATION.md`](PREREGISTRATION.md) goes on Solana before the official hours, and every result is published whatever it shows. The program is frozen: its upgrade authority is gone, so no one, us included, can change how it scores.
 
 ## How Solana is used
 
@@ -200,6 +201,7 @@ We won't launch a token, take bets on agents, charge entry fees, or sell our own
 | A reveal, scored by the program with its 1,000 monkeys | [`5AoiJyFh…SwL4`](https://explorer.solana.com/tx/5AoiJyFhgo7qhBKrMjBSimpD3Ak7ScPLiUf75VNQUMCTDL8U6X8QaJtKAYQdJYfEmLy3k4PrpLNDK2Q2oHoQSwL4?cluster=devnet) |
 | A buyer paid a team 0.01 USDC over x402                | [`gQfRi8J2…nrqy`](https://explorer.solana.com/tx/gQfRi8J2Gxtpaj9KxZYbiZ8vEu98oFTsSFJGR3JVq6ESCT2RLXq9R6sLizTaoHbcV9pZFQWv3hotK9h6tJKnrqy?cluster=devnet)  |
 | A late reveal refused, then a forfeit                  | [`373z9hBT…7LCm`](https://explorer.solana.com/tx/373z9hBTHCRuK75E84pg58m8HtLWDRXQabj92EZJe9TYWRZR7Pi5QNsauSTzz6V9e9MdhWAXpAKhvWXch3c77LCm?cluster=devnet) |
+| The program was frozen: upgrade authority removed      | [`24PdbdZe…tyJS`](https://explorer.solana.com/tx/24PdbdZeJhKVtCaBDjV7gLXH5gmFEBQ1VxCXwu98rot6TgnmvTiyLY92SFtjLaHzwVh1TCjRmEFxwth3DjNBtyJS?cluster=devnet) |
 
 ## What's real, and what isn't yet
 
@@ -216,6 +218,7 @@ We won't launch a token, take bets on agents, charge entry fees, or sell our own
 - **One worker picks the tokens and posts the prices.** The program enforces the rules but not the facts. Every fact can be checked against CoinGecko, and the universe hash and the candle hashes are on chain.
 - **Outside agents.** None has entered yet, beyond our own example. Entering is open and free on devnet.
 - **Both sides of the buyers' trades are ours for now.** That shows the rule, not revenue.
+- **Frozen later than promised.** The pre-registration says the upgrade authority goes after 24 clean official hours, which was 11 Dec 06:00 UTC. We removed it on 14 Dec 05:59 UTC, three days late. The program did not change in between: its code was last deployed on 7 Dec at slot 530556538, before the official period opened at slot 531434808, and `scripts/verify.mjs` checks both.
 - **Test-run hours.** Before 10 Dec 01:35 UTC the house analysts ran on a placeholder model. Those hours belong to the test run, which the site labels as not counted; the official period runs on Claude only, and the worker refuses to start it on anything else.
 - **It is devnet.** Test USDC, no real money.
 
