@@ -159,7 +159,7 @@ async function currentBoard(repo: Repo, M: number) {
   const rows = await scoreRows(repo, period.id);
   return {
     period,
-    board: rows.length > 0 ? computeScoreboard(rows, M) : null,
+    board: rows.length > 0 && M > 0 ? computeScoreboard(rows, M) : null,
     series: hourlySeries(rows),
   };
 }
@@ -205,7 +205,10 @@ const LEDGER_HOURS = 6;
 
 const WORKER_LIVE_SEC = 10 * 60;
 
-/** Everything the scoreboard page shows, read from the database. */
+/**
+ * Everything the scoreboard page shows, read from the database. M = 0 skips the 1,000-monkey board,
+ * the costly part, for a page that shows none of it (the landing page).
+ */
 export async function loadHome(repo: Repo, nowSec: number, M = 1000): Promise<HomeView> {
   const { period, board, series } = await currentBoard(repo, M);
   const recent = await repo.recentBatches(500);

@@ -12,7 +12,7 @@ import { StatsBand } from "@/components/stats-band";
 import { loadLeaderboard, type ArenaBoard } from "@/lib/arena-data";
 import { teamLabel } from "@/lib/team-names";
 import { loadBuyers } from "@/lib/buyers";
-import { loadHome } from "@/lib/data";
+import { landingHome } from "@/lib/warm-pages";
 import { landingStats } from "@/lib/landing-stats";
 import { loadPnlPanel } from "@/lib/wallet-pnl";
 import { cached, getRepo } from "@/lib/db";
@@ -58,11 +58,13 @@ const FACTS = [
 export default async function LandingPage() {
   const repo = getRepo();
   const now = Math.floor(Date.now() / 1000);
-  const [home, arena, buyers] = await Promise.all([
-    repo ? cached("home", 30_000, () => loadHome(repo, now)) : Promise.resolve(null),
+  const [lite, arena, buyers] = await Promise.all([
+    repo ? landingHome(repo, now) : Promise.resolve(null),
     loadLeaderboard(repo, now),
     loadBuyers(repo),
   ]);
+  // Without the chain's board the page falls back to the database scoreboard, which needs the board.
+  const home = repo && arena.rows.length === 0 ? await landingHome(repo, now, true) : lite;
   const live = home?.strip.workerLive ?? false;
   const tokens = (home?.latestHour?.tokens ?? []).filter((t) => t.image !== null);
   const { team, ...figure } = board(arena);

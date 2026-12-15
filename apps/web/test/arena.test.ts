@@ -9,8 +9,10 @@ import {
 } from "@monkeybench/chain";
 import type { Address } from "@solana/kit";
 import { describe, expect, it } from "vitest";
+import { createCache } from "../src/lib/cache";
 import {
   agentCard,
+  cachedReader,
   lastHour,
   leaderboard,
   pileOf,
@@ -235,6 +237,65 @@ describe("reads", () => {
     expect(rounds).toBe(1);
     await agentCard(counting, "WalletA", PERIOD, T + 2 * 3600);
     expect(outcomeCalls).toBe(1);
+  });
+});
+
+describe("cachedReader", () => {
+  it("reads each kind of account once for every page that needs it, within the ttl", async () => {
+    const calls: string[] = [];
+    const counting = reader({
+      entrants: async () => (calls.push("entrants"), reader().entrants()),
+      periodEntries: async (p) => (calls.push(`periodEntries:${p}`), reader().periodEntries(p)),
+      scorecards: async (p) => (calls.push(`scorecards:${p}`), reader().scorecards(p)),
+      roundTimes: async () => (calls.push("roundTimes"), reader().roundTimes()),
+      entries: async (e) => (calls.push(`entries:${e}`), reader().entries(e)),
+    });
+    let now = 0;
+    const { cached } = createCache({ max: 50, now: () => now });
+    const shared = cachedReader(counting, 60_000, cached);
+    await leaderboard(shared, PERIOD, T + 4 * 3600 + 3900);
+    await lastHour(shared, PERIOD);
+    await agentCard(shared, "WalletA", PERIOD, T + 2 * 3600);
+    await agentCard(shared, "WalletB", PERIOD, T + 2 * 3600);
+    await shared.periodEntries(PERIOD);
+    await shared.entrants();
+    expect(calls.sort()).toEqual([
+      "entrants",
+      "entries:EntA",
+      "entries:EntB",
+      `periodEntries:${PERIOD}`,
+      "roundTimes",
+      `scorecards:${PERIOD}`,
+    ]);
+    now = 61_000;
+    await shared.entrants();
+    expect(calls.filter((c) => c === "entrants")).toHaveLength(2);
+  });
+
+  it("reads a team's hours fresh once expired, so its page never pairs a new scorecard with old hours", async () => {
+    let now = 0;
+    let version = 1;
+    const base = reader({
+      entries: async () => [{ ...entry, scored: version }],
+      entrants: async () => [{ address: "EntA", authority: "WalletA", name: `v${version}` }],
+    });
+    const { cached } = createCache({ max: 50, now: () => now, staleMs: 600_000 });
+    const shared = cachedReader(base, 60_000, cached);
+    await shared.entries("EntA");
+    await shared.entrants();
+    version = 2;
+    now = 61_000;
+    expect((await shared.entries("EntA"))[0]?.scored).toBe(2);
+    // Other reads still answer at once from the last value while they reload.
+    expect((await shared.entrants())[0]?.name).toBe("v1");
+  });
+
+  it("passes the house wallets and the outcomes reads straight through", async () => {
+    const base = reader();
+    const { cached } = createCache({ max: 50 });
+    const shared = cachedReader(base, 60_000, cached);
+    expect(shared.house).toBe(base.house);
+    expect((await shared.outcomesMany([T])).get(T)).toBe(outcomes);
   });
 });
 

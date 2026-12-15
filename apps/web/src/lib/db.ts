@@ -11,5 +11,15 @@ export function getRepo(): Repo | null {
   return repo;
 }
 
-/** Reuses a loader's result for `ttlMs`, so a busy page doesn't rescore 1,000 monkeys per request. */
-export const { cached } = createCache({ max: 500 });
+/**
+ * Reuses a loader's result for `ttlMs`, so a busy page doesn't rescore 1,000 monkeys per request.
+ * For 15 minutes past that a reader gets the last value at once while a new one loads, and for a
+ * day it is what the page shows if the chain or the database can't be read. Kept on globalThis so
+ * the pages and the background warm-up (instrumentation.ts) share one cache even if the bundler
+ * gives them separate copies of this module.
+ */
+const shared = globalThis as typeof globalThis & {
+  __mbCache?: ReturnType<typeof createCache>;
+};
+shared.__mbCache ??= createCache({ max: 500, staleMs: 15 * 60_000, keepMs: 24 * 3600_000 });
+export const { cached } = shared.__mbCache;

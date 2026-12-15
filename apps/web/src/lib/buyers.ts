@@ -1,8 +1,6 @@
 import type { EntryAccount } from "@monkeybench/chain";
 import type { BuyerDecision, Repo } from "@monkeybench/db";
-import { arenaPeriod, RPC_URL } from "./arena-data";
-import { arenaReader } from "./arena";
-import { cached } from "./db";
+import { arenaPeriod, arenaReads } from "./arena-data";
 
 export const BUYERS = ["skeptic", "naive"] as const;
 const UNIT = 100_000_000;
@@ -136,10 +134,10 @@ export async function loadBuyers(repo: Repo | null): Promise<BuyersView> {
   // Empty until the worker has migrated the table, rather than an error page.
   const decisions = await repo.buyerDecisionsSince(period.startT).catch(() => []);
   try {
-    const reader = arenaReader(RPC_URL);
-    const [entries, teams] = await cached(`buyers:${period.address}`, 60_000, () =>
-      Promise.all([reader.periodEntries(period.address), reader.entrants()]),
-    );
+    const [entries, teams] = await Promise.all([
+      arenaReads.periodEntries(period.address),
+      arenaReads.entrants(),
+    ]);
     return { summary: buyerSummary(decisions, entries, teams), decisions, error: null };
   } catch (error) {
     return {

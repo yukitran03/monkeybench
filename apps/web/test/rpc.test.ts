@@ -14,4 +14,17 @@ describe("rpc", () => {
     await expect(rpc<number>("http://rpc.test", "getSlot", [], { waitMs: 0 })).resolves.toBe(42);
     expect(calls).toBe(3);
   });
+
+  it("gives up on an RPC that never answers instead of waiting forever", async () => {
+    vi.stubGlobal(
+      "fetch",
+      (_url: string, init: RequestInit) =>
+        new Promise((_, reject) =>
+          init.signal?.addEventListener("abort", () => reject(new Error("timed out"))),
+        ),
+    );
+    await expect(
+      rpc<number>("http://rpc.test", "getSlot", [], { waitMs: 0, timeoutMs: 20 }),
+    ).rejects.toThrow();
+  });
 });
