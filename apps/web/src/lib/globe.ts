@@ -108,8 +108,6 @@ export interface RingArcs {
   front: [number, number] | null;
   /** The rest of the ring, starting where `front` ends. */
   back: [number, number] | null;
-  /** The point nearest the viewer, where the agent's bead sits, if any of the ring faces them. */
-  bead: number | null;
 }
 
 /**
@@ -123,14 +121,13 @@ export function ringArcs(y: number, yaw: number, pitch: number): RingArcs | null
   const nearest = yaw + Math.PI / 2;
   const k = (y * Math.sin(pitch)) / (rr * Math.cos(pitch));
   const whole: [number, number] = [nearest - Math.PI, nearest + Math.PI];
-  if (k >= 1) return { y, rr, front: null, back: whole, bead: null };
-  if (k <= -1) return { y, rr, front: whole, back: null, bead: nearest };
+  if (k >= 1) return { y, rr, front: null, back: whole };
+  if (k <= -1) return { y, rr, front: whole, back: null };
   const t = Math.asin(k);
   return {
     y,
     rr,
     front: [yaw + t, yaw + Math.PI - t],
     back: [yaw + Math.PI - t, yaw + 2 * Math.PI + t],
-    bead: nearest,
   };
 }

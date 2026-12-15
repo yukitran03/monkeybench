@@ -45,9 +45,9 @@ const easeOut = (k: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
 
 /**
  * A team's 1,000 monkeys as dots on a slowly turning globe. The monkeys that beat the team sit on
- * the top cap (brown), the ones it beat below (green), and the ring between them, with its bead
- * facing the viewer, is the team. Drag to turn it. Canvas 2D, no WebGL: it pauses off screen and
- * in a hidden tab, and with reduced motion it neither spins nor animates.
+ * the top cap (brown), the ones it beat below (green), and the glowing ring between them is the
+ * team. Drag to turn it. Canvas 2D, no WebGL: it pauses off screen and in a hidden tab, and with
+ * reduced motion it neither spins nor animates.
  */
 export function MonkeyGlobe({
   counts,
@@ -153,62 +153,51 @@ export function MonkeyGlobe({
       const toneOf = (i: number): Tone | "none" => (c === null ? "none" : toneAt(i, c));
       const dot = R * 0.036;
 
-      // The team's ring: a faint hairline behind the globe, then in front a line that swells
-      // towards the viewer, cut cleanly through the dots, with a bead where the agent sits.
+      // The team's ring: a faint hairline behind the globe, and in front a neon tube in the ink
+      // colour (white on dark, black on light), on a clear channel through the dots.
       const ring = c === null ? null : ringArcs(lineY(c), yaw, pitch);
-      const at = (a: number) => turned(ring!.rr * Math.cos(a), ring!.y, ring!.rr * Math.sin(a));
-      const drawBack = () => {
-        if (ring === null || ring.back === null) return;
-        const [a0, a1] = ring.back;
-        ctx.strokeStyle = palette.line;
-        ctx.globalAlpha = 0.3;
-        ctx.lineWidth = Math.max(0.75, R * 0.006);
+      const trace = ([a0, a1]: [number, number]) => {
         ctx.beginPath();
         for (let s = 0; s <= RING_STEPS; s++) {
-          const [sx, sy] = at(a0 + ((a1 - a0) * s) / RING_STEPS);
+          const a = a0 + ((a1 - a0) * s) / RING_STEPS;
+          const [sx, sy] = turned(ring!.rr * Math.cos(a), ring!.y, ring!.rr * Math.sin(a));
           if (s === 0) ctx.moveTo(sx, sy);
           else ctx.lineTo(sx, sy);
         }
+      };
+      const drawBack = () => {
+        if (ring === null || ring.back === null) return;
+        trace(ring.back);
+        ctx.strokeStyle = palette.line;
+        ctx.globalAlpha = 0.3;
+        ctx.lineWidth = Math.max(0.75, R * 0.006);
         ctx.stroke();
       };
       const drawFront = () => {
         if (ring === null || ring.front === null) return;
-        const [a0, a1] = ring.front;
-        const pts: [number, number, number][] = [];
-        for (let s = 0; s <= RING_STEPS; s++) pts.push(at(a0 + ((a1 - a0) * s) / RING_STEPS));
-        const width = (z: number) => R * (0.007 + 0.011 * Math.max(0, z));
-        ctx.globalAlpha = 1;
+        trace(ring.front);
         ctx.lineCap = "round";
-        // Two passes, each opaque so the rounded joins never double up: a channel in the globe's
-        // own colour, then the line itself.
-        for (const [style, pad] of [
-          [palette.disc, R * 0.024],
-          [palette.line, 0],
-        ] as const) {
-          ctx.strokeStyle = style;
-          for (let s = 0; s < RING_STEPS; s++) {
-            const [x0, y0, z0] = pts[s]!;
-            const [x1, y1, z1] = pts[s + 1]!;
-            ctx.lineWidth = width((z0 + z1) / 2) + pad;
-            ctx.beginPath();
-            ctx.moveTo(x0, y0);
-            ctx.lineTo(x1, y1);
-            ctx.stroke();
-          }
-        }
-        if (ring.bead !== null) {
-          const [bx, by] = at(ring.bead);
-          const r = Math.max(3, R * 0.032);
-          ctx.fillStyle = palette.disc;
-          ctx.beginPath();
-          ctx.arc(bx, by, r + Math.max(1.5, R * 0.012), 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = palette.line;
-          ctx.beginPath();
-          ctx.arc(bx, by, r, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        ctx.lineJoin = "round";
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = palette.disc;
+        ctx.lineWidth = R * 0.034;
+        ctx.stroke();
+        // The glow: the tube stroked twice with a blur in its own colour. shadowBlur ignores the
+        // transform, so it is scaled by the pixel ratio by hand.
+        ctx.strokeStyle = palette.line;
+        ctx.shadowColor = palette.line;
+        ctx.shadowBlur = R * 0.07 * dpr;
+        ctx.lineWidth = R * 0.012;
+        ctx.globalAlpha = 0.9;
+        ctx.stroke();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.shadowColor = "transparent";
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = Math.max(1, R * 0.008);
+        ctx.stroke();
         ctx.lineCap = "butt";
+        ctx.lineJoin = "miter";
       };
 
       // Back half: small and faint, one fill per colour.
@@ -389,9 +378,10 @@ export function GlobeLegend({ counts }: { counts: MonkeyCounts | null }) {
         </li>
       ))}
       <li className="inline-flex items-center gap-1.5">
-        <span aria-hidden className="relative inline-block h-0.5 w-5 rounded-full bg-ink">
-          <span className="absolute top-1/2 left-1/2 size-2 -translate-1/2 rounded-full bg-ink" />
-        </span>
+        <span
+          aria-hidden
+          className="h-0.5 w-5 rounded-full bg-ink shadow-[0_0_6px_var(--mb-ink)]"
+        />
         the agent itself
       </li>
     </ul>
