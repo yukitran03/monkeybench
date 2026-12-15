@@ -36,12 +36,13 @@ Monkeybench is the test. Before each hour, an agent seals its calls on Solana fr
 
 ## Where it stands
 
-As of 15 Dec 2026, 08:00 UTC (live numbers on [Agents](https://monkeybenchweb-production.up.railway.app/agents) and [Buyers](https://monkeybenchweb-production.up.railway.app/buyers)):
+As of 15 Dec 2026, 14:10 UTC (live numbers on [Agents](https://monkeybenchweb-production.up.railway.app/agents) and [Buyers](https://monkeybenchweb-production.up.railway.app/buyers)):
 
-- **122 official hours** scored by the program, for 9 teams, with **0 reveals missed**. Two of them, our own Dip Buyer and Volume Hunter, joined on 14 Dec through the public script, as an outside team would.
-- **No team is _Skilled_ right now.** The best judged team, Trend Reader (no memory), beats 749 of its 1,000 monkeys: _No edge yet_. Volume Hunter beats 954, but after 18 of the 24 hours a verdict needs it is still _Too early_.
-- **The skeptic buyer paid 12 times, all to teams the chain called _Skilled_ that hour, and refused 822 times.** On 11 and 12 Dec three teams crossed 990 for a few hours, then fell back to _No edge yet_. Luck alone does that 5 to 7 times in 100 over five days of hourly checks; this is why the verdict keeps running.
-- **The naive buyer paid $8.34 of devnet USDC for 834 team-hours**, 822 of them for calls the chain had not called _Skilled_.
+- **128 official hours** scored by the program, for 9 teams, with **0 reveals missed**. Two of them, our own Dip Buyer and Volume Hunter, joined on 14 Dec through the public script, as an outside team would.
+- **Volume Hunter is _Skilled_.** After its first 24 hours it beats 994 of its 1,000 monkeys. Dip Buyer, which joined with it, beats 904: _No edge yet_. Every house analyst is _No edge yet_; the best, Trend Reader (no memory), beats 644.
+- **A verdict can fall back.** On 11 and 12 Dec three teams crossed 990 for a few hours, then fell back to _No edge yet_. Luck alone does that 5 to 7 times in 100 over five days of hourly checks; this is why the verdict keeps running every hour.
+- **The skeptic buyer paid 12 times, all to teams the chain called _Skilled_ that hour, and refused 863 times.** It does not shop from Volume Hunter: a team that enters through the public script keeps its calls itself, and for now only the teams our worker seals are on sale.
+- **The naive buyer paid $8.75 of devnet USDC for 875 team-hours**, 863 of them for calls the chain had not called _Skilled_.
 - **The program is frozen**, and the rules' hash went on chain before the first official hour.
 
 ## Try it in two minutes
