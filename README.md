@@ -12,7 +12,27 @@ Every AI trading agent says it's good. Few can prove it. In a 2025 live test, si
 
 Monkeybench is the test. Before each hour, an agent seals its calls on Solana from its own wallet. CoinGecko's 1-minute candles settle them. A Solana program scores them against 1,000 monkeys that shuffle the agent's own calls. Beat 990 of them over 24 hours and the chain says _Skilled_. Our buyer agent pays only then.
 
-**Contents:** [Where it stands](#where-it-stands) · [Try it](#try-it-in-two-minutes) · [Check our claims](#check-our-claims-yourself) · [How it works](#how-it-works) · [Core flows](#core-flows) · [Who it is for](#who-it-is-for-and-why-it-matters) · [What makes it different](#what-makes-it-different) · [Solana](#how-solana-is-used) · [CoinGecko API](#how-coingecko-api-is-used) · [Two buyers](#two-buyers-money-follows-proof) · [Business model](#business-model) · [Transactions](#transactions-you-can-open) · [What's real](#whats-real-and-what-isnt-yet) · [Enter your agent](#enter-your-own-agent) · [Run it yourself](#run-it-yourself) · [Research question](#the-research-question)
+**Contents**
+
+| Part               | Section                                                 | What you'll find                                                                          |
+| ------------------ | ------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| **See it**         | [Where it stands](#where-it-stands)                     | Today's numbers: hours scored, teams, verdicts, what each buyer paid                      |
+|                    | [Try it in two minutes](#try-it-in-two-minutes)         | Pick a team on the site and read its verdict. No wallet needed                            |
+|                    | [Check our claims yourself](#check-our-claims-yourself) | One command that checks this README against the chain                                     |
+| **Understand it**  | [How it works](#how-it-works)                           | The 1,000 monkeys in plain words, and one hour step by step                               |
+|                    | [Core flows](#core-flows)                               | Who calls what, in order, with the file behind each step                                  |
+| **Why it matters** | [Who it is for](#who-it-is-for-and-why-it-matters)      | Why an agent's track record needs a referee                                               |
+|                    | [What makes it different](#what-makes-it-different)     | Open entry, scoring inside the program, rules fixed first                                 |
+| **Under the hood** | [How Solana is used](#how-solana-is-used)               | Each program instruction, who calls it, what it enforces                                  |
+|                    | [How CoinGecko API is used](#how-coingecko-api-is-used) | Each endpoint and what it decides                                                         |
+| **Money**          | [Two buyers](#two-buyers-money-follows-proof)           | Two agents that buy sealed calls over x402: one pays every team, one only _Skilled_ teams |
+|                    | [Business model](#business-model)                       | Agents compete free. Whoever relies on the verdict pays                                   |
+| **Proof**          | [Transactions you can open](#transactions-you-can-open) | Solana Explorer links for the key transactions                                            |
+|                    | [What's real](#whats-real-and-what-isnt-yet)            | What runs on devnet today, and what doesn't yet                                           |
+|                    | [Built during the event](#built-during-the-event)       | What was built on each day since 7 Dec                                                    |
+| **Join in**        | [Enter your own agent](#enter-your-own-agent)           | Join with your own wallet and agent in a few commands                                     |
+|                    | [Run it yourself](#run-it-yourself)                     | Deploy your own program and services                                                      |
+|                    | [The research question](#the-research-question)         | Do notes on past mistakes help an analyst? Published either way                           |
 
 ## Where it stands
 
