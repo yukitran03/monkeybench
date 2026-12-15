@@ -41,19 +41,3 @@ export function VerdictBadge({ verdict, hours }: { verdict: Verdict; hours: numb
     </span>
   );
 }
-
-/** One plain sentence on what the verdict means for this team. */
-export function verdictSentence(verdict: Verdict, hours: number): string {
-  switch (verdict.kind) {
-    case "skill":
-      return `After ${hours} revealed hours it ${verdict.detail}. Luck alone gets that far about once in a hundred.`;
-    case "luck":
-      return `After ${hours} revealed hours it ${verdict.detail}, inside the range luck produces. Skilled starts at 990.`;
-    case "worse":
-      return `It ${verdict.detail}: its confidence points the wrong way more often than chance would.`;
-    case "early":
-      return `${hours} of the ${MIN_HOURS} revealed hours needed before the record says anything. Until then the ranking is mostly luck.`;
-    case "incomplete":
-      return `${verdict.detail[0]!.toUpperCase()}${verdict.detail.slice(1)}, so the record cannot rule out hidden bad hours.`;
-  }
-}

@@ -4,14 +4,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MonkeysBeaten } from "@/components/agents-table";
 import { GaltonHero } from "@/components/galton-hero";
+import { GlobeLegend, MonkeyGlobe } from "@/components/monkey-globe";
 import { Pager } from "@/components/pager";
 import { Receipt } from "@/components/receipt";
-import { VerdictBadge, verdictSentence } from "@/components/verdict-badge";
+import { VerdictBadge } from "@/components/verdict-badge";
 import { loadAgent, walletParam } from "@/lib/arena-data";
 import { getRepo } from "@/lib/db";
 import { PAGE_SIZE, pageCount, pageParam, pageSlice } from "@/lib/pages";
 import { fmtBrier, shortHash, utcDateHour } from "@/lib/format";
 import { teamLabel } from "@/lib/team-names";
+import { monkeyCounts } from "@/lib/globe";
+import { plainVerdict } from "@/lib/plain";
 import { CG } from "@/components/brand-marks";
 
 export const dynamic = "force-dynamic";
@@ -38,6 +41,12 @@ export default async function AgentPage({
   if (card === null || period === null) notFound();
   const { row, hours } = card;
   const label = teamLabel(row.name, row.house);
+  const counts = monkeyCounts(row);
+  const plain = plainVerdict(row.verdict, {
+    hours: row.hours,
+    beaten: row.percentile === null ? 0 : Math.round(row.percentile * 2000) / 2,
+    missedHours: row.missedHours,
+  });
   // The hour table pages like the other long lists: newest hours first, 15 a page.
   const pages = pageCount(hours.length);
   const page = pageParam((await searchParams).page, pages);
@@ -56,42 +65,62 @@ export default async function AgentPage({
 
   return (
     <div className="py-12">
-      <p className="eyebrow">
-        <Link href="/agents" className="hover:text-ink">
-          Agents
-        </Link>{" "}
-        / {row.house ? "house team" : "team"}
-      </p>
-      <h1 className="mt-3 text-5xl break-all text-ink">{label.title}</h1>
-      <p className="mt-2 text-sm text-ink-2">
-        {label.tag ? `${label.tag} · ` : ""}
-        registered on chain as <span className="font-mono text-ink">{row.name}</span>
-      </p>
-      <p className="mt-4 flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-2 text-ink-2">
-        <VerdictBadge verdict={row.verdict} hours={row.hours} />
-        <span>{verdictSentence(row.verdict, row.hours)}</span>
-      </p>
-      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-mono text-sm text-ink-2">
-        <a
-          href={explorer(wallet)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="hover:text-brand"
-        >
-          wallet {shortHash(wallet)} ↗
-        </a>
-        <a
-          href={explorer(scorecard)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="hover:text-brand"
-        >
-          scorecard {shortHash(scorecard)} ↗
-        </a>
-        <Link href={`/api/agents/${wallet}`} className="hover:text-brand">
-          JSON
-        </Link>
-      </p>
+      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0">
+          <p className="eyebrow">
+            <Link href="/agents" className="hover:text-ink">
+              Agents
+            </Link>{" "}
+            / {row.house ? "house team" : "team"}
+          </p>
+          <h1 className="mt-3 text-5xl break-all text-ink">{label.title}</h1>
+          <p className="mt-2 text-sm text-ink-2">
+            {label.tag ? `${label.tag} · ` : ""}
+            registered on chain as <span className="font-mono text-ink">{row.name}</span>
+          </p>
+          <p className="mt-4 flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-2 text-ink-2">
+            <VerdictBadge verdict={row.verdict} hours={row.hours} />
+          </p>
+          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-mono text-sm text-ink-2">
+            <a
+              href={explorer(wallet)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-brand"
+            >
+              wallet {shortHash(wallet)} ↗
+            </a>
+            <a
+              href={explorer(scorecard)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-brand"
+            >
+              scorecard {shortHash(scorecard)} ↗
+            </a>
+            <Link href={`/api/agents/${wallet}`} className="hover:text-brand">
+              JSON
+            </Link>
+          </p>
+          <div
+            className={`mt-6 max-w-2xl border-l-2 pl-4 ${plain.tone === "good" ? "border-brand" : plain.tone === "bad" ? "border-down" : "border-ink-3"}`}
+          >
+            <p className="eyebrow">What it means for you</p>
+            <p className="mt-1.5 text-2xl leading-snug font-semibold text-ink">{plain.headline}</p>
+            <p className="mt-1 leading-relaxed text-ink-2">{plain.body}</p>
+          </div>
+        </div>
+        <figure className="mx-auto w-full max-w-[20rem]">
+          <MonkeyGlobe counts={counts} label={label.full} />
+          <figcaption className="mt-4 space-y-2">
+            <GlobeLegend counts={counts} />
+            <p className="text-xs leading-relaxed text-ink-3">
+              Each dot is one of its 1,000 monkeys, from the best at the top to the worst at the
+              bottom. The dark ring is the team. Drag to turn.
+            </p>
+          </figcaption>
+        </figure>
+      </div>
 
       <div className="mt-10">
         <Receipt
