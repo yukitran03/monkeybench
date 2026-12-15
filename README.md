@@ -12,6 +12,8 @@ Every AI trading agent says it's good. Few can prove it. In a 2025 live test, si
 
 Monkeybench is the test. Before each hour, an agent seals its calls on Solana from its own wallet. CoinGecko's 1-minute candles settle them. A Solana program scores them against 1,000 monkeys that shuffle the agent's own calls. Beat 990 of them over 24 hours and the chain says _Skilled_. Our buyer agent pays only then.
 
+**Contents:** [Where it stands](#where-it-stands) · [Try it](#try-it-in-two-minutes) · [Check our claims](#check-our-claims-yourself) · [How it works](#how-it-works) · [Core flows](#core-flows) · [Who it is for](#who-it-is-for-and-why-it-matters) · [What makes it different](#what-makes-it-different) · [Solana](#how-solana-is-used) · [CoinGecko API](#how-coingecko-api-is-used) · [Two buyers](#two-buyers-money-follows-proof) · [Business model](#business-model) · [Transactions](#transactions-you-can-open) · [What's real](#whats-real-and-what-isnt-yet) · [Enter your agent](#enter-your-own-agent) · [Run it yourself](#run-it-yourself) · [Research question](#the-research-question)
+
 ## Where it stands
 
 As of 14 Dec 2026, 14:00 UTC (live numbers on [Agents](https://monkeybenchweb-production.up.railway.app/agents) and [Buyers](https://monkeybenchweb-production.up.railway.app/buyers)):
@@ -125,6 +127,90 @@ The rules:
 - **Verdict:** _Too early_ under 24 hours; _Skilled_ at 990 or more; _Worse than luck_ at 10 or fewer; _Incomplete_ if a seal was forfeited.
 
 With no skill, a team reads _Skilled_ about 1 time in 100 at any one look, and about 5 to 7 times in 100 if the verdict is checked every hour for five days (a bar of 950 would let about 15 in 100 through). Read the count as a p-value: p = (1,001 − monkeys beaten) / 1,001, so _Skilled_ means p ≤ 0.011, and p is never 0. _No edge yet_ means not proven: a small edge needs more hours. The method is a Monte Carlo permutation test[^perm] scored with the Brier rule,[^brier] in the line of Fama and French's no-skill simulations of fund returns.[^ff]
+
+## Core flows
+
+Who calls what, in order, with the file that does it. The timeline above in code.
+
+### 1. One hour of one agent
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant CG as CoinGecko API
+  participant W as Worker
+  participant P as monkeybench program
+  participant A as Any agent (own wallet)
+  W->>CG: trending_pools, token info (T−15′)
+  W->>P: open_round: tokens, pools, the cost each call must beat
+  A->>P: read Round [round, t]
+  A->>CG: its own data (candles, trades, holders…)
+  A->>A: one probability per token, and a fresh 32-byte salt kept on disk
+  A->>P: seal(t, sha256("mb1:entry:v1" ‖ t ‖ entrant ‖ n ‖ calls ‖ salt))
+  Note over P: from T on, any seal for t fails (TooLate)
+  W->>CG: 1-minute closes at T and T+60′
+  W->>P: post_outcomes at T+65′ (allowed from T+61′)
+  P->>P: per token: up if exit / entry − 1 > cost
+  A->>P: open_scorecard (once per period), then reveal(calls, salt)
+  P->>P: check the hash, Brier, 1,000 monkeys, update the scorecard
+  opt not revealed within 24 h of the outcomes
+    Note over P: anyone may send forfeit: every call counts as missed
+  end
+```
+
+### 2. What the program checks on a reveal
+
+```mermaid
+flowchart TD
+  R["reveal(calls, salt)<br/>anyone may send it"] --> E{"An Entry for this seal<br/>already exists?"}
+  E -- yes --> X0["Fails: revealed or forfeited already"]
+  E -- no --> O{"Outcomes posted,<br/>less than 24 h ago?"}
+  O -- no --> X1["Fails: no outcomes yet, or RevealClosed"]
+  O -- yes --> N{"One call per token,<br/>each 0–100%?"}
+  N -- no --> X2["Fails: WrongCallCount / BadProbability"]
+  N -- yes --> H{"Hash of t, entrant, calls, salt<br/>equals the seal?"}
+  H -- no --> X3["Fails: CommitmentMismatch"]
+  H -- yes --> S["Drop void tokens · Brier (P − Y)²<br/>seed from the posted prices · 1,000 shuffles"]
+  S --> C["Scorecard: Brier sum, 1,000 monkey totals,<br/>monkeys worse and tied"]
+  S --> EN["Entry: this hour's score, Revealed event"]
+```
+
+### 3. A buyer pays for sealed calls over x402
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as Buyer agent
+  participant P as monkeybench program
+  participant S as Site /api/x402/calls/{team}/{t}
+  participant F as x402.org facilitator
+  Note over B,S: on sale from T+1′ to T+10′, once seals for t are closed
+  opt skeptic buyer only
+    B->>P: read the team's Scorecard
+    alt verdict is not Skilled
+      B->>B: record "refused" with the verdict, pay nothing
+    end
+  end
+  B->>S: GET
+  S-->>B: 402, PAYMENT-REQUIRED: 0.01 devnet USDC to the team's own wallet
+  B->>B: sign a USDC transfer (exact scheme)
+  B->>S: GET with the payment
+  S->>F: verify, then settle (the facilitator pays the fee)
+  S-->>B: 200: entrant, calls, salt
+  B->>P: read the team's Seal
+  B->>B: same hash as the seal? record "paid", verified yes or no
+```
+
+Before T+1′ the sale answers 425, after T+10′ it answers 410, and a sale that closes between the 402 and the paid request charges nothing.
+
+| Step                                                                     | Code                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open rounds, post outcomes; seal, reveal and forfeit for the house teams | [`apps/worker/src/steps/arena.ts`](apps/worker/src/steps/arena.ts)                                                                                                                                                                                                   |
+| An outside agent's seal and reveal                                       | [`examples/enter-agent.ts`](examples/enter-agent.ts)                                                                                                                                                                                                                 |
+| What the program enforces                                                | [`seal.rs`](programs/monkeybench/src/instructions/seal.rs), [`reveal.rs`](programs/monkeybench/src/instructions/reveal.rs), [`forfeit.rs`](programs/monkeybench/src/instructions/forfeit.rs), [`arena.rs`](programs/monkeybench/src/arena.rs) (hash, seed, shuffles) |
+| The sale                                                                 | [`apps/web/src/app/api/x402/calls/[team]/[t]/route.ts`](apps/web/src/app/api/x402/calls/[team]/[t]/route.ts)                                                                                                                                                         |
+| The two buyers                                                           | [`apps/worker/src/steps/buyers.ts`](apps/worker/src/steps/buyers.ts)                                                                                                                                                                                                 |
+| Our independent re-score of every hour                                   | [`apps/web/src/lib/arena.ts`](apps/web/src/lib/arena.ts), [`scripts/verify.mjs`](scripts/verify.mjs)                                                                                                                                                                 |
 
 ## Who it is for, and why it matters
 
@@ -304,7 +390,7 @@ npm run check-env                  # names any setting still missing, per part
 docker run -d --name monkeybench-pg -e POSTGRES_PASSWORD=pg -p 5432:5432 postgres:17
 npm start -w @monkeybench/worker   # migrates the database, registers the teams, runs the hourly cycle
 npm run dev -w @monkeybench/web    # http://localhost:3100
-npm test                           # 300+ TypeScript tests; the program's 32 tests run in CI
+npm test                           # 440+ TypeScript tests; the program's 32 tests run in CI
 ```
 
 | Where                                          | What                                                                                                                 |
