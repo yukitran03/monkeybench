@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { AgentsTable } from "@/components/agents-table";
+import { ArenaDeck } from "@/components/arena-deck";
+import { deckTeams } from "@/components/deck-teams";
 import { GaltonHero, type GaltonHeroProps } from "@/components/galton-hero";
 import { Highlights } from "@/components/highlights";
 import { EnterTerminal, HourTimeline, Ledger, SectionHead, TwoSources } from "@/components/landing";
@@ -10,6 +12,7 @@ import { MonkeyField } from "@/components/monkey-field";
 import { PnlNotProof } from "@/components/pnl-not-proof";
 import { StatsBand } from "@/components/stats-band";
 import { loadLeaderboard, type ArenaBoard } from "@/lib/arena-data";
+import { deckStart } from "@/lib/deck";
 import { teamLabel } from "@/lib/team-names";
 import { loadBuyers } from "@/lib/buyers";
 import { landingHome } from "@/lib/warm-pages";
@@ -55,7 +58,11 @@ const FACTS = [
   { label: "Against chance", text: "1,000 monkeys; Skilled means beating 990" },
 ];
 
-export default async function LandingPage() {
+export default async function LandingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ team?: string | string[] }>;
+}) {
   const repo = getRepo();
   const now = Math.floor(Date.now() / 1000);
   const [lite, arena, buyers] = await Promise.all([
@@ -68,6 +75,8 @@ export default async function LandingPage() {
   const live = home?.strip.workerLive ?? false;
   const tokens = (home?.latestHour?.tokens ?? []).filter((t) => t.image !== null);
   const { team, ...figure } = board(arena);
+  const deck = arena.error ? [] : await deckTeams(arena.rows, arena.period);
+  const start = deckStart(deck, (await searchParams).team);
   const stats = landingStats({
     hoursSettled: home?.strip.settledHours ?? 0,
     teamHours: arena.rows.reduce((sum, r) => sum + r.hours, 0),
@@ -188,8 +197,16 @@ export default async function LandingPage() {
         {arena.rows.length > 0 ? (
           <div className="space-y-6">
             {arena.last ? <LastHourStrip last={arena.last} /> : null}
-            <Podium rows={arena.rows} />
-            {arena.rows.length > 3 ? <AgentsTable rows={arena.rows} from={3} limit={5} /> : null}
+            {deck.length > 0 ? (
+              <ArenaDeck teams={deck} initial={start} />
+            ) : (
+              <>
+                <Podium rows={arena.rows} />
+                {arena.rows.length > 3 ? (
+                  <AgentsTable rows={arena.rows} from={3} limit={5} />
+                ) : null}
+              </>
+            )}
           </div>
         ) : home ? (
           <Highlights home={home} />

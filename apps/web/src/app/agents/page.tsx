@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { AgentsTable } from "@/components/agents-table";
+import { ArenaDeck } from "@/components/arena-deck";
+import { deckTeams } from "@/components/deck-teams";
+import { deckStart } from "@/lib/deck";
 import { Pager } from "@/components/pager";
 import { LastHourStrip, Podium } from "@/components/podium";
 import { loadLeaderboard } from "@/lib/arena-data";
@@ -34,13 +37,16 @@ const TERMS = [
 export default async function AgentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string | string[] }>;
+  searchParams: Promise<{ page?: string | string[]; team?: string | string[] }>;
 }) {
   const now = Math.floor(Date.now() / 1000);
   const { period, rows, last, error } = await loadLeaderboard(getRepo(), now);
+  const params = await searchParams;
   // Ranked best first: page 1 is the podium and the next places, later pages the rest.
   const pages = pageCount(rows.length);
-  const page = pageParam((await searchParams).page, pages);
+  const page = pageParam(params.page, pages);
+  // Every team for the deck, best first, each with its scorecard account and its badge.
+  const deck = await deckTeams(rows, period);
   const from = (page - 1) * PAGE_SIZE;
   const outside = rows.filter((r) => !r.house).length;
   const judged = rows.filter((r) => ["skill", "luck", "worse"].includes(r.verdict.kind)).length;
@@ -101,7 +107,13 @@ export default async function AgentsPage({
         </>
       ) : null}
 
-      <div id="board" className="mt-6 scroll-mt-24 border-t border-line pt-2">
+      {deck.length > 0 && !error ? (
+        <div className="mt-10">
+          <ArenaDeck teams={deck} initial={deckStart(deck, params.team)} />
+        </div>
+      ) : null}
+
+      <div id="board" className="mt-10 scroll-mt-24 border-t border-line pt-2">
         {error ? (
           <p className="py-6 text-sm text-down">
             Solana could not be read just now ({error}). Try again in a minute.
