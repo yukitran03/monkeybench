@@ -26,7 +26,7 @@ export interface CacheOptions {
  * `staleMs`, readers get it at once while one new load runs behind them, and if that load fails
  * they keep getting it (a public RPC answering 429 for a while should not blank the page). Only
  * a key that has never loaded makes the reader wait for, or see, a failure. Expired entries are
- * dropped on every insert and the size is capped, so requests for many different keys (say
+ * dropped on every insert and the size is capped (least recently read first), so requests for many different keys (say
  * /hours/1, /hours/2, …) can't grow it without bound.
  */
 export function createCache(options: CacheOptions) {
@@ -56,8 +56,9 @@ export function createCache(options: CacheOptions) {
       },
       () => {
         if (entry.loading?.value === value) entry.loading = undefined;
-        // A failure removes only an entry that has nothing to show.
-        if (entry.good === undefined && entries.get(key) === entry) entries.delete(key);
+        // A failure removes only an entry that has nothing to show and no newer load running.
+        if (entry.good === undefined && entry.loading === undefined && entries.get(key) === entry)
+          entries.delete(key);
       },
     );
   }
@@ -70,6 +71,11 @@ export function createCache(options: CacheOptions) {
   ): Promise<T> {
     const at = now();
     let entry = entries.get(key);
+    if (entry !== undefined) {
+      // Least recently read goes first when full: keys read often (the warm-up's) keep their value.
+      entries.delete(key);
+      entries.set(key, entry);
+    }
     if (entry?.good && entry.good.until > at) return Promise.resolve(entry.good.value as T);
     if (entry === undefined) {
       prune(at);

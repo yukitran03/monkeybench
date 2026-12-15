@@ -58,11 +58,13 @@ const FACTS = [
 export default async function LandingPage() {
   const repo = getRepo();
   const now = Math.floor(Date.now() / 1000);
-  const [home, arena, buyers] = await Promise.all([
+  const [lite, arena, buyers] = await Promise.all([
     repo ? landingHome(repo, now) : Promise.resolve(null),
     loadLeaderboard(repo, now),
     loadBuyers(repo),
   ]);
+  // Without the chain's board the page falls back to the database scoreboard, which needs the board.
+  const home = repo && arena.rows.length === 0 ? await landingHome(repo, now, true) : lite;
   const live = home?.strip.workerLive ?? false;
   const tokens = (home?.latestHour?.tokens ?? []).filter((t) => t.image !== null);
   const { team, ...figure } = board(arena);

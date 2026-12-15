@@ -4,9 +4,14 @@ import { loadBuyers } from "./buyers";
 import { loadHome } from "./data";
 import { cached, getRepo } from "./db";
 
-/** The landing page's database view: everything but the 1,000-monkey board, which it never shows. */
-export function landingHome(repo: Repo, nowSec: number) {
-  return cached("home-lite", 30_000, () => loadHome(repo, nowSec, 0));
+/**
+ * The landing page's database view. It shows the 1,000-monkey board only when the chain's board
+ * could not be read (the Highlights fallback), so that costly board is scored only then.
+ */
+export function landingHome(repo: Repo, nowSec: number, withBoard = false) {
+  return withBoard
+    ? cached("home", 30_000, () => loadHome(repo, nowSec))
+    : cached("home-lite", 30_000, () => loadHome(repo, nowSec, 0));
 }
 
 /**

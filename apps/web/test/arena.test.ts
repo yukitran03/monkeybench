@@ -272,6 +272,24 @@ describe("cachedReader", () => {
     expect(calls.filter((c) => c === "entrants")).toHaveLength(2);
   });
 
+  it("reads a team's hours fresh once expired, so its page never pairs a new scorecard with old hours", async () => {
+    let now = 0;
+    let version = 1;
+    const base = reader({
+      entries: async () => [{ ...entry, scored: version }],
+      entrants: async () => [{ address: "EntA", authority: "WalletA", name: `v${version}` }],
+    });
+    const { cached } = createCache({ max: 50, now: () => now, staleMs: 600_000 });
+    const shared = cachedReader(base, 60_000, cached);
+    await shared.entries("EntA");
+    await shared.entrants();
+    version = 2;
+    now = 61_000;
+    expect((await shared.entries("EntA"))[0]?.scored).toBe(2);
+    // Other reads still answer at once from the last value while they reload.
+    expect((await shared.entrants())[0]?.name).toBe("v1");
+  });
+
   it("passes the house wallets and the outcomes reads straight through", async () => {
     const base = reader();
     const { cached } = createCache({ max: 50 });

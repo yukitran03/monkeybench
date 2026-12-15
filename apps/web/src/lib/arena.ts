@@ -269,7 +269,12 @@ export async function lastHour(reader: ArenaReader, period: string): Promise<Las
   return { t, results };
 }
 
-type Cache = <T>(key: string, ttlMs: number, load: () => Promise<T>) => Promise<T>;
+type Cache = <T>(
+  key: string,
+  ttlMs: number,
+  load: () => Promise<T>,
+  opts?: { staleMs?: number },
+) => Promise<T>;
 
 /**
  * The same reads, each kept for `ttlMs` under one key per kind of account, so the board, the last
@@ -281,7 +286,10 @@ export function cachedReader(base: ArenaReader, ttlMs: number, cache: Cache): Ar
     house: base.house,
     scorecards: (period) => cache(`rpc:scorecards:${period}`, ttlMs, () => base.scorecards(period)),
     entrants: () => cache("rpc:entrants", ttlMs, () => base.entrants()),
-    entries: (entrant) => cache(`rpc:entries:${entrant}`, ttlMs, () => base.entries(entrant)),
+    // Only that team's page reads its hours, so they are read fresh once expired (falling back to
+    // the last good read on failure): the page then never pairs a newer scorecard with older hours.
+    entries: (entrant) =>
+      cache(`rpc:entries:${entrant}`, ttlMs, () => base.entries(entrant), { staleMs: 0 }),
     periodEntries: (period) =>
       cache(`rpc:periodEntries:${period}`, ttlMs, () => base.periodEntries(period)),
     outcomesMany: (ts) => base.outcomesMany(ts),

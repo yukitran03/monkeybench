@@ -10,6 +10,7 @@ import {
   loadHourPage,
   loadHours,
 } from "../src/lib/data";
+import { landingHome } from "../src/lib/warm-pages";
 
 const INFO = {
   data: {
@@ -135,6 +136,14 @@ describe("loadHome", () => {
     expect(lite.latestHour).toEqual(full.latestHour);
     expect(lite.ledger).toEqual(full.ledger);
     expect(lite.period).toEqual(full.period);
+  });
+
+  it("the landing view scores the board only when asked, for when there is no chain board", async () => {
+    const period = await repo.createPeriod({ configHash: "h", official: true, startT: T });
+    await hour(T, "settled", period.id);
+    await hour(T + 3600, "committed", period.id);
+    expect((await landingHome(repo, T + 3600 - 300)).scoreboard).toBeNull();
+    expect((await landingHome(repo, T + 3600 - 300, true)).scoreboard?.variants).toHaveLength(6);
   });
 
   it("returns empty states when nothing has run yet", async () => {

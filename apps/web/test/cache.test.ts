@@ -110,4 +110,33 @@ describe("createCache with staleMs", () => {
     expect(loads).toBe(2);
     expect(await cached("k", 1_000, async () => "unused")).toBe("new");
   });
+
+  it("evicts the least recently read key when full, so keys read often keep their fallback", async () => {
+    let now = 0;
+    const { cached } = createCache({ max: 3, now: () => now, staleMs: 10_000, keepMs: 86_400_000 });
+    await cached("busy", 1_000, async () => "kept");
+    await cached("a", 1_000, async () => 1);
+    await cached("b", 1_000, async () => 2);
+    await cached("busy", 1_000, async () => "unused"); // read again: now the most recent
+    await cached("c", 1_000, async () => 3); // full: evicts "a", not "busy"
+    now = 5_000;
+    expect(await cached("busy", 1_000, () => Promise.reject(new Error("429")))).toBe("kept");
+  });
+
+  it("an older load failing does not drop a newer load still running for a key never loaded", async () => {
+    let now = 0;
+    const { cached } = createCache({ max: 10, now: () => now, staleMs: 10_000 });
+    let failOld!: (e: Error) => void;
+    const old = cached("k", 1_000, () => new Promise<string>((_, reject) => (failOld = reject)));
+    now = 2_000;
+    let finishNew!: (v: string) => void;
+    const fresh = cached("k", 1_000, () => new Promise<string>((resolve) => (finishNew = resolve)));
+    failOld(new Error("boom"));
+    await expect(old).rejects.toThrow("boom");
+    finishNew("new");
+    expect(await fresh).toBe("new");
+    let loads = 0;
+    expect(await cached("k", 1_000, async () => (loads++, "third"))).toBe("new");
+    expect(loads).toBe(0);
+  });
 });
