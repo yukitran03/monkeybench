@@ -275,9 +275,19 @@ async function main() {
   // 5. x402: a team's calls are sold to the team's own wallet, only in the sale window.
   const now = Math.floor(Date.now() / 1000);
   const T = Math.floor(now / 3600) * 3600;
-  const house = board.rows.find((r) => r.house);
-  if (house && now - T >= 60 && now - T < 600) {
-    const res = await fetch(`${SITE}/api/x402/calls/${encodeURIComponent(house.name)}/${T}`);
+  // The site sells the calls of the teams our worker seals. A team that enters through the
+  // public script, as an outside team would, keeps its calls itself: the sale has none (404).
+  const open = now - T >= 60 && now - T < 600;
+  let house = null;
+  let res = null;
+  for (const row of open ? board.rows.filter((r) => r.house) : []) {
+    const r = await fetch(`${SITE}/api/x402/calls/${encodeURIComponent(row.name)}/${T}`);
+    if (r.status === 404) continue;
+    house = row;
+    res = r;
+    break;
+  }
+  if (house && res) {
     const header = res.headers.get("payment-required");
     const offer = header ? JSON.parse(Buffer.from(header, "base64").toString()) : null;
     const accept = offer?.accepts?.[0];
@@ -288,7 +298,8 @@ async function main() {
         accept?.amount === "10000",
       `${house.name}'s calls for this hour ask 0.01 devnet USDC over x402, paid to its own wallet ${short(house.wallet)}`,
     );
-  } else
+  } else if (open) check(false, "a house team's calls for this hour are on sale over x402");
+  else
     info(
       "the x402 sale is open from T+1′ to T+10′ each hour; run again then to check the 402 itself",
     );
