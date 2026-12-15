@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { MONKEYS, grownCounts, lineY, monkeyCounts, sphere, toneAt, turn } from "../src/lib/globe";
+import {
+  MONKEYS,
+  grownCounts,
+  lineY,
+  monkeyCounts,
+  ringArcs,
+  sphere,
+  toneAt,
+  turn,
+} from "../src/lib/globe";
 
 describe("monkeyCounts", () => {
   it("splits the 1,000 monkeys into beaten, tied and the ones that beat the team", () => {
@@ -95,5 +104,56 @@ describe("turn", () => {
   it("leans the top towards the viewer with a negative pitch", () => {
     const [, , z] = turn(0, 1, 0, 0, -0.4);
     expect(z).toBeGreaterThan(0);
+  });
+});
+
+describe("ringArcs", () => {
+  const YAW = 0.6;
+  const PITCH = -0.38;
+  // Depth of the ring point at angle a, through the same turn the globe uses.
+  const depth = (y: number, a: number, yaw = YAW, pitch = PITCH) => {
+    const rr = Math.sqrt(1 - y * y);
+    return turn(rr * Math.cos(a), y, rr * Math.sin(a), yaw, pitch)[2];
+  };
+
+  it("splits a ring across the middle into the half facing the viewer and the half behind", () => {
+    const r = ringArcs(0.2, YAW, PITCH)!;
+    const [f0, f1] = r.front!;
+    const [b0, b1] = r.back!;
+    expect(depth(0.2, f0)).toBeCloseTo(0, 10);
+    expect(depth(0.2, f1)).toBeCloseTo(0, 10);
+    expect(depth(0.2, (f0 + f1) / 2)).toBeGreaterThan(0);
+    expect(depth(0.2, (b0 + b1) / 2)).toBeLessThan(0);
+    // Together the two arcs go once round the ring.
+    expect(f1 - f0 + (b1 - b0)).toBeCloseTo(2 * Math.PI, 10);
+    expect(b0).toBeCloseTo(f1, 10);
+  });
+
+  it("puts the agent's bead on the point of the ring nearest the viewer", () => {
+    const r = ringArcs(-0.3, YAW, PITCH)!;
+    const best = depth(-0.3, r.bead!);
+    for (let s = 0; s < 360; s++) {
+      expect(depth(-0.3, (s / 360) * 2 * Math.PI)).toBeLessThanOrEqual(best + 1e-12);
+    }
+  });
+
+  it("shows a small ring near the top whole, when the top leans towards the viewer", () => {
+    // A Skilled team: 9 monkeys beat it, so its ring sits near the top.
+    const r = ringArcs(lineY({ beaten: 991, tied: 0, lost: 9 }), YAW, PITCH)!;
+    expect(r.back).toBeNull();
+    expect(r.front![1] - r.front![0]).toBeCloseTo(2 * Math.PI, 10);
+    expect(r.bead).not.toBeNull();
+  });
+
+  it("hides a small ring near the bottom whole, with no bead", () => {
+    const r = ringArcs(-0.98, YAW, PITCH)!;
+    expect(r.front).toBeNull();
+    expect(r.bead).toBeNull();
+    expect(r.back![1] - r.back![0]).toBeCloseTo(2 * Math.PI, 10);
+  });
+
+  it("draws no ring at the poles, where it would be a point", () => {
+    expect(ringArcs(1, YAW, PITCH)).toBeNull();
+    expect(ringArcs(-1, YAW, PITCH)).toBeNull();
   });
 });

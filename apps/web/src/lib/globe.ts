@@ -98,3 +98,39 @@ export function turn(
   const sp = Math.sin(pitch);
   return [x1, y * cp + z1 * sp, -y * sp + z1 * cp];
 }
+
+/** Which part of the team's ring faces the viewer, as angles round the ring (radians). */
+export interface RingArcs {
+  y: number;
+  /** The ring's radius on the unit globe. */
+  rr: number;
+  /** From one edge of the globe to the other, through the point nearest the viewer. */
+  front: [number, number] | null;
+  /** The rest of the ring, starting where `front` ends. */
+  back: [number, number] | null;
+  /** The point nearest the viewer, where the agent's bead sits, if any of the ring faces them. */
+  bead: number | null;
+}
+
+/**
+ * The ring at height `y`, seen through {@link turn}. A ring point at angle a has depth
+ * −y·sin(pitch) + rr·cos(pitch)·sin(a − yaw), so it is nearest the viewer at a = yaw + π/2 and
+ * faces them while sin(a − yaw) ≥ y·tan(pitch)/rr.
+ */
+export function ringArcs(y: number, yaw: number, pitch: number): RingArcs | null {
+  if (Math.abs(y) >= 0.999) return null;
+  const rr = Math.sqrt(1 - y * y);
+  const nearest = yaw + Math.PI / 2;
+  const k = (y * Math.sin(pitch)) / (rr * Math.cos(pitch));
+  const whole: [number, number] = [nearest - Math.PI, nearest + Math.PI];
+  if (k >= 1) return { y, rr, front: null, back: whole, bead: null };
+  if (k <= -1) return { y, rr, front: whole, back: null, bead: nearest };
+  const t = Math.asin(k);
+  return {
+    y,
+    rr,
+    front: [yaw + t, yaw + Math.PI - t],
+    back: [yaw + Math.PI - t, yaw + 2 * Math.PI + t],
+    bead: nearest,
+  };
+}
