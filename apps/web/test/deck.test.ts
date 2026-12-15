@@ -57,6 +57,21 @@ describe("toDeckTeam", () => {
   });
 });
 
+describe("toDeckTeam near the bar", () => {
+  it("prints a half monkey instead of rounding 989.5 up to the 990 that Skilled needs", () => {
+    const t = toDeckTeam(row({ percentile: 0.9895, monkeysWorse: 989 }), 1, CARD);
+    expect(t.verdictKind).toBe("luck");
+    expect(t.beaten).toBe(989.5);
+    expect(t.beatenText).toBe("989.5");
+    expect(t.plain.body).toContain("989.5 of its 1,000 monkeys");
+    expect(t.plain.body).not.toContain("990 of");
+  });
+
+  it("prints whole counts without a decimal", () => {
+    expect(toDeckTeam(row(), 1, CARD).beatenText).toBe("852");
+  });
+});
+
 describe("deckStart", () => {
   const teams = [{ wallet: "A" }, { wallet: "B" }, { wallet: "C" }];
 

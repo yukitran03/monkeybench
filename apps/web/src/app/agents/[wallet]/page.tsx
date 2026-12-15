@@ -44,7 +44,8 @@ export default async function AgentPage({
   const counts = monkeyCounts(row);
   const plain = plainVerdict(row.verdict, {
     hours: row.hours,
-    beaten: row.percentile === null ? 0 : Math.round(row.percentile * 1000),
+    beaten: row.percentile === null ? 0 : Math.round(row.percentile * 2000) / 2,
+    missedHours: row.missedHours,
   });
   // The hour table pages like the other long lists: newest hours first, 15 a page.
   const pages = pageCount(hours.length);

@@ -31,6 +31,14 @@ export function monkeyCounts(row: {
   return { beaten, tied, lost: MONKEYS - beaten - tied };
 }
 
+/**
+ * Monkeys beaten with ties counted half, as the program counts them: 852, or 989.5. Never rounded,
+ * so a team at 989.5 does not read as the 990 that Skilled needs.
+ */
+export function beatenText(n: number): string {
+  return Number.isInteger(n) ? n.toLocaleString("en-US") : n.toFixed(1);
+}
+
 /** The counts part of the way through the opening animation: the team climbs past its monkeys. */
 export function grownCounts(c: MonkeyCounts, k: number): MonkeyCounts {
   const f = Math.min(1, Math.max(0, k));

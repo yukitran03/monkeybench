@@ -22,40 +22,51 @@ const TICK: Record<string, string> = {
 const STEPS = [
   "Before each hour, the agent locks its calls on Solana. Nobody can change them after.",
   "1,000 monkeys get the same calls, shuffled at random. Each dot is one monkey.",
-  "Green dots are monkeys the agent beat. 990 green after 24 hours = Skilled.",
+  "Green dots are monkeys the agent beat. 990 or more (ties count half) over 24 hours = Skilled.",
 ];
 
 /**
  * The arena as a deck: pick a team on the left (or press J / K), and its 1,000 monkeys turn on
  * the globe with what the record means in plain words. The choice is kept in the URL (?team=) so
- * a view can be shared, without reloading the page.
+ * a view can be shared, without reloading the page. It is held as a wallet, not a place, so a
+ * re-ranked list never shows the wrong team.
  */
 export function ArenaDeck({ teams, initial }: { teams: DeckTeam[]; initial: number }) {
-  const [at, setAt] = useState(Math.min(Math.max(0, initial), teams.length - 1));
+  const [wallet, setWallet] = useState(teams[Math.max(0, initial)]?.wallet);
   const list = useRef<HTMLDivElement>(null);
+  const found = teams.findIndex((t) => t.wallet === wallet);
+  const at = found < 0 ? 0 : found;
   const team = teams[at]!;
+
+  // The address bar wins: after Back, Next can restore an older render of this page.
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get("team");
+    if (fromUrl && teams.some((t) => t.wallet === fromUrl)) setWallet(fromUrl);
+  }, [teams]);
 
   const pick = useCallback(
     (i: number, focus = false) => {
       const next = (i + teams.length) % teams.length;
-      setAt(next);
+      setWallet(teams[next]!.wallet);
       const url = new URL(window.location.href);
       url.searchParams.set("team", teams[next]!.wallet);
-      window.history.replaceState(window.history.state, "", url);
+      // null state: the way Next wants native history calls, so its router keeps the URL in step.
+      window.history.replaceState(null, "", url);
       if (focus) list.current?.querySelectorAll<HTMLButtonElement>("[role=option]")[next]?.focus();
     },
     [teams],
   );
 
-  // J and K anywhere on the page, unless someone is typing.
+  // J and K anywhere on the page, unless someone is typing. Focus follows if it was in the list.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const el = e.target as HTMLElement | null;
       if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)))
         return;
-      if (e.key === "j" || e.key === "J") pick(at + 1);
-      else if (e.key === "k" || e.key === "K") pick(at - 1);
+      const inList = list.current?.contains(document.activeElement) ?? false;
+      if (e.key === "j" || e.key === "J") pick(at + 1, inList);
+      else if (e.key === "k" || e.key === "K") pick(at - 1, inList);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -137,22 +148,21 @@ export function ArenaDeck({ teams, initial }: { teams: DeckTeam[]; initial: numb
                   aria-hidden
                   className={`size-2 shrink-0 rounded-full ${TICK[t.verdictKind] ?? "bg-line"}`}
                 />
-                <span className="font-mono text-xs text-ink tabular-nums">
-                  {t.beaten === null ? "—" : t.beaten}
-                </span>
+                <span className="font-mono text-xs text-ink tabular-nums">{t.beatenText}</span>
                 <span className="sr-only">
                   {t.verdictLabel}
-                  {t.beaten === null ? "" : `, beats ${t.beaten} of 1,000 monkeys`}
+                  {t.beaten === null ? "" : `, beats ${t.beatenText} of 1,000 monkeys`}
                 </span>
               </button>
             );
           })}
         </div>
 
-        <div
-          className="grid items-center gap-8 p-5 sm:p-6 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] lg:p-8"
-          aria-live="polite"
-        >
+        <div className="grid items-center gap-8 p-5 sm:p-6 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] lg:p-8">
+          <p className="sr-only" aria-live="polite">
+            Showing {team.title}: {team.verdictLabel}
+            {team.beaten === null ? "" : `, beats ${team.beatenText} of 1,000 monkeys`}
+          </p>
           <figure className="mx-auto w-full max-w-[22rem]">
             <MonkeyGlobe counts={team.counts} label={team.title} />
             <figcaption className="mt-4">
@@ -178,8 +188,8 @@ export function ArenaDeck({ teams, initial }: { teams: DeckTeam[]; initial: numb
             <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4">
               <Metric
                 label="Monkeys beaten"
-                value={team.beaten === null ? "—" : `${team.beaten} / 1,000`}
-                hint="990 or more means Skilled"
+                value={team.beaten === null ? "—" : `${team.beatenText} / 1,000`}
+                hint="Ties count half · 990 or more means Skilled"
               />
               <Metric
                 label="Accuracy (Brier)"

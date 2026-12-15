@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { AgentRow } from "./arena";
 import { fmtBrier } from "./format";
-import { monkeyCounts, type MonkeyCounts } from "./globe";
+import { beatenText, monkeyCounts, type MonkeyCounts } from "./globe";
 import { plainVerdict, type Plain } from "./plain";
 import { teamLabel } from "./team-names";
 
@@ -16,8 +16,10 @@ export interface DeckTeam {
   verdictKind: string;
   plain: Plain;
   counts: MonkeyCounts | null;
-  /** Monkeys beaten, ties counted half; null before the first scored call. */
+  /** Monkeys beaten, ties counted half (so 989.5 can happen); null before the first scored call. */
   beaten: number | null;
+  /** The same, printed: "852", "989.5", or "—". */
+  beatenText: string;
   brier: string;
   hours: number;
   missedHours: number;
@@ -29,7 +31,7 @@ export interface DeckTeam {
 /** A leaderboard row for the deck: its place, plain words, monkey counts and scorecard link. */
 export function toDeckTeam(row: AgentRow, rank: number, scorecard: string): DeckTeam {
   const label = teamLabel(row.name, row.house);
-  const beaten = row.percentile === null ? null : Math.round(row.percentile * 1000);
+  const beaten = row.percentile === null ? null : Math.round(row.percentile * 2000) / 2;
   return {
     wallet: row.wallet,
     rank,
@@ -38,9 +40,14 @@ export function toDeckTeam(row: AgentRow, rank: number, scorecard: string): Deck
     house: row.house,
     verdictLabel: row.verdict.label,
     verdictKind: row.verdict.kind,
-    plain: plainVerdict(row.verdict, { hours: row.hours, beaten: beaten ?? 0 }),
+    plain: plainVerdict(row.verdict, {
+      hours: row.hours,
+      beaten: beaten ?? 0,
+      missedHours: row.missedHours,
+    }),
     counts: monkeyCounts(row),
     beaten,
+    beatenText: beaten === null ? "—" : beatenText(beaten),
     brier: fmtBrier(row.brier),
     hours: row.hours,
     missedHours: row.missedHours,

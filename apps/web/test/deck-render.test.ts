@@ -21,6 +21,7 @@ function team(over: Partial<DeckTeam>): DeckTeam {
     },
     counts: { beaten: 850, tied: 4, lost: 146 },
     beaten: 852,
+    beatenText: "852",
     brier: "0.2312",
     hours: 104,
     missedHours: 0,
@@ -40,6 +41,7 @@ describe("ArenaDeck", () => {
       plain: { headline: "Too early to tell.", body: "9 of the 24.", tone: "wait" },
       counts: null,
       beaten: null,
+      beatenText: "—",
     }),
   ];
 
@@ -53,9 +55,15 @@ describe("ArenaDeck", () => {
     expect(html).toContain("every monkey stays grey");
   });
 
+  it("announces the team shown in one short line, not the whole panel", () => {
+    const html = renderToStaticMarkup(h(ArenaDeck, { teams, initial: 0 }));
+    expect(html.match(/aria-live=/g)?.length).toBe(1);
+    expect(html).toContain("Showing Trend Reader: No edge yet, beats 852 of 1,000 monkeys");
+  });
+
   it("falls back to the best team when the start is out of range", () => {
     const html = renderToStaticMarkup(h(ArenaDeck, { teams, initial: 9 }));
-    expect(html).toContain('href="/agents/W2"');
+    expect(html).toContain('href="/agents/W1"');
     const first = renderToStaticMarkup(h(ArenaDeck, { teams, initial: -3 }));
     expect(first).toContain('href="/agents/W1"');
   });

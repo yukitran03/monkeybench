@@ -45,6 +45,18 @@ describe("plainVerdict: what the record means for someone deciding whether to tr
     expect(p.tone).toBe("bad");
   });
 
+  it("Incomplete: says how many hours were hidden", () => {
+    const p = plainVerdict(v(30, 0.995, 3), { hours: 30, beaten: 995, missedHours: 3 });
+    expect(p.body).toContain("for 3 hours and never showed them");
+    const one = plainVerdict(v(30, 0.995, 1), { hours: 30, beaten: 995, missedHours: 1 });
+    expect(one.body).toContain("for an hour and never showed them");
+  });
+
+  it("prints a half monkey as it is", () => {
+    const p = plainVerdict(v(104, 0.9895), { hours: 104, beaten: 989.5 });
+    expect(p.body).toContain("989.5 of its 1,000 monkeys");
+  });
+
   it("reads 1 hour and 1 more hour in the singular", () => {
     const p = plainVerdict(v(23, 0.6), { hours: 23, beaten: 600 });
     expect(p.body).toContain("1 more hour.");

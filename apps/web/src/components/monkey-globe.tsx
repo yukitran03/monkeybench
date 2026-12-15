@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import {
   MONKEYS,
+  beatenText,
   grownCounts,
   lineY,
   sphere,
@@ -323,7 +324,7 @@ export function MonkeyGlobe({
       aria-label={
         beaten === null
           ? `${label}: no hour scored yet, so all 1,000 monkeys are still grey`
-          : `${label} beats ${Math.round(beaten)} of its 1,000 monkeys`
+          : `${label} beats ${beatenText(beaten)} of its 1,000 monkeys`
       }
       className={`aspect-square w-full cursor-grab touch-pan-y select-none active:cursor-grabbing ${className}`}
     />
