@@ -425,14 +425,16 @@ export async function rpc<T>(
   rpcUrl: string,
   method: string,
   params: unknown[],
-  options: { waitMs?: number } = {},
+  options: { waitMs?: number; timeoutMs?: number } = {},
 ): Promise<T> {
   let res: Response;
   for (let attempt = 1; ; attempt++) {
+    // Each try gives up after timeoutMs, so an RPC that never answers can't hold a page.
     res = await fetch(rpcUrl, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),
     });
     if (res.status !== 429 || attempt >= 5) break;
     await new Promise((resolve) => setTimeout(resolve, (options.waitMs ?? 300) * 2 ** attempt));

@@ -269,6 +269,26 @@ export async function lastHour(reader: ArenaReader, period: string): Promise<Las
   return { t, results };
 }
 
+type Cache = <T>(key: string, ttlMs: number, load: () => Promise<T>) => Promise<T>;
+
+/**
+ * The same reads, each kept for `ttlMs` under one key per kind of account, so the board, the last
+ * hour, the buyers and every team's page share one read of each instead of asking a public RPC
+ * (which answers 429 when asked too often) for it again. Outcomes keep their own lifelong store.
+ */
+export function cachedReader(base: ArenaReader, ttlMs: number, cache: Cache): ArenaReader {
+  return {
+    house: base.house,
+    scorecards: (period) => cache(`rpc:scorecards:${period}`, ttlMs, () => base.scorecards(period)),
+    entrants: () => cache("rpc:entrants", ttlMs, () => base.entrants()),
+    entries: (entrant) => cache(`rpc:entries:${entrant}`, ttlMs, () => base.entries(entrant)),
+    periodEntries: (period) =>
+      cache(`rpc:periodEntries:${period}`, ttlMs, () => base.periodEntries(period)),
+    outcomesMany: (ts) => base.outcomesMany(ts),
+    roundTimes: () => cache("rpc:roundTimes", ttlMs, () => base.roundTimes()),
+  };
+}
+
 /** JSON with bigints as strings. */
 export function toJson(value: unknown): string {
   return JSON.stringify(value, (_, v: unknown) => (typeof v === "bigint" ? v.toString() : v));

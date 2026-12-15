@@ -3,6 +3,7 @@ import type { Repo } from "@monkeybench/db";
 import {
   agentCard,
   arenaReader,
+  cachedReader,
   lastHour,
   leaderboard,
   type AgentHour,
@@ -20,6 +21,13 @@ export function walletParam(raw: string): string | null {
 /** The Solana RPC the site reads the arena from. */
 export const RPC_URL = process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.devnet.solana.com";
 const TTL_MS = 60_000;
+
+/**
+ * The one reader every page uses: each kind of account read at most once a minute, shared by the
+ * board, the last hour, the buyers and the teams' pages, and served from the last good read when
+ * the RPC answers 429 (lib/db.ts).
+ */
+export const arenaReads = cachedReader(arenaReader(RPC_URL), TTL_MS, cached);
 
 export interface ArenaPeriod {
   address: string;
@@ -63,10 +71,9 @@ export async function loadLeaderboard(repo: Repo | null, nowSec: number): Promis
   const period = await arenaPeriod(repo, nowSec);
   if (period === null) return { period, rows: [], last: null, error: null };
   try {
-    const reader = arenaReader(RPC_URL);
     const [rows, last] = await Promise.all([
-      cached(`arena:${period.address}`, TTL_MS, () => leaderboard(reader, period.address, nowSec)),
-      cached(`last:${period.address}`, TTL_MS, () => lastHour(reader, period.address)),
+      leaderboard(arenaReads, period.address, nowSec),
+      lastHour(arenaReads, period.address),
     ]);
     return { period, rows, last, error: null };
   } catch (error) {
@@ -92,7 +99,7 @@ export async function loadAgent(
   if (period === null) return { period, card: null, error: null };
   try {
     const card = await cached(`agent:${period.address}:${wallet}`, TTL_MS, () =>
-      agentCard(arenaReader(RPC_URL), wallet, period.address, nowSec),
+      agentCard(arenaReads, wallet, period.address, nowSec),
     );
     return { period, card, error: null };
   } catch (error) {

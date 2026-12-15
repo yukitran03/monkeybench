@@ -61,7 +61,7 @@ export default async function HourPage({ params }: { params: Promise<{ t: string
   if (!Number.isInteger(t)) notFound();
   const repo = getRepo();
   const view: HourView | null = repo
-    ? await cached(`hour:${t}`, 15_000, () => loadHour(repo, t))
+    ? await cached(`hour:${t}`, 15_000, () => loadHour(repo, t), { staleMs: 0 })
     : null;
   if (view === null) notFound();
   const { batch } = view;
